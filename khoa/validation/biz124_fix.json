@@ -1,0 +1,10 @@
+{
+  "business": "biz_124",
+  "monthly_revenue": {
+    "5": 346554700,
+    "7": 328957800
+  },
+  "dedupe_notes": [
+    "[BanHang_ChiTietHoaDon] bỏ 1188 dòng trùng hoàn toàn trong cùng đơn (cột đơn 'Mã giao dịch', lỗi xuất file, rulebook §8)."
+  ]
+}

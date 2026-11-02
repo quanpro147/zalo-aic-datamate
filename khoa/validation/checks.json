@@ -1,0 +1,10 @@
+{
+  "unittests": 14,
+  "train_helper_cases": 33,
+  "train_helper_failures": 0,
+  "mock_questions": 100,
+  "mock_execution_attempts": 200,
+  "mock_execution_errors": 0,
+  "gpu_model_inference_tested": false,
+  "docker_image_tested": false
+}

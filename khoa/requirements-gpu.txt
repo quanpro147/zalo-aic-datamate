@@ -1,0 +1,4 @@
+-r requirements.txt
+# Install on the target CUDA environment; record exact resolved versions after GPU validation.
+vllm>=0.17
+huggingface-hub
