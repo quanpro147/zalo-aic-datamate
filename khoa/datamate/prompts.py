@@ -12,7 +12,7 @@ P=Periods(AS_OF,CALENDAR), sql(query)->DataFrame with table names quoted.
 Helpers: valid_orders(df, order_col, status_col=None, qty_col=None, return_ids=None),
 order_flags (per-order flags), Periods.month(m,y), today(), yesterday(), this_month(),
 last_month(), prev_month_same_days(), this_week(), last_week(), quarter(q,y), year(y),
-tet(y), until(date), Period.mask(date_series), coverage(date_series,period),
+tet(y), until(date), Period.mask(date_series), coverage(period,df,date_col),
 round_money(x), round2(x), pct(part,whole), pct_change(new,old), key_text,
 status_kind, pay_kind, person_key, is_walkin, parse_number, parse_date.
 Inspect helper signatures below; do not invent keyword arguments.
@@ -20,6 +20,21 @@ Finish Python with answer(type,value), or unanswerable(reason). Valid types:
 number,percent,string,date,boolean,list,table,unanswerable. Percent is 12.4 for 12.4%.
 date is YYYY-MM-DD or YYYY-MM. table is {columns:[...],rows:[[...],...]}.
 Do not access filesystem/network/processes; use in-memory tables and sql only.
+Always use the real tables mapping, never rebuild input tables from sample rows.
+Check these frequent errors explicitly in both plan and executed-code reviews:
+- Order counts use distinct order IDs, never len(line_items).
+  Prefer count_orders() for this rule; it emits row and distinct-order evidence.
+- Revenue uses line totals, not invoice grand totals/customer payments/vouchers.
+- Use normalized status_kind/pay_kind; do not whitelist only completed orders.
+- Resolve every explicit filter, including shift/hour, staff and named product.
+- Debt: aggregate dated payments per order BEFORE joining, keep one order row,
+  include only orders placed by cutoff, exclude normalized COD/cancelled statuses,
+  group customers by code, and never sum a debt again per payment row.
+  Prefer debt_by_order() on unique headers; checked_merge() validates cardinality.
+- A customer/debt table contains only customer identity and requested measure columns,
+  not both an extra code column and name column.
+- A README end date does not imply earlier months are missing; check min/max dates.
+These checks support, and never override, the actual runtime rulebook.
 '''
 
 
@@ -37,7 +52,7 @@ def context_prompt(question, profile, classification, periods):
 
 
 TASKS = {
-    'plan': 'Write a short plan: exact tables/columns, join cardinalities, periods, filters, units, rulebook rules, output type, missing data checks.',
+    'plan': 'Write a concise plan, at most 8 bullets and 200 words. Specify exact tables/columns, join cardinalities, periods, filters, units, applicable rules, output type and missing-data checks. Do not repeat the question, quote the full rulebook or debate alternative plans.',
     'plan_verify': 'Review the plan BEFORE code. Return ONLY JSON {"ok":true/false,"issues":[specific corrections]}. Check schema, period, business definitions and output type.',
     'code': 'Write ONLY executable Python. Implement the verified plan, print intermediate evidence and call answer(). Correct errors provided below.',
     'verify': 'Audit executed code and intermediate output against question and rulebook. Check status, units, timing, double counting, type and unsupported facts. Return ONLY JSON {"verdict":"ok" or "fix","issues":[specific errors],"confidence":0.0 to 1.0}.',

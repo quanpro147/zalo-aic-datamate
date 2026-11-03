@@ -19,6 +19,7 @@ from .cleaning import (is_walkin, key_text, norm_text, parse_date, parse_number,
                        person_key, status_kind, strip_accents)
 
 __all__ = [
+    "count_orders", "debt_by_order", "checked_merge", "shift_mask",
     "Period", "Periods", "round_money", "round2", "pct_change", "pct", "safe_div",
     "norm_text", "key_text", "person_key", "strip_accents", "parse_number", "parse_date",
     "status_kind", "pay_kind", "is_walkin", "map_status", "order_flags", "valid_orders",
@@ -26,6 +27,58 @@ __all__ = [
     "answer", "unanswerable", "to_date", "data_range", "coverage", "weekday_vn",
     "ffill_block", "lookup_factor", "describe",
 ]
+
+
+def checked_merge(left, right, *, validate, **kwargs):
+    """Require explicit join cardinality; print row counts for independent review."""
+    result=left.merge(right,validate=validate,**kwargs)
+    print('JOIN',{'left_rows':len(left),'right_rows':len(right),'result_rows':len(result),'validate':validate})
+    return result
+
+
+def count_orders(df, order_col, period=None, date_col=None, status_col=None, qty_col=None, return_ids=None):
+    """Count distinct valid order IDs, never sales lines. Defaults follow valid_orders."""
+    valid=valid_orders(df,order_col,status_col=status_col,qty_col=qty_col,return_ids=return_ids)
+    if period is not None:
+        if date_col is None: raise ValueError('date_col required with period')
+        valid=valid.loc[period.mask(valid[date_col])]
+    print('ORDER_COUNT',{'rows':len(valid),'distinct_orders':int(valid[order_col].nunique())})
+    return int(valid[order_col].nunique())
+
+
+def debt_by_order(orders, payments, *, order_col, order_date_col, total_col,
+                  status_col, pay_col, payment_order_col, payment_date_col,
+                  payment_amount_col, as_of):
+    """One row per order, dated payments preaggregated; retain returns, exclude cancel/COD.
+
+    Apply any additional runtime rulebook/channel filters before calling. Does not
+    infer missing opening balances or turn line totals into invoice grand totals.
+    """
+    if orders[order_col].duplicated().any():
+        raise ValueError('orders must contain one header per order; do not join raw payment rows first')
+    cutoff=to_date(as_of)
+    order_days=pd.to_datetime(orders[order_date_col],errors='coerce').dt.normalize()
+    valid=(order_days<=cutoff) & ~orders[status_col].map(status_kind).eq('huy') & ~orders[pay_col].map(pay_kind).eq('cod')
+    selected=orders.loc[valid].copy()
+    days=pd.to_datetime(payments[payment_date_col],errors='coerce').dt.normalize()
+    paid=payments.loc[days<=cutoff].copy()
+    paid_amount=pd.to_numeric(paid[payment_amount_col],errors='coerce')
+    if paid_amount.isna().any(): raise ValueError('Missing/invalid payment amount')
+    paid['_amount']=paid_amount
+    sums=paid.groupby(payment_order_col)['_amount'].sum()
+    totals=pd.to_numeric(selected[total_col],errors='coerce')
+    if totals.isna().any(): raise ValueError('Missing invoice grand total for debt calculation')
+    selected['_paid_as_of']=selected[order_col].map(sums).fillna(0)
+    selected['_debt']=(totals-selected['_paid_as_of']).clip(lower=0)
+    print('DEBT',{'cutoff':str(cutoff.date()),'orders':len(selected),'payment_rows':len(paid),
+                  'positive_orders':int(selected['_debt'].gt(0).sum()),'total_debt':float(selected['_debt'].sum())})
+    return selected
+
+
+def shift_mask(series, start_hour=6, end_hour=14):
+    """Hour filter [start,end); pass runtime shift boundaries explicitly when different."""
+    hours=pd.to_datetime(series.astype(str),errors='coerce').dt.hour
+    return (hours>=start_hour) & (hours<end_hour)
 
 # ----------------------------------------------------------------------------
 # Làm tròn

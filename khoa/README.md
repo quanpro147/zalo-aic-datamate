@@ -1,64 +1,66 @@
-# DataMate: chạy từ thư mục ZAIC
+# DataMate trong khoa/
 
-Code nằm trong `khoa/`, dữ liệu gốc không sửa. Inference chỉ đọc questions,
-rulebook, calendar và data; không đọc answers. Mọi định nghĩa phải lấy rulebook
-của split đang chạy. SOP và gợi ý kiểu đáp án chỉ hỗ trợ lập kế hoạch.
+Cập nhật 2026-11-03. Code và artifact nằm trong `khoa/`. Dữ liệu gốc (`data_raw/`) và README root giữ nguyên. Lúc inference chỉ đọc questions, rulebook, calendar và business data; gold chỉ dùng ở bước evaluate offline.
 
-## Chạy local (không GPU)
+## Tài liệu
+
+| File | Nội dung |
+|---|---|
+| [HANDOFF.md](HANDOFF.md) | **Bắt đầu ở đây**: ràng buộc, việc cần làm T1–T6, tiêu chí nghiệm thu, prompt cho agent |
+| [AGENT_FLOW.md](AGENT_FLOW.md) | Flow hiện tại (§1) và flow đích đã chốt: bỏ plan, đường nhanh intent + metric (§2) |
+| [STATUS.md](STATUS.md) | Kết quả các run thật, cấu hình đang dùng, kiểm chứng đã có |
+| [A10080_SETUP.md](A10080_SETUP.md) | Chạy trên Colab A100 40/80GB, lỗi đã gặp, file cần giữ |
+| [analysis/](analysis/) | Phân tích từng run |
+
+Run gần nhất: **40 đúng / 17 sai / 43 abstain, PA 0.23**, 2799 giây cho 100 câu trên A100 40GB ([phân tích](analysis/qwen100_20261103_025723_858118.md)).
+
+## Chạy local (CPU/mock), từ root ZAIC
 
 ```bash
 pip install -r khoa/requirements.txt
-python khoa/build_samples.py
-python -m unittest discover -s khoa/tests -v
+export PYTHONIOENCODING=utf-8 DATAMATE_CACHE=khoa/.cache_local
+python khoa/precache.py --data_dir data_raw/train/data
+python -m unittest discover -s khoa/tests
 python khoa/run.py --split_dir khoa/samples100 --data_dir data_raw/train/data --out khoa/results/mock/submission.jsonl --backend mock --concurrency 2
 python khoa/evaluate.py --answers khoa/samples100/answers.jsonl --questions khoa/samples100/questions.jsonl --predictions khoa/results/mock/submission.jsonl --report khoa/results/mock/report.json
 ```
 
-Mock chỉ kiểm tra đường đi dữ liệu, thực thi và log; **luôn nộp abstain**,
-PA=0 không phản ánh chất lượng model. Kết quả 100 mẫu là chẩn đoán, không phải
-ước lượng điểm test độc lập. Các mẫu cố định theo seed, phủ 30 doanh nghiệp và 8 kiểu đáp án.
+Local không chạy Qwen/GPU. Backend mock chỉ kiểm tra flow và chủ động abstain, nên PA = 0 không phản ánh model.
 
-## Colab A100
+`samples100` cố định seed 2026, phủ 30 doanh nghiệp và 8 kiểu đáp án. Đây là bộ chẩn đoán lấy từ train, không phải holdout độc lập.
 
-Mở `colab_run.ipynb`, chỉnh đường dẫn ZAIC trên Drive rồi chạy lần lượt.
-Hai server Qwen3.5-9B (`coder`, cổng 8000) và Qwen3.5-4B (`verifier`, 8001)
-dùng temperature=0, seed=0, không thinking mặc định. Tổng tham số theo handoff:
-14.312.969.456; thông tin giấy phép/ngày công bố/trọng số cần đối chiếu trước nộp.
-Cài GPU riêng bằng `requirements-gpu.txt`. Chưa kiểm chứng tải model/VRAM trên máy local.
+## Chạy Colab
 
-```bash
-python khoa/precache.py --data_dir data_raw/train/data --report
-python khoa/start_servers.py
-python khoa/run.py --split_dir khoa/samples100 --data_dir data_raw/train/data --out khoa/results/qwen/submission.jsonl --concurrency 2 --time_budget 180
-python khoa/evaluate.py --answers khoa/samples100/answers.jsonl --questions khoa/samples100/questions.jsonl --predictions khoa/results/qwen/submission.jsonl --report khoa/results/qwen/report.json
-```
+1. Upload toàn bộ `khoa/` lên `MyDrive/ZAIC/khoa`.
+2. Chạy [prepare_assets.ipynb](prepare_assets.ipynb) **một lần trên CPU**: chuẩn bị wheels/lock trên `MyDrive/ZAIC_assets`.
+3. Chạy [colab_run.ipynb](colab_run.ipynb) trên A100 40GB hoặc 80GB:
+   - khôi phục venv từ Drive;
+   - **tải model từ Hugging Face**;
+   - precache, khởi động 2 server, smoke 3 câu, 100 câu, evaluate;
+   - lưu debug và trả GPU.
 
-Nếu thiếu VRAM, tắt server cũ theo PID trong `server_logs/pids.json`, rồi thử
-`--quantization fp8` hoặc `--max_model_len 16384`. Không tự đổi checkpoint.
-Chỉ bật `--resume` với cùng cấu hình và dữ liệu; muốn thử model sau mock phải dùng output mới.
+Chi tiết và cấu hình ở [A10080_SETUP.md](A10080_SETUP.md).
 
-## Luồng xử lý
+## Mô hình và cấu hình
 
-Profiler cung cấp nguồn file/sheet, số dòng, kiểu cột, khoảng ngày, mẫu giá trị,
-trạng thái và mentions. 9B lập kế hoạch; 4B duyệt trước code; 9B sinh code và chỉ
-sửa kết quả đã chạy khi 4B yêu cầu `fix`. Lỗi runtime/thiếu answer được sửa trực tiếp.
-Ngân sách mặc định **1 lần đầu + tối đa 5 lần thử thêm**, tính chung cả ứng viên B.
-Câu khó hoặc sanity check bất thường kích hoạt ứng viên độc lập; 4B chọn dựa trên
-code/bộ lọc/quy tắc/kết quả trung gian. Không chọn được hoặc confidence ≤0.5 thì abstain.
+| | Coder | Verifier |
+|---|---|---|
+| Model | Qwen/Qwen3.5-9B (Apache-2.0) | Qwen/Qwen3.5-4B (Apache-2.0) |
+| KV tuyệt đối | 6 GiB | 1.5 GiB |
+| Footprint đo được | 25.62 GiB | 10.12 GiB |
 
-Linux giữ một worker cho mỗi doanh nghiệp đang chạy và fork từng lần thực thi;
-Windows spawn từng lần. Code chạy trong process riêng, không phải sandbox bảo mật
-cho code đối địch. Toàn bộ inference cần chạy trong container offline, data read-only.
-Log từng câu lưu ở cạnh submission, trong `logs/`; ghi submission và fsync sau mỗi câu.
-`--total_budget` mặc định 19.800 giây cho toàn bộ inference; `predict.sh` trừ thời gian
-khởi động model khỏi 6 giờ và chừa 120 giây kết thúc. Chưa đo throughput/tính tất định
-trên GPU. Confidence hiện do verifier tự báo, chưa được hiệu chỉnh từ thực nghiệm.
+- Tổng tham số hai checkpoint khoảng 14.31 tỉ, dưới trần 15B. Cần đối chiếu lại số tham số, giấy phép và ngày công bố trước khi nộp.
+- BF16, thinking tắt, temperature 0, seed 0, text-only.
+- 6 worker, prefill 2048, mỗi câu 300 giây, code budget 1 + 5.
+- Máy chấm 2 × 32GB: mỗi model một card, mỗi model < 30.5 GiB.
 
 ## Docker
 
-`predict.sh` là entrypoint đọc `/data`, ghi `/result`. Cần đóng gói Python/CUDA,
-dependencies và hai checkpoint tại `/models` vào image trước khi chạy offline.
-Chưa có image chứa trọng số được build/test; không coi script là bản Docker đã nộp được.
+`predict.sh`:
+- đọc `/data`, ghi `/result/submission.jsonl` và `/result/server_logs`; mỗi câu một log ở `/result/logs/`;
+- khởi động model offline từ `/models`, mặc định 6 worker;
+- trừ thời gian khởi động khỏi 6 giờ và chừa 120 giây cuối.
 
-Cờ text-only/thinking của vLLM tham khảo recipe chính thức:
-https://github.com/vllm-project/recipes/blob/main/Qwen/Qwen3.5.md
+Chưa build/test image chứa weights, chưa kiểm thử trên 2 × 5090 (HANDOFF T6).
+
+`results/`, `server_logs/` và cache bị Git ignore. Muốn phân tích ở máy khác, gửi riêng `debug_bundle.zip`.

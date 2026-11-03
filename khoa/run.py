@@ -9,14 +9,16 @@ import json
 import os
 from pathlib import Path
 import time
+import threading
 
 import pandas as pd
 
 from datamate.agent import Agent
-from datamate.llm import LocalLLM, MockLLM
+from datamate.llm import LocalLLM, MockLLM, ModelServerError
 from datamate.loader import load_business
 from datamate.profiler import Profiler
 from datamate.sandbox import Sandbox
+from datamate.prompts import system_prompt
 from evaluate import read_jsonl, validate_prediction
 
 
@@ -24,14 +26,16 @@ def main():
     p=argparse.ArgumentParser()
     p.add_argument('--split_dir',required=True,type=Path); p.add_argument('--data_dir',type=Path)
     p.add_argument('--out',type=Path,default=Path('result/submission.jsonl'))
-    p.add_argument('--concurrency',type=int,default=2); p.add_argument('--limit',type=int)
+    p.add_argument('--concurrency',type=int,default=6); p.add_argument('--limit',type=int)
     p.add_argument('--resume',action='store_true'); p.add_argument('--backend',choices=['vllm','mock'],default='vllm')
     p.add_argument('--coder_url',default='http://127.0.0.1:8000/v1'); p.add_argument('--verifier_url',default='http://127.0.0.1:8001/v1')
-    p.add_argument('--time_budget',type=float,default=180); p.add_argument('--max_retries',type=int,default=5)
+    p.add_argument('--time_budget',type=float,default=300); p.add_argument('--max_retries',type=int,default=5)
     p.add_argument('--total_budget',type=float,default=19800,help='Whole inference budget in seconds, including data loading')
+    p.add_argument('--model_max_inflight',type=int,default=6,help='Maximum simultaneous requests across both models')
     args=p.parse_args()
-    deadline=time.monotonic()+args.total_budget
-    if args.concurrency<1 or not 0<=args.max_retries<=5: p.error('concurrency >= 1 and 0 <= max_retries <= 5 required')
+    started=time.monotonic()
+    deadline=started+args.total_budget
+    if args.concurrency<1 or args.model_max_inflight<1 or not 0<=args.max_retries<=5: p.error('concurrency/inflight >= 1 and 0 <= max_retries <= 5 required')
     split=args.split_dir; data=args.data_dir or split/'data'
     # Deliberately never read answers.jsonl in inference.
     questions=read_jsonl(split/'questions.jsonl')
@@ -45,6 +49,8 @@ def main():
     metadata_path=args.out.with_suffix(args.out.suffix+'.run.json')
     metadata={
         'split':str(split.resolve()), 'data_dir':str(data.resolve()), 'backend':args.backend,
+        'concurrency':args.concurrency,
+        'model_max_inflight':args.model_max_inflight,
         'coder_url':args.coder_url,'verifier_url':args.verifier_url,
         'max_retries':args.max_retries,'time_budget':args.time_budget,'total_budget':args.total_budget,
         'inputs':{name:hashlib.sha256((split/name).read_bytes()).hexdigest()
@@ -65,13 +71,21 @@ def main():
             done.add(row['id']); valid.append(json.dumps(row,ensure_ascii=False)+'\n')
         args.out.write_text(''.join(valid),encoding='utf-8')
     metadata_path.write_text(json.dumps(metadata,ensure_ascii=False,indent=2),encoding='utf-8')
+    (args.out.parent/'system_prompt.txt').write_text(system_prompt(rulebook),encoding='utf-8')
     groups=defaultdict(list)
     for q in questions:
         if q['id'] not in done: groups[q['business_id']].append(q)
-    llm=MockLLM() if args.backend=='mock' else LocalLLM(args.coder_url,args.verifier_url)
+    llm=MockLLM() if args.backend=='mock' else LocalLLM(args.coder_url,args.verifier_url,max_inflight=args.model_max_inflight)
+    stop=threading.Event()
+    if args.backend=='vllm':
+        try: llm.check_ready()
+        except ModelServerError as exc:
+            (args.out.parent/'run_failure.json').write_text(json.dumps({'stage':'preflight','error':str(exc)},indent=2),encoding='utf-8')
+            raise
     def business_job(business, batch):
         sandbox=None
         try:
+            if stop.is_set(): return
             if time.monotonic()>=deadline:
                 for q in batch:
                     yield q,{'type':'abstain'},{'question':q,'seconds':0,'reason':'global time budget exhausted'}
@@ -83,12 +97,17 @@ def main():
             sandbox=Sandbox(business_path,calendar,rulebook)
             agent=Agent(llm,profiler,sandbox,rulebook,calendar,args.max_retries,args.time_budget)
             for q in batch:
+                if stop.is_set(): return
                 left=deadline-time.monotonic()
                 if left<=1:
                     yield q,{'type':'abstain'},{'question':q,'seconds':0,'reason':'global time budget exhausted'}
                     continue
                 agent.time_budget=min(args.time_budget,left)
                 result,log=agent.solve(q)
+                if log.get('infrastructure_error'):
+                    stop.set()
+                    yield q,None,log
+                    return
                 if not validate_prediction(result): result={'type':'abstain'}; log['format_error']=True
                 yield q,result,log
         except Exception as exc:
@@ -102,6 +121,7 @@ def main():
     def worker(business,batch):
         for item in business_job(business,batch): completed.put(item)
     remaining=sum(map(len,groups.values()))
+    fatal=None
     with args.out.open('a' if args.resume else 'w',encoding='utf-8') as output, ThreadPoolExecutor(max_workers=args.concurrency) as pool:
         futures=[pool.submit(worker,b,batch) for b,batch in sorted(groups.items())]
         while remaining:
@@ -112,14 +132,28 @@ def main():
                     raise RuntimeError(f'Workers exited with {remaining} results missing')
                 continue
             if q['id'] in done: continue
-            row={'id':q['id'],**result}; log.update(id=q['id'],final=row)
+            row={'id':q['id'],**result} if result is not None else None
+            log.update(id=q['id'])
+            if row is not None: log['final']=row
             # Hash only the path component; IDs never affect solving logic.
             fname=q['id'] if all(c.isalnum() or c in '_-' for c in q['id']) else hashlib.sha256(q['id'].encode()).hexdigest()
             (logs/(fname+'.json')).write_text(json.dumps(log,ensure_ascii=False,indent=2,default=str),encoding='utf-8')
+            if result is None:
+                fatal={'stage':'inference','id':q['id'],'error':log.get('error'),
+                       'completed':len(done),'remaining':remaining,'seconds':args.total_budget-(deadline-time.monotonic())}
+                (args.out.parent/'run_failure.json').write_text(json.dumps(fatal,ensure_ascii=False,indent=2),encoding='utf-8')
+                stop.set()
+                for future in futures: future.cancel()
+                break
             output.write(json.dumps(row,ensure_ascii=False,allow_nan=False)+'\n'); output.flush(); os.fsync(output.fileno())
             done.add(q['id']); remaining-=1
             print(q['id'],row['type'],f"{log.get('seconds',0):.1f}s",flush=True)
-        for future in futures: future.result()
+        if fatal is None:
+            for future in futures: future.result()
+    if fatal: raise ModelServerError(f"Batch stopped after shared model failure: {fatal['error']}")
+    (args.out.parent/'run_status.json').write_text(json.dumps({'status':'completed',
+        'wall_seconds':round(time.monotonic()-started,3),'questions_written':len(done),
+        'concurrency':args.concurrency,'model_max_inflight':args.model_max_inflight},indent=2),encoding='utf-8')
 
 
 if __name__=='__main__': main()

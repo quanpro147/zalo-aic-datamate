@@ -6,6 +6,9 @@ import unittest
 import contextlib
 import io
 import subprocess
+import zipfile
+import ast
+from unittest import mock
 
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
 import pandas as pd
@@ -178,6 +181,158 @@ class CLITests(unittest.TestCase):
             self.assertEqual(result.returncode,0,result.stderr)
             log=json.loads((out.parent/'logs/q1.json').read_text(encoding='utf-8'))
             self.assertEqual(log['reason'],'global time budget exhausted')
+
+
+class DebugBundleTests(unittest.TestCase):
+    def test_notebook_logs_failure_and_exports_in_finally(self):
+        notebook=json.loads((Path(__file__).resolve().parents[1]/'colab_run.ipynb').read_text(encoding='utf-8'))
+        definitions=[]
+        for cell in notebook['cells']:
+            if cell['cell_type']!='code': continue
+            tree=ast.parse(''.join(cell['source']))
+            definitions.extend(node for node in tree.body if isinstance(node,ast.FunctionDef) and node.name=='run_logged')
+        self.assertEqual(len(definitions),1)
+        with tempfile.TemporaryDirectory() as directory:
+            exports=[]
+            namespace={'RUN_DIR':Path(directory),'subprocess':subprocess,'json':json,
+                       'export_debug_bundle':lambda:exports.append(True)}
+            exec(compile(ast.Module(body=definitions,type_ignores=[]),'<notebook helper>','exec'),namespace)
+            with contextlib.redirect_stdout(io.StringIO()):
+                with self.assertRaises(RuntimeError):
+                    namespace['run_logged']([sys.executable,'-c',"print('diagnostic'); raise SystemExit(3)"],'failure')
+            status=json.loads((Path(directory)/'failure.status.json').read_text())
+            self.assertEqual(status['returncode'],3)
+            self.assertIn('diagnostic',(Path(directory)/'failure.log').read_text(encoding='utf-8'))
+            self.assertEqual(exports,[True])
+
+    def test_bundle_keeps_diagnostics_source_and_inputs_without_weights(self):
+        from export_debug import export_bundle
+        with tempfile.TemporaryDirectory() as directory:
+            root=Path(directory); run=root/'run'; split=root/'split'; model=root/'model'
+            (run/'logs').mkdir(parents=True); split.mkdir(); model.mkdir()
+            (run/'submission.jsonl').write_text('{"id":"q1","type":"abstain"}\n',encoding='utf-8')
+            (run/'logs/q1.json').write_text(json.dumps({'seconds':1,'final':{'type':'abstain'},
+                'context':'profile','events':[{'stage':'execute','error':'bad code'}]}),encoding='utf-8')
+            for name in ['questions.jsonl','rulebook.md','calendar.csv']:
+                (split/name).write_text('test',encoding='utf-8')
+            (split/'answers.jsonl').write_text('must not include',encoding='utf-8')
+            (model/'config.json').write_text('{"model_type":"test"}',encoding='utf-8')
+            (model/'model.safetensors').write_bytes(b'not a real weight')
+            servers=root/'servers'; servers.mkdir()
+            (servers/'gpu_memory.jsonl').write_text('{"free_mib":13731}\n',encoding='utf-8')
+            archive=export_bundle(run,split,server_logs=servers,model_dirs=[model],collect_environment=False)
+            with zipfile.ZipFile(archive) as z:
+                names=z.namelist()
+                self.assertIn('source/datamate/agent.py',names)
+                self.assertIn('run/logs/q1.json',names)
+                self.assertIn('server_logs/gpu_memory.jsonl',names)
+                self.assertIn('split/questions.jsonl',names)
+                self.assertNotIn('split/answers.jsonl',names)
+                self.assertFalse(any(x.endswith('.safetensors') or x.endswith('.zip') for x in names))
+                env=json.loads(z.read('run/environment.json'))
+                self.assertIn('config.json',env['models'][0]['files'])
+                summary=json.loads(z.read('run/debug_summary.json'))
+                self.assertEqual(summary['execution_errors'],{'bad code':1})
+                self.assertEqual(summary['questions_logged'],1)
+
+
+class ServerConfigurationTests(unittest.TestCase):
+    def test_launcher_retries_only_measured_early_reservation_failure(self):
+        import start_servers
+        with tempfile.TemporaryDirectory() as directory:
+            root=Path(directory)
+            processes=[]; commands=[]
+            def launch(command, **kwargs):
+                commands.append(command)
+                proc=mock.Mock(pid=1000+len(commands))
+                proc.poll.return_value=1 if len(commands)==2 else None
+                processes.append(proc)
+                if len(commands)==2:
+                    kwargs['stdout'].write('Free memory on device cuda:0 (13.41/39.49 GiB) on startup is less than desired GPU memory utilization (0.35, 13.82 GiB).\n')
+                    kwargs['stdout'].flush()
+                return proc
+            snapshots=[{'total_mib':39.49*1024,'free_mib':free,'used_mib':0,'gpu':'0','time':0}
+                       for free in [40000,16000,16000,13700,16000,1000]]
+            with mock.patch.object(sys,'argv',['start_servers.py','--log_dir',str(root),'--runtime_reserve_mib','0','--verifier_pool_gib','24','--skip_warmup','--skip_vram_monitor']), \
+                 mock.patch('start_servers.gpu_layout',return_value=[('0',.64),('0',.35)]), \
+                 mock.patch('start_servers.kv_cache_flag',return_value='--kv-cache-memory-bytes'), \
+                 mock.patch('start_servers.gpu_memory_snapshot',side_effect=snapshots), \
+                 mock.patch('start_servers.subprocess.Popen',side_effect=launch), \
+                 mock.patch('start_servers.requests.get') as health, \
+                 mock.patch('start_servers.stop_process') as stop, \
+                 mock.patch('socket.socket') as socket, contextlib.redirect_stdout(io.StringIO()):
+                health.return_value.ok=True
+                socket.return_value.__enter__.return_value.connect_ex.return_value=1
+                start_servers.main()
+            self.assertEqual(len(commands),3)
+            first=float(commands[1][commands[1].index('--gpu-memory-utilization')+1])
+            second=float(commands[2][commands[2].index('--gpu-memory-utilization')+1])
+            self.assertEqual(first,.35); self.assertAlmostEqual(second,.3269)
+            stop.assert_called_once_with(processes[1])
+            config=json.loads((root/'verifier.config.json').read_text())
+            self.assertEqual(len(config['attempts']),2)
+            self.assertEqual(config['target_gpu_memory_utilization'],.35)
+            self.assertEqual(len((root/'gpu_memory.jsonl').read_text().splitlines()),6)
+            self.assertEqual(json.loads((root/'pids.json').read_text())['verifier'],1003)
+
+    def test_effective_fraction_uses_actual_free_memory(self):
+        from start_servers import bounded_fraction
+        snapshot={'total_mib':39.49*1024,'free_mib':13.41*1024}
+        fraction=bounded_fraction(.35,snapshot)
+        self.assertLess(fraction,.35)
+        self.assertLessEqual(fraction*snapshot['total_mib'],snapshot['free_mib']-768)
+        self.assertAlmostEqual(fraction,.3205,places=4)
+        self.assertEqual(bounded_fraction(.64,{'total_mib':40960,'free_mib':40000}),.64)
+        with self.assertRaises(RuntimeError): bounded_fraction(.35,{'total_mib':40960,'free_mib':500})
+
+    def test_engine_measured_reservation_failure_is_parsed(self):
+        from start_servers import free_memory_failure,bounded_fraction,failure_message
+        with tempfile.TemporaryDirectory() as directory:
+            path=Path(directory)/'verifier.log'
+            path.write_text('ValueError: Free memory on device cuda:0 (13.41/39.49 GiB) on startup is less than desired GPU memory utilization (0.35, 13.82 GiB).',encoding='utf-8')
+            snapshot=free_memory_failure(path)
+            self.assertAlmostEqual(snapshot['free_mib'],13.41*1024)
+            self.assertAlmostEqual(bounded_fraction(.35,snapshot,512),.3269,places=4)
+            self.assertIn('startup reservation failure',failure_message('verifier',path))
+
+    def test_old_failure_does_not_trigger_retry_of_different_current_error(self):
+        from start_servers import free_memory_failure
+        with tempfile.TemporaryDirectory() as directory:
+            path=Path(directory)/'verifier.log'
+            path.write_text('Free memory on device cuda:0 (13.41/39.49 GiB) on startup is less than desired\nLAUNCH new command\nValueError: 1.11 GiB KV cache is needed, larger than available memory',encoding='utf-8')
+            self.assertIsNone(free_memory_failure(path))
+
+    def test_memory_pools_leave_cache_room_and_headroom(self):
+        from start_servers import layout_for_memory
+        layout=layout_for_memory([40960])
+        # A100 40GB chạy chung 2 model: fraction chỉ là ngưỡng kiểm tra lúc khởi động, KV cấp tuyệt đối.
+        self.assertEqual(layout,[('0',.64),('0',.33)])
+        self.assertAlmostEqual(sum(x[1] for x in layout),.97)
+        self.assertEqual(layout_for_memory([81920]),[('0',.55),('0',.30)])
+        self.assertEqual(layout_for_memory([32768,32768]),[('0',.99),('1',.99)])
+        with self.assertRaises(RuntimeError): layout_for_memory([24576])
+
+    def test_text_only_command_and_prefill_cap(self):
+        from start_servers import server_command
+        from argparse import Namespace
+        args=Namespace(max_model_len=32768,max_num_seqs=8,max_num_batched_tokens=2048,quantization=None,enforce_eager=False)
+        command=server_command('coder','local/model',8000,.62,args)
+        self.assertIn('--language-model-only',command)
+        self.assertIn('--enable-chunked-prefill',command)
+        self.assertEqual(command[command.index('--max-num-batched-tokens')+1],'2048')
+        self.assertNotIn('--limit-mm-per-prompt',command)
+        args.enforce_eager=True
+        self.assertIn('--enforce-eager',server_command('coder','local/model',8000,.62,args))
+
+    def test_startup_error_reports_kv_root_cause(self):
+        from start_servers import failure_message
+        with tempfile.TemporaryDirectory() as directory:
+            path=Path(directory)/'coder.log'
+            path.write_text('ValueError: 1.11 GiB KV cache is needed, larger than available memory 0.01 GiB',encoding='utf-8')
+            message=failure_message('coder',path)
+            self.assertIn('KV cache budget is insufficient',message)
+            self.assertIn('1.11 GiB',message)
+            self.assertNotIn('try --quantization fp8',message)
 
 
 if __name__=='__main__': unittest.main()

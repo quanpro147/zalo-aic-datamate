@@ -12,6 +12,7 @@ import multiprocessing as mp
 import threading
 import time
 import traceback
+import os
 
 import numpy as np
 import pandas as pd
@@ -32,7 +33,7 @@ def _execute(conn, code, tables, meta, calendar, as_of, rulebook):
     error = None
     try:
         import duckdb
-        db = duckdb.connect(':memory:')
+        db = duckdb.connect(':memory:',config={'threads':int(os.environ.get('DATAMATE_SQL_THREADS','1'))})
         for name, df in tables.items(): db.register(name, df)
         namespace = {name: getattr(helpers, name) for name in helpers.__all__}
         namespace.update(tables=tables, pd=pd, np=np, AS_OF=as_of,

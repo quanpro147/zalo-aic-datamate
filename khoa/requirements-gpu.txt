@@ -1,4 +1,6 @@
 -r requirements.txt
-# Install on the target CUDA environment; record exact resolved versions after GPU validation.
-vllm>=0.17
+# Install ONLY in the project venv, not in the Colab kernel environment.
+# This is the vLLM release recorded in the user's completed GPU run.
+vllm==0.33.0
 huggingface-hub
+nvidia-ml-py

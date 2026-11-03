@@ -1,10 +1,42 @@
 {
-  "unittests": 14,
+  "unittests": 43,
   "train_helper_cases": 33,
   "train_helper_failures": 0,
   "mock_questions": 100,
   "mock_execution_attempts": 200,
   "mock_execution_errors": 0,
   "gpu_model_inference_tested": false,
-  "docker_image_tested": false
+  "docker_image_tested": false,
+  "default_inference_workers": 8,
+  "debug_bundle_tested": true,
+  "notebook_failure_export_tested": true,
+  "server_memory_config_tested": true,
+  "kv_cache_gpu_fix_verified": false,
+  "single_gpu_memory_fractions": {
+    "coder": 0.64,
+    "verifier": 0.35
+  },
+  "separate_gpu_memory_fraction": 0.99,
+  "measured_gpu_memory_budget_tested": true,
+  "engine_memory_retry_simulated": true,
+  "a10080_profile_configured": true,
+  "a10080_gpu_benchmarked": false,
+  "local_tests_use_gpu": false,
+  "shared_service_failfast_tested": true,
+  "real_chat_warmup_failure_tested": true,
+  "isolated_environment_install_tested": true,
+  "persistent_archive_roundtrip_tested": true,
+  "review_json_schema_tested": true,
+  "review_format_repair_tested": true,
+  "coder_pool_cap_gib": 30,
+  "coder_process_guard_gib": 32,
+  "persistent_assets_real_install_tested": false,
+  "new_model_run_tested": false,
+  "latest_observed_run": {
+    "run": "qwen100_20261102_173949_262542",
+    "correct": 30,
+    "wrong": 7,
+    "abstain": 63,
+    "PA": 0.23
+  }
 }

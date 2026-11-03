@@ -50,7 +50,7 @@ def classify(question):
     if re.search('tang lien tuc|luon cao hon thang truoc',q): typ='boolean'
     hard = any(t in tags for t in ('debt', 'inventory', 'price_effect', 'profit', 'pharmacy', 'growth', 'tet'))
     return {'version': VERSION, 'category': tags[0], 'tags': tags, 'answer_type_hint': typ,
-            'difficulty': 'hard' if hard else 'normal', 'sop': [RULES[t][1] for t in tags if t in RULES],
+            'difficulty': 'hard' if hard else 'normal', 'sop': [RULES[t][1] for t in tags if t in RULES and not (t=='order_count' and 'cancel' in tags)],
             'note': 'Type chỉ là gợi ý; không suy ra unanswerable từ từ khoá. Rulebook runtime ưu tiên hơn SOP.'}
 
 

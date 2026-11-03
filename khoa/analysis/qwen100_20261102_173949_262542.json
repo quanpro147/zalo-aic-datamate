@@ -1,0 +1,24 @@
+{
+  "run": "qwen100_20261102_173949_262542",
+  "score": {
+    "abstain": 63,
+    "wrong": 7,
+    "correct": 30,
+    "n": 100,
+    "PA": 0.23
+  },
+  "abstain_causes": {
+    "ValueError: Model did not return a JSON object": 20,
+    "ValueError: Invalid verifier verdict": 26,
+    "timeout": 9,
+    "policy abstain": 7,
+    "ValueError: Plan still rejected": 1
+  },
+  "wall_seconds": 899.832,
+  "format_error_candidates": {
+    "matches_gold": 19,
+    "wrong": 23,
+    "no_answer": 4
+  },
+  "note": "Candidate comparison is retrospective diagnostic only; not a new model score. No gold used in inference."
+}
