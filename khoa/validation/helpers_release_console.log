@@ -1,0 +1,8 @@
+{
+  "counts": {
+    "revenue/ok": 18,
+    "cancel/ok": 13,
+    "avg_order/ok": 2
+  },
+  "failures": []
+}

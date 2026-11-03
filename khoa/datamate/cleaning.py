@@ -257,6 +257,9 @@ def infer_and_convert(series: pd.Series, col_name: str, sheet_years=None, min_fr
     name_key = col_key(col_name)
     date_name = bool(_DATE_NAME.search(name_key))
     id_name = bool(_ID_NAME.search(name_key))
+    quantity_name=not id_name and bool(re.search(r'^(?:sl(?:g|uong)?|s l|qty|quantity)\b|^slquy|so luong|quy ra dv le',name_key))
+    numeric_parser=parse_quantity if quantity_name else parse_number
+    if quantity_name: date_name=False
 
     n = len(sample)
     n_dtobj = sum(isinstance(v, (_dt.datetime, _dt.date, pd.Timestamp)) and not isinstance(v, _dt.time) for v in sample)
@@ -268,7 +271,7 @@ def infer_and_convert(series: pd.Series, col_name: str, sheet_years=None, min_fr
         if _is_time_value(v):
             n_time += 1
             continue
-        if isinstance(v, str):
+        if isinstance(v, str) and not quantity_name:
             if parse_date(v, default_year=2000 if date_name else None, allow_serial=False) is not None:
                 n_datestr += 1
                 continue
@@ -276,11 +279,11 @@ def infer_and_convert(series: pd.Series, col_name: str, sheet_years=None, min_fr
             n_serial += 1
         elif isinstance(v, str) and re.fullmatch(r"\d{5}(\.0+)?", v.strip()) and 20000 <= float(v) <= 80000:
             n_serial += 1
-        if not isinstance(v, (_dt.datetime, _dt.date, pd.Timestamp)) and not np.isnan(parse_number(v)):
+        if not isinstance(v, (_dt.datetime, _dt.date, pd.Timestamp)) and not np.isnan(numeric_parser(v)):
             n_num += 1
 
     is_date = False
-    if (n_dtobj + n_datestr) > 0 and (n_dtobj + n_datestr + n_serial) / n >= min_frac:
+    if not quantity_name and (n_dtobj + n_datestr) > 0 and (n_dtobj + n_datestr + n_serial) / n >= min_frac:
         is_date = True
     elif date_name and n_serial / n >= min_frac and not id_name:
         is_date = True
@@ -317,11 +320,11 @@ def infer_and_convert(series: pd.Series, col_name: str, sheet_years=None, min_fr
             try:
                 return cache[v]
             except KeyError:
-                r = parse_number(v)
+                r = numeric_parser(v)
                 cache[v] = r
                 return r
             except TypeError:
-                return parse_number(v)
+                return numeric_parser(v)
         out = s.map(conv).astype(float)
         if out.notna().any() and (out.dropna() % 1 == 0).all() and out.abs().max() < 2**53:
             out = out.astype("Int64") if out.isna().any() else out.astype("int64")
@@ -393,3 +396,21 @@ def pay_kind(v) -> str:
     if has("the", "card", "pos", "visa", "master", "quet the"):
         return "the"
     return k
+
+# Quantity columns must not interpret the physical unit m as "million".
+_QUANTITY_UNITS={'m','m2','m3','cm','mm','kg','g','gam','l','ml','lit','ly','lon','chai',
+                 'hop','goi','vi','vien','qua','phan','cai','bo','cuon','cay','bao','tan',
+                 'tui','thung','ket','binh','bich','cuc','chiec','dia','tam','thien','loc','met'}
+
+
+def parse_quantity(value):
+    if isinstance(value,str):
+        text=value.strip().replace('\u00b2','2').replace('\u00b3','3')
+        if text.startswith('(') and text.endswith(')'):
+            return -parse_quantity(text[1:-1])
+        match=re.fullmatch(r'([+-]?[\d.,]+)\s*([^\W\d_]+(?:(?:\s*\d+)(?:\s*[^\W\d_]+)?(?:\d)?)?)',text,re.UNICODE)
+        prefix=key_text(re.match(r'[^\W\d_]+',match[2])[0]) if match else ''
+        if match and (key_text(match[2]) in _QUANTITY_UNITS or prefix in _QUANTITY_UNITS):
+            number=_parse_plain_number(match[1],False)
+            return np.nan if number is None else number
+    return parse_number(value)

@@ -10,8 +10,7 @@ class ModelServerError(RuntimeError):
     """Shared inference service is unavailable; stop the batch, preserve progress."""
 
 
-STAGE_TOKENS = {'plan':1024,'plan_verify':512,'verify':1024,'select':768,
-                'code':4096,'candidate_b':4096,'warmup':16}
+STAGE_TOKENS = {'verify':384,'select':256,'code':3072,'candidate_b':3072,'warmup':16,'intent':256,'intent_verify':256,'schema_map':1024}
 
 
 def strip_thinking(text):
@@ -116,7 +115,14 @@ class LocalLLM:
 class MockLLM:
     """Exercise routing/execution without claiming model accuracy or using train answers."""
     def complete(self, role, system, prompt, stage='', timeout=120):
-        if stage == 'plan_verify': return '{"ok":true,"issues":[]}'
+        if stage=='intent':
+            from .intent_rules import parse_intent_rules
+            try:
+                data=json.loads(prompt.rsplit('\n',1)[-1])
+                intent=parse_intent_rules(data['question'],data['as_of_date'])
+                return json.dumps(intent.to_dict() if intent else {})
+            except (ValueError,KeyError): return '{}'
+        if stage=='intent_verify':return '{"choice":"rules","issues":[]}'
         if stage == 'verify': return '{"verdict":"ok","issues":[],"confidence":0.99}'
         if stage == 'select': return '{"choice":"none","issues":["mock backend"]}'
         if stage in ('code', 'candidate_b'):

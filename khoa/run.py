@@ -17,6 +17,7 @@ from datamate.agent import Agent
 from datamate.llm import LocalLLM, MockLLM, ModelServerError
 from datamate.loader import load_business
 from datamate.profiler import Profiler
+from datamate.semantic import build_views
 from datamate.sandbox import Sandbox
 from datamate.prompts import system_prompt
 from evaluate import read_jsonl, validate_prediction
@@ -93,9 +94,10 @@ def main():
             business_path=(data/business).resolve()
             if business_path.parent != data.resolve(): raise ValueError('Invalid business path')
             tables,meta=load_business(business_path)
+            views=build_views(tables,meta)
             profiler=Profiler.cached(business_path,tables,meta)
             sandbox=Sandbox(business_path,calendar,rulebook)
-            agent=Agent(llm,profiler,sandbox,rulebook,calendar,args.max_retries,args.time_budget)
+            agent=Agent(llm,profiler,sandbox,rulebook,calendar,args.max_retries,args.time_budget,views=views)
             for q in batch:
                 if stop.is_set(): return
                 left=deadline-time.monotonic()

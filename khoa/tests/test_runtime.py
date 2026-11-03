@@ -53,7 +53,7 @@ class ServiceTests(unittest.TestCase):
         session.post.return_value=response
         with mock.patch.object(llm,'session',return_value=session):
             for role in ['verifier','coder']:
-                with self.assertRaises(ModelServerError): llm.complete(role,'system','question',stage='plan')
+                with self.assertRaises(ModelServerError): llm.complete(role,'system','question',stage='code')
         self.assertEqual(session.post.call_count,1)
         self.assertTrue(llm.failed.is_set())
 
@@ -64,8 +64,8 @@ class ServiceTests(unittest.TestCase):
                                     'usage':{'prompt_tokens':100,'completion_tokens':12}}
         session.post.return_value=response
         with mock.patch.object(llm,'session',return_value=session):
-            self.assertEqual(llm.complete('coder','system','question',stage='plan'),'plan')
-        self.assertEqual(session.post.call_args.kwargs['json']['max_tokens'],1024)
+            self.assertEqual(llm.complete('coder','system','question',stage='code'),'plan')
+        self.assertEqual(session.post.call_args.kwargs['json']['max_tokens'],3072)
         self.assertEqual(llm.last_call_info()['usage']['completion_tokens'],12)
 
     def test_agent_marks_infrastructure_failure_separately(self):
@@ -102,7 +102,7 @@ class ServiceTests(unittest.TestCase):
                 self.rfile.read(int(self.headers.get('Content-Length','0')))
                 requests_seen.append(self.path)
                 if 'verifier' in self.path: self.reply(500,{'error':'EngineDeadError: CUDA OOM'})
-                else: self.reply(200,{'choices':[{'message':{'content':'Aggregate sales rows.'},'finish_reason':'stop'}]})
+                else: self.reply(200,{'choices':[{'message':{'content':"answer('number',30)"},'finish_reason':'stop'}]})
         server=ThreadingHTTPServer(('127.0.0.1',0),Handler)
         thread=threading.Thread(target=server.serve_forever,daemon=True);thread.start()
         try:

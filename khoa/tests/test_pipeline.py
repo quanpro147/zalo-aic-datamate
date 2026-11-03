@@ -103,8 +103,6 @@ class ScriptedLLM:
         self.stages=[]; self.reject=reject; self.verifications=0
     def complete(self, role, system, prompt, stage='', timeout=120):
         self.stages.append(stage)
-        if stage=='plan': return 'Aggregate valid orders in the requested month.'
-        if stage=='plan_verify': return '{"ok":true,"issues":[]}'
         if stage in ('code','candidate_b'): return "print('evidence')\nanswer('number',12)"
         if stage=='verify':
             self.verifications+=1
@@ -128,7 +126,7 @@ class RoutingTests(unittest.TestCase):
         llm=ScriptedLLM(); result,log=self.solve('doanh thu tháng này',llm)
         self.assertEqual(result['answer'],12,log)
         self.assertNotIn('candidate_b',llm.stages)
-        self.assertLess(llm.stages.index('plan_verify'),llm.stages.index('code'))
+        self.assertFalse({'plan','plan_verify'} & set(llm.stages))
 
     def test_fix_only_after_verifier_requests_it(self):
         llm=ScriptedLLM(reject=True); result,log=self.solve('doanh thu tháng này',llm)

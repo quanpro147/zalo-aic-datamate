@@ -1,0 +1,13 @@
+DEBT {'cutoff': '2026-01-31', 'orders': 2, 'payment_rows': 3, 'positive_orders': 2, 'total_debt': 140.0}
+ORDER_COUNT {'rows': 3, 'distinct_orders': 2}
+Reuse project environment: C:\Users\ASUS\AppData\Local\Temp\tmp3ew7j4ix\env
+Downloading Qwen/Qwen3.5-9B@revision-1 from Hugging Face -> C:\Users\ASUS\AppData\Local\Temp\tmp1jgygg2h\coder
+  0.0 GiB in 0s (0 MB/s)
+Model already on SSD: Qwen/Qwen3.5-9B@revision-1 -> C:\Users\ASUS\AppData\Local\Temp\tmp1jgygg2h\coder
+Downloading Qwen/Qwen3.5-9B@latest-sha from Hugging Face -> C:\Users\ASUS\AppData\Local\Temp\tmp1jgygg2h\coder
+  0.0 GiB in 0s (0 MB/s)
+............
+----------------------------------------------------------------------
+Ran 12 tests in 0.077s
+
+OK

@@ -1,0 +1,3697 @@
+{
+  "source_sha256": {
+    "datamate/semantic.py": "9fd41f3a69137ec7b2cfa45265c14b8f8a21f0bf6d84fa4ee04ff3bd6edeaf9c",
+    "datamate/metrics.py": "4f934ee94c8fb1cb76566602ff03cdd02d92115c266b4fc66d42c7630f288756",
+    "datamate/intent_rules.py": "2af0ebc07bb693ef166ee14a54c0f694f792c4aacc0337f9dd49e4942dea427b",
+    "datamate/rule_variants.py": "0b84508fc80f3b2711009a35e3498219dd9232cd228f2825236180a903522f0c",
+    "datamate/helpers.py": "0ca3f0a02ef0a9214f587c1af535c1b0a1e3da7d2f9cfc60cca9e3683d1e4a06",
+    "datamate/cleaning.py": "7ef2ae0a3660019e499d735d67c6229154dc4188ef2072bce2f8135fc68f3f83",
+    "datamate/loader.py": "ac838a204b5082881e0f9bb485ece0eac5969a456e97a0d23be6e3f05da2560c",
+    "datamate/sop.py": "a65418b2a8c4bddb09399e9bcbcf7d2cc3caa3e3c36412f00d2a2f06bfd8af1d",
+    "evaluate.py": "20749b72530ec403c29bd49052c0095d358e2b426fc323034d070faf6a7f5439"
+  },
+  "source_changed_during_validation": false,
+  "split": "public_test",
+  "gold_read": false,
+  "wall_seconds": 120.859,
+  "metrics": {
+    "all": {
+      "total": 1000,
+      "parsed": 753,
+      "applicable": 658,
+      "coverage": 0.753,
+      "accuracy_parsed": null,
+      "accuracy_applicable": null
+    },
+    "category:revenue": {
+      "total": 326,
+      "parsed": 295,
+      "applicable": 260,
+      "coverage": 0.9049079754601227,
+      "accuracy_parsed": null,
+      "accuracy_applicable": null
+    },
+    "core": {
+      "total": 606,
+      "parsed": 550,
+      "applicable": 492,
+      "coverage": 0.9075907590759076,
+      "accuracy_parsed": null,
+      "accuracy_applicable": null
+    },
+    "category:general": {
+      "total": 281,
+      "parsed": 175,
+      "applicable": 139,
+      "coverage": 0.6227758007117438,
+      "accuracy_parsed": null,
+      "accuracy_applicable": null
+    },
+    "category:customer_rank": {
+      "total": 32,
+      "parsed": 30,
+      "applicable": 27,
+      "coverage": 0.9375,
+      "accuracy_parsed": null,
+      "accuracy_applicable": null
+    },
+    "category:avg_order": {
+      "total": 51,
+      "parsed": 47,
+      "applicable": 45,
+      "coverage": 0.9215686274509803,
+      "accuracy_parsed": null,
+      "accuracy_applicable": null
+    },
+    "category:order_count": {
+      "total": 76,
+      "parsed": 67,
+      "applicable": 62,
+      "coverage": 0.881578947368421,
+      "accuracy_parsed": null,
+      "accuracy_applicable": null
+    },
+    "category:top_k": {
+      "total": 26,
+      "parsed": 24,
+      "applicable": 22,
+      "coverage": 0.9230769230769231,
+      "accuracy_parsed": null,
+      "accuracy_applicable": null
+    },
+    "category:cancel": {
+      "total": 45,
+      "parsed": 43,
+      "applicable": 36,
+      "coverage": 0.9555555555555556,
+      "accuracy_parsed": null,
+      "accuracy_applicable": null
+    },
+    "category:price_effect": {
+      "total": 13,
+      "coverage": 0.0,
+      "accuracy_parsed": null,
+      "accuracy_applicable": null
+    },
+    "category:qty_sold": {
+      "total": 50,
+      "parsed": 44,
+      "applicable": 40,
+      "coverage": 0.88,
+      "accuracy_parsed": null,
+      "accuracy_applicable": null
+    },
+    "category:profit": {
+      "total": 12,
+      "coverage": 0.0,
+      "accuracy_parsed": null,
+      "accuracy_applicable": null
+    },
+    "category:import": {
+      "total": 8,
+      "coverage": 0.0,
+      "accuracy_parsed": null,
+      "accuracy_applicable": null
+    },
+    "category:staff": {
+      "total": 13,
+      "parsed": 12,
+      "applicable": 11,
+      "coverage": 0.9230769230769231,
+      "accuracy_parsed": null,
+      "accuracy_applicable": null
+    },
+    "category:debt": {
+      "total": 35,
+      "parsed": 2,
+      "applicable": 2,
+      "coverage": 0.05714285714285714,
+      "accuracy_parsed": null,
+      "accuracy_applicable": null
+    },
+    "category:pharmacy": {
+      "total": 22,
+      "parsed": 14,
+      "applicable": 14,
+      "coverage": 0.6363636363636364,
+      "accuracy_parsed": null,
+      "accuracy_applicable": null
+    },
+    "category:slow_mover": {
+      "total": 3,
+      "coverage": 0.0,
+      "accuracy_parsed": null,
+      "accuracy_applicable": null
+    },
+    "category:delivery": {
+      "total": 2,
+      "coverage": 0.0,
+      "accuracy_parsed": null,
+      "accuracy_applicable": null
+    },
+    "category:inventory": {
+      "total": 4,
+      "coverage": 0.0,
+      "accuracy_parsed": null,
+      "accuracy_applicable": null
+    },
+    "category:price": {
+      "total": 1,
+      "coverage": 0.0,
+      "accuracy_parsed": null,
+      "accuracy_applicable": null
+    }
+  },
+  "businesses": {
+    "dev_001": {
+      "version": "semantic-v1",
+      "build": "9fd41f3a6913",
+      "roles": {
+        "orders": {
+          "ok": true,
+          "reason": "",
+          "unique_ids": true,
+          "date_parse_rate": 1.0,
+          "status_coverage": 0.9904960071982905
+        },
+        "lines": {
+          "ok": true,
+          "reason": "",
+          "join_rate": 1.0,
+          "amount_parse_rate": 1.0,
+          "header_sum_rate": null
+        },
+        "products": {
+          "ok": true,
+          "reason": ""
+        },
+        "payments": {
+          "ok": false,
+          "reason": "No mapped payment journal"
+        },
+        "returns": {
+          "ok": true,
+          "reason": "Return state available; missing timestamps are not invented",
+          "timed_rows": 0
+        },
+        "customers": {
+          "ok": true,
+          "reason": ""
+        },
+        "order_identity": {
+          "ok": true,
+          "reason": ""
+        },
+        "group": {
+          "ok": true,
+          "reason": "Product grouping absent"
+        },
+        "gender": {
+          "ok": false,
+          "reason": "Source attribute absent"
+        },
+        "address": {
+          "ok": false,
+          "reason": "Source attribute absent"
+        },
+        "customer_group": {
+          "ok": false,
+          "reason": "Required source column/catalogue absent"
+        },
+        "staff": {
+          "ok": false,
+          "reason": "Required source column/catalogue absent"
+        },
+        "channel": {
+          "ok": false,
+          "reason": "Required source column/catalogue absent"
+        },
+        "pay_kind": {
+          "ok": false,
+          "reason": "Required source column/catalogue absent"
+        },
+        "order_ts": {
+          "ok": false,
+          "reason": "Required source column/catalogue absent"
+        },
+        "qty": {
+          "ok": true,
+          "reason": ""
+        }
+      },
+      "mapping": {
+        "orders": {
+          "table": "So_chi_tiet_ban_hang",
+          "columns": {
+            "order_id": "Mã đơn hàng",
+            "order_date": "Ngày",
+            "status": "Trạng thái",
+            "customer_name": "Khách hàng",
+            "product_name": "Tên hàng hóa",
+            "qty": "Số lượng",
+            "qty_base": "Số lượng quy đổi",
+            "unit": "Đơn vị tính",
+            "line_amount": "Thành tiền",
+            "unit_price": "Đơn giá",
+            "base_unit": "Đơn vị tính",
+            "large_unit": "Đơn vị tính",
+            "payment_ts": "Ngày",
+            "return_ts": "Ngày"
+          }
+        },
+        "lines": {
+          "table": "So_chi_tiet_ban_hang",
+          "columns": {
+            "order_id": "Mã đơn hàng",
+            "order_date": "Ngày",
+            "status": "Trạng thái",
+            "customer_name": "Khách hàng",
+            "product_name": "Tên hàng hóa",
+            "qty": "Số lượng",
+            "qty_base": "Số lượng quy đổi",
+            "unit": "Đơn vị tính",
+            "line_amount": "Thành tiền",
+            "unit_price": "Đơn giá",
+            "base_unit": "Đơn vị tính",
+            "large_unit": "Đơn vị tính",
+            "payment_ts": "Ngày",
+            "return_ts": "Ngày"
+          }
+        },
+        "layout": "flat",
+        "products": {
+          "table": "Danh sách hàng hóa",
+          "columns": {
+            "note": "Ghi chú",
+            "product_code": "Mã hàng hóa",
+            "product_name": "Tên hàng hóa",
+            "unit": "Đơn vị tính",
+            "unit_price": "Giá bán",
+            "cost_unit": "Giá vốn",
+            "group": "Nhóm hàng hóa",
+            "base_unit": "Đơn vị tính",
+            "large_unit": "Đơn vị tính"
+          }
+        }
+      },
+      "warnings": [
+        "[_readme_quydoi] bảng quy đổi đơn vị trích từ README (ten_hang, don_vi_lon, he_so, don_vi_co_ban)."
+      ],
+      "unit_conversions": [
+        {
+          "code": "coca cola 330ml",
+          "unit": "loc",
+          "factor": 6.0,
+          "base_unit": "lon"
+        },
+        {
+          "code": "coca cola 330ml",
+          "unit": "thung",
+          "factor": 24.0,
+          "base_unit": "lon"
+        },
+        {
+          "code": "pepsi 330ml",
+          "unit": "loc",
+          "factor": 6.0,
+          "base_unit": "lon"
+        },
+        {
+          "code": "pepsi 330ml",
+          "unit": "thung",
+          "factor": 24.0,
+          "base_unit": "lon"
+        },
+        {
+          "code": "sting dau 330ml",
+          "unit": "loc",
+          "factor": 6.0,
+          "base_unit": "chai"
+        },
+        {
+          "code": "sting dau 330ml",
+          "unit": "thung",
+          "factor": 24.0,
+          "base_unit": "chai"
+        },
+        {
+          "code": "red bull 250ml",
+          "unit": "loc",
+          "factor": 6.0,
+          "base_unit": "lon"
+        },
+        {
+          "code": "red bull 250ml",
+          "unit": "thung",
+          "factor": 24.0,
+          "base_unit": "lon"
+        },
+        {
+          "code": "tra xanh 0 do 455ml",
+          "unit": "loc",
+          "factor": 6.0,
+          "base_unit": "chai"
+        },
+        {
+          "code": "tra xanh 0 do 455ml",
+          "unit": "thung",
+          "factor": 24.0,
+          "base_unit": "chai"
+        },
+        {
+          "code": "nuoc suoi aquafina 500ml",
+          "unit": "loc",
+          "factor": 6.0,
+          "base_unit": "chai"
+        },
+        {
+          "code": "nuoc suoi aquafina 500ml",
+          "unit": "thung",
+          "factor": 24.0,
+          "base_unit": "chai"
+        },
+        {
+          "code": "nuoc suoi lavie 1 5l",
+          "unit": "loc",
+          "factor": 6.0,
+          "base_unit": "chai"
+        },
+        {
+          "code": "nuoc suoi lavie 1 5l",
+          "unit": "thung",
+          "factor": 12.0,
+          "base_unit": "chai"
+        },
+        {
+          "code": "bia tiger 330ml",
+          "unit": "loc",
+          "factor": 6.0,
+          "base_unit": "lon"
+        },
+        {
+          "code": "bia tiger 330ml",
+          "unit": "thung",
+          "factor": 24.0,
+          "base_unit": "lon"
+        },
+        {
+          "code": "bia sai gon special 330ml",
+          "unit": "loc",
+          "factor": 6.0,
+          "base_unit": "lon"
+        },
+        {
+          "code": "bia sai gon special 330ml",
+          "unit": "thung",
+          "factor": 24.0,
+          "base_unit": "lon"
+        },
+        {
+          "code": "bia heineken 330ml",
+          "unit": "loc",
+          "factor": 6.0,
+          "base_unit": "lon"
+        },
+        {
+          "code": "bia heineken 330ml",
+          "unit": "thung",
+          "factor": 24.0,
+          "base_unit": "lon"
+        },
+        {
+          "code": "sua tuoi vinamilk 180ml",
+          "unit": "loc",
+          "factor": 4.0,
+          "base_unit": "hộp"
+        },
+        {
+          "code": "sua tuoi vinamilk 180ml",
+          "unit": "thung",
+          "factor": 48.0,
+          "base_unit": "hộp"
+        },
+        {
+          "code": "sua th true milk 180ml",
+          "unit": "loc",
+          "factor": 4.0,
+          "base_unit": "hộp"
+        },
+        {
+          "code": "sua th true milk 180ml",
+          "unit": "thung",
+          "factor": 48.0,
+          "base_unit": "hộp"
+        },
+        {
+          "code": "sua dac ong tho 380g",
+          "unit": "thung",
+          "factor": 48.0,
+          "base_unit": "hộp"
+        },
+        {
+          "code": "sua chua vinamilk co duong",
+          "unit": "loc",
+          "factor": 4.0,
+          "base_unit": "hộp"
+        },
+        {
+          "code": "sua chua vinamilk co duong",
+          "unit": "thung",
+          "factor": 48.0,
+          "base_unit": "hộp"
+        },
+        {
+          "code": "yakult 65ml",
+          "unit": "loc",
+          "factor": 5.0,
+          "base_unit": "chai"
+        },
+        {
+          "code": "yakult 65ml",
+          "unit": "thung",
+          "factor": 50.0,
+          "base_unit": "chai"
+        },
+        {
+          "code": "mi hao hao tom chua cay",
+          "unit": "thung",
+          "factor": 30.0,
+          "base_unit": "gói"
+        },
+        {
+          "code": "mi omachi suon ham",
+          "unit": "thung",
+          "factor": 30.0,
+          "base_unit": "gói"
+        },
+        {
+          "code": "mi 3 mien tom hum",
+          "unit": "thung",
+          "factor": 30.0,
+          "base_unit": "gói"
+        },
+        {
+          "code": "pho vifon bo",
+          "unit": "thung",
+          "factor": 30.0,
+          "base_unit": "gói"
+        },
+        {
+          "code": "gao st25",
+          "unit": "bao",
+          "factor": 5.0,
+          "base_unit": "kg"
+        },
+        {
+          "code": "gao st25",
+          "unit": "bao 25kg",
+          "factor": 25.0,
+          "base_unit": "kg"
+        },
+        {
+          "code": "gao thom jasmine",
+          "unit": "bao",
+          "factor": 5.0,
+          "base_unit": "kg"
+        },
+        {
+          "code": "gao thom jasmine",
+          "unit": "bao 25kg",
+          "factor": 25.0,
+          "base_unit": "kg"
+        },
+        {
+          "code": "duong bien hoa 1kg",
+          "unit": "thung",
+          "factor": 12.0,
+          "base_unit": "gói"
+        },
+        {
+          "code": "muoi i ot 500g",
+          "unit": "thung",
+          "factor": 20.0,
+          "base_unit": "gói"
+        },
+        {
+          "code": "bot ngot ajinomoto 400g",
+          "unit": "thung",
+          "factor": 20.0,
+          "base_unit": "gói"
+        },
+        {
+          "code": "hat nem knorr 400g",
+          "unit": "thung",
+          "factor": 20.0,
+          "base_unit": "gói"
+        },
+        {
+          "code": "nuoc mam nam ngu 750ml",
+          "unit": "thung",
+          "factor": 12.0,
+          "base_unit": "chai"
+        },
+        {
+          "code": "nuoc tuong maggi 700ml",
+          "unit": "thung",
+          "factor": 12.0,
+          "base_unit": "chai"
+        },
+        {
+          "code": "dau an tuong an 1l",
+          "unit": "thung",
+          "factor": 12.0,
+          "base_unit": "chai"
+        },
+        {
+          "code": "dau an simply 2l",
+          "unit": "thung",
+          "factor": 6.0,
+          "base_unit": "chai"
+        },
+        {
+          "code": "tuong ot chinsu 250g",
+          "unit": "thung",
+          "factor": 24.0,
+          "base_unit": "chai"
+        },
+        {
+          "code": "trung ga so",
+          "unit": "vi",
+          "factor": 10.0,
+          "base_unit": "quả"
+        },
+        {
+          "code": "trung ga so",
+          "unit": "hop 30",
+          "factor": 30.0,
+          "base_unit": "quả"
+        },
+        {
+          "code": "xuc xich vissan 5 cay",
+          "unit": "thung",
+          "factor": 20.0,
+          "base_unit": "gói"
+        },
+        {
+          "code": "ca hop 3 co gai 155g",
+          "unit": "loc",
+          "factor": 10.0,
+          "base_unit": "hộp"
+        },
+        {
+          "code": "dau phong rang muoi 200g",
+          "unit": "thung",
+          "factor": 20.0,
+          "base_unit": "gói"
+        },
+        {
+          "code": "snack oishi tom cay 40g",
+          "unit": "thung",
+          "factor": 50.0,
+          "base_unit": "gói"
+        },
+        {
+          "code": "snack lay s vi tu nhien 56g",
+          "unit": "thung",
+          "factor": 32.0,
+          "base_unit": "gói"
+        },
+        {
+          "code": "banh oreo 133g",
+          "unit": "loc",
+          "factor": 12.0,
+          "base_unit": "gói"
+        },
+        {
+          "code": "banh chocopie 12 cai",
+          "unit": "thung",
+          "factor": 8.0,
+          "base_unit": "hộp"
+        },
+        {
+          "code": "banh quy cosy 200g",
+          "unit": "thung",
+          "factor": 20.0,
+          "base_unit": "gói"
+        },
+        {
+          "code": "keo alpenliebe 100g",
+          "unit": "thung",
+          "factor": 40.0,
+          "base_unit": "gói"
+        },
+        {
+          "code": "keo cao su doublemint",
+          "unit": "loc",
+          "factor": 20.0,
+          "base_unit": "vỉ"
+        },
+        {
+          "code": "hat huong duong 200g",
+          "unit": "thung",
+          "factor": 20.0,
+          "base_unit": "gói"
+        },
+        {
+          "code": "bot giat omo 3kg",
+          "unit": "thung",
+          "factor": 4.0,
+          "base_unit": "gói"
+        },
+        {
+          "code": "nuoc giat ariel 3 2l",
+          "unit": "thung",
+          "factor": 4.0,
+          "base_unit": "chai"
+        },
+        {
+          "code": "nuoc rua chen sunlight 750g",
+          "unit": "thung",
+          "factor": 12.0,
+          "base_unit": "chai"
+        },
+        {
+          "code": "nuoc lau san sunlight 1l",
+          "unit": "thung",
+          "factor": 12.0,
+          "base_unit": "chai"
+        },
+        {
+          "code": "kem danh rang p s 180g",
+          "unit": "thung",
+          "factor": 36.0,
+          "base_unit": "hộp"
+        },
+        {
+          "code": "ban chai colgate",
+          "unit": "loc",
+          "factor": 12.0,
+          "base_unit": "cái"
+        },
+        {
+          "code": "dau goi clear 630g",
+          "unit": "thung",
+          "factor": 6.0,
+          "base_unit": "chai"
+        },
+        {
+          "code": "sua tam lifebuoy 850g",
+          "unit": "thung",
+          "factor": 6.0,
+          "base_unit": "chai"
+        },
+        {
+          "code": "xa bong lifebuoy 90g",
+          "unit": "loc",
+          "factor": 6.0,
+          "base_unit": "cục"
+        },
+        {
+          "code": "xa bong lifebuoy 90g",
+          "unit": "thung",
+          "factor": 72.0,
+          "base_unit": "cục"
+        },
+        {
+          "code": "giay ve sinh pulppy 10 cuon",
+          "unit": "thung",
+          "factor": 6.0,
+          "base_unit": "lốc"
+        },
+        {
+          "code": "khan giay tempo 10 goi",
+          "unit": "thung",
+          "factor": 12.0,
+          "base_unit": "lốc"
+        },
+        {
+          "code": "bang ve sinh diana 8 mieng",
+          "unit": "thung",
+          "factor": 48.0,
+          "base_unit": "gói"
+        },
+        {
+          "code": "ta bobby m 32 mieng",
+          "unit": "thung",
+          "factor": 4.0,
+          "base_unit": "gói"
+        },
+        {
+          "code": "thuoc la vinataba",
+          "unit": "cay",
+          "factor": 10.0,
+          "base_unit": "gói"
+        },
+        {
+          "code": "thuoc la jet",
+          "unit": "cay",
+          "factor": 10.0,
+          "base_unit": "gói"
+        },
+        {
+          "code": "pin panasonic aa",
+          "unit": "hop",
+          "factor": 12.0,
+          "base_unit": "vỉ"
+        },
+        {
+          "code": "nhang quang tri bo",
+          "unit": "thung",
+          "factor": 20.0,
+          "base_unit": "bó"
+        }
+      ]
+    },
+    "dev_002": {
+      "version": "semantic-v1",
+      "build": "9fd41f3a6913",
+      "roles": {
+        "orders": {
+          "ok": true,
+          "reason": "",
+          "unique_ids": true,
+          "date_parse_rate": 1.0,
+          "status_coverage": 0.9961251975020691
+        },
+        "lines": {
+          "ok": true,
+          "reason": "",
+          "join_rate": 1.0,
+          "amount_parse_rate": 1.0,
+          "header_sum_rate": null
+        },
+        "products": {
+          "ok": true,
+          "reason": ""
+        },
+        "payments": {
+          "ok": false,
+          "reason": "No mapped payment journal"
+        },
+        "returns": {
+          "ok": true,
+          "reason": "Return state available; missing timestamps are not invented",
+          "timed_rows": 0
+        },
+        "customers": {
+          "ok": true,
+          "reason": ""
+        },
+        "order_identity": {
+          "ok": true,
+          "reason": ""
+        },
+        "group": {
+          "ok": false,
+          "reason": "Product grouping absent"
+        },
+        "gender": {
+          "ok": false,
+          "reason": "Source attribute absent"
+        },
+        "address": {
+          "ok": false,
+          "reason": "Source attribute absent"
+        },
+        "customer_group": {
+          "ok": false,
+          "reason": "Required source column/catalogue absent"
+        },
+        "staff": {
+          "ok": false,
+          "reason": "Required source column/catalogue absent"
+        },
+        "channel": {
+          "ok": false,
+          "reason": "Required source column/catalogue absent"
+        },
+        "pay_kind": {
+          "ok": false,
+          "reason": "Required source column/catalogue absent"
+        },
+        "order_ts": {
+          "ok": false,
+          "reason": "Required source column/catalogue absent"
+        },
+        "qty": {
+          "ok": true,
+          "reason": ""
+        }
+      },
+      "mapping": {
+        "orders": {
+          "table": "BanHang",
+          "columns": {
+            "order_id": "Mã đơn hàng",
+            "order_date": "Ngày đặt hàng",
+            "status": "Trạng thái đơn hàng",
+            "customer_name": "Tên khách hàng",
+            "header_total": "Tổng tiền",
+            "product_name": "Tên sản phẩm",
+            "qty": "Số lượng sản phẩm",
+            "unit": "Đơn vị tính",
+            "line_amount": "Tổng tiền",
+            "unit_price": "Giá sản phẩm",
+            "base_unit": "Đơn vị tính",
+            "large_unit": "Đơn vị tính"
+          }
+        },
+        "lines": {
+          "table": "BanHang",
+          "columns": {
+            "order_id": "Mã đơn hàng",
+            "order_date": "Ngày đặt hàng",
+            "status": "Trạng thái đơn hàng",
+            "customer_name": "Tên khách hàng",
+            "header_total": "Tổng tiền",
+            "product_name": "Tên sản phẩm",
+            "qty": "Số lượng sản phẩm",
+            "unit": "Đơn vị tính",
+            "line_amount": "Tổng tiền",
+            "unit_price": "Giá sản phẩm",
+            "base_unit": "Đơn vị tính",
+            "large_unit": "Đơn vị tính"
+          }
+        },
+        "layout": "flat"
+      },
+      "warnings": [
+        "[BanHang] gộp 17 sheet/file cùng cấu trúc; cột `_file`, `_sheet` ghi nguồn."
+      ],
+      "unit_conversions": [
+        {
+          "code": "banh croissant",
+          "unit": "hop",
+          "factor": 6.0,
+          "base_unit": "cái"
+        },
+        {
+          "code": "banh tiramisu",
+          "unit": "hop",
+          "factor": 6.0,
+          "base_unit": "cái"
+        }
+      ]
+    },
+    "dev_003": {
+      "version": "semantic-v1",
+      "build": "9fd41f3a6913",
+      "roles": {
+        "orders": {
+          "ok": true,
+          "reason": "",
+          "unique_ids": true,
+          "date_parse_rate": 1.0,
+          "status_coverage": 1.0
+        },
+        "lines": {
+          "ok": true,
+          "reason": "",
+          "join_rate": 1.0,
+          "amount_parse_rate": 1.0,
+          "header_sum_rate": 1.0
+        },
+        "products": {
+          "ok": true,
+          "reason": ""
+        },
+        "payments": {
+          "ok": true,
+          "reason": ""
+        },
+        "returns": {
+          "ok": true,
+          "reason": "Return state available; missing timestamps are not invented",
+          "timed_rows": 0
+        },
+        "customers": {
+          "ok": true,
+          "reason": ""
+        },
+        "order_identity": {
+          "ok": true,
+          "reason": ""
+        },
+        "group": {
+          "ok": true,
+          "reason": "Product grouping absent"
+        },
+        "gender": {
+          "ok": false,
+          "reason": "Source attribute absent"
+        },
+        "address": {
+          "ok": true,
+          "reason": "Source attribute absent"
+        },
+        "customer_group": {
+          "ok": false,
+          "reason": "Required source column/catalogue absent"
+        },
+        "staff": {
+          "ok": true,
+          "reason": ""
+        },
+        "channel": {
+          "ok": false,
+          "reason": "Required source column/catalogue absent"
+        },
+        "pay_kind": {
+          "ok": true,
+          "reason": ""
+        },
+        "order_ts": {
+          "ok": true,
+          "reason": ""
+        },
+        "qty": {
+          "ok": true,
+          "reason": ""
+        }
+      },
+      "mapping": {
+        "orders": {
+          "table": "BanHang",
+          "columns": {
+            "order_id": "Đơn số",
+            "order_date": "Ngày HĐ",
+            "time": "Giờ tạo đơn",
+            "status": "Trạng thái giao",
+            "customer_code": "Mã khách",
+            "customer_name": "Khách hàng (tên)",
+            "staff": "Mã NV bán",
+            "pay_kind": "Hình thức thanh toán",
+            "header_goods_total": "Tiền hàng trước giảm",
+            "header_total": "Tổng thanh toán",
+            "product_code": "Barcode",
+            "product_name": "Hàng hóa",
+            "qty": "S.L",
+            "qty_base": "SL (ĐV cơ bản)",
+            "unit": "ĐV",
+            "line_amount": "Thành tiền (đ)",
+            "unit_price": "Giá 1 đv",
+            "cost_unit": "Giá vốn lúc bán"
+          }
+        },
+        "lines": {
+          "table": "BanHang",
+          "columns": {
+            "order_id": "Đơn số",
+            "order_date": "Ngày HĐ",
+            "time": "Giờ tạo đơn",
+            "status": "Trạng thái giao",
+            "customer_code": "Mã khách",
+            "customer_name": "Khách hàng (tên)",
+            "staff": "Mã NV bán",
+            "pay_kind": "Hình thức thanh toán",
+            "header_goods_total": "Tiền hàng trước giảm",
+            "header_total": "Tổng thanh toán",
+            "product_code": "Barcode",
+            "product_name": "Hàng hóa",
+            "qty": "S.L",
+            "qty_base": "SL (ĐV cơ bản)",
+            "unit": "ĐV",
+            "line_amount": "Thành tiền (đ)",
+            "unit_price": "Giá 1 đv",
+            "cost_unit": "Giá vốn lúc bán"
+          }
+        },
+        "layout": "flat",
+        "products": {
+          "table": "BanHang_HangHoa",
+          "columns": {
+            "product_code": "Mã H.hóa",
+            "product_name": "Tên hàng hóa",
+            "unit": "DVT",
+            "unit_price": "Giá lẻ",
+            "group": "Nhóm hàng",
+            "base_unit": "DVT"
+          }
+        },
+        "customers": {
+          "table": "BanHang_KhachHang",
+          "columns": {
+            "status": "Trạng thái",
+            "note": "Ghi chú",
+            "customer_code": "Mã KH mua",
+            "customer_name": "Khách hàng mua",
+            "address": "Địa chỉ"
+          }
+        }
+      },
+      "warnings": [
+        "[BanHang] bỏ 1994 dòng trùng hoàn toàn trong cùng đơn (cột đơn 'Đơn số', lỗi xuất file, rulebook §8).",
+        "[BanHang] gộp 2 sheet/file cùng cấu trúc; cột `_file`, `_sheet` ghi nguồn."
+      ],
+      "unit_conversions": []
+    },
+    "dev_004": {
+      "version": "semantic-v1",
+      "build": "9fd41f3a6913",
+      "roles": {
+        "orders": {
+          "ok": true,
+          "reason": "",
+          "unique_ids": true,
+          "date_parse_rate": 1.0,
+          "status_coverage": 0.9899189428513044
+        },
+        "lines": {
+          "ok": true,
+          "reason": "",
+          "join_rate": 1.0,
+          "amount_parse_rate": 1.0,
+          "header_sum_rate": null
+        },
+        "products": {
+          "ok": true,
+          "reason": ""
+        },
+        "payments": {
+          "ok": false,
+          "reason": "No mapped payment journal"
+        },
+        "returns": {
+          "ok": true,
+          "reason": "Return state available; missing timestamps are not invented",
+          "timed_rows": 0
+        },
+        "customers": {
+          "ok": true,
+          "reason": ""
+        },
+        "order_identity": {
+          "ok": true,
+          "reason": ""
+        },
+        "group": {
+          "ok": false,
+          "reason": "Product grouping absent"
+        },
+        "gender": {
+          "ok": false,
+          "reason": "Source attribute absent"
+        },
+        "address": {
+          "ok": false,
+          "reason": "Source attribute absent"
+        },
+        "customer_group": {
+          "ok": false,
+          "reason": "Required source column/catalogue absent"
+        },
+        "staff": {
+          "ok": false,
+          "reason": "Required source column/catalogue absent"
+        },
+        "channel": {
+          "ok": false,
+          "reason": "Required source column/catalogue absent"
+        },
+        "pay_kind": {
+          "ok": false,
+          "reason": "Required source column/catalogue absent"
+        },
+        "order_ts": {
+          "ok": true,
+          "reason": ""
+        },
+        "qty": {
+          "ok": true,
+          "reason": ""
+        }
+      },
+      "mapping": {
+        "orders": {
+          "table": "SoBanHang",
+          "columns": {
+            "order_id": "Ma don",
+            "order_date": "Thời gian",
+            "time": "Giờ",
+            "status": "Trạng thái xử lý",
+            "customer_name": "Khách hàng (tên)",
+            "product_name": "Hàng bán",
+            "qty": "SL bán",
+            "unit": "dvt",
+            "line_amount": "Amount",
+            "unit_price": "Giá 1 đv",
+            "base_unit": "dvt",
+            "payment_ts": "Thời gian",
+            "payment_amount": "Amount",
+            "return_ts": "Thời gian"
+          }
+        },
+        "lines": {
+          "table": "SoBanHang",
+          "columns": {
+            "order_id": "Ma don",
+            "order_date": "Thời gian",
+            "time": "Giờ",
+            "status": "Trạng thái xử lý",
+            "customer_name": "Khách hàng (tên)",
+            "product_name": "Hàng bán",
+            "qty": "SL bán",
+            "unit": "dvt",
+            "line_amount": "Amount",
+            "unit_price": "Giá 1 đv",
+            "base_unit": "dvt",
+            "payment_ts": "Thời gian",
+            "payment_amount": "Amount",
+            "return_ts": "Thời gian"
+          }
+        },
+        "layout": "flat"
+      },
+      "warnings": [
+        "[SoBanHang] gộp 18 sheet/file cùng cấu trúc; cột `_file`, `_sheet` ghi nguồn."
+      ],
+      "unit_conversions": [
+        {
+          "code": "xi mang ha tien pcb40 bao 50kg",
+          "unit": "tan",
+          "factor": 20.0,
+          "base_unit": "bao"
+        },
+        {
+          "code": "xi mang insee power s bao 50kg",
+          "unit": "tan",
+          "factor": 20.0,
+          "base_unit": "bao"
+        },
+        {
+          "code": "cat xay to",
+          "unit": "xe 4m3",
+          "factor": 4.0,
+          "base_unit": "m3"
+        },
+        {
+          "code": "cat be tong",
+          "unit": "xe 4m3",
+          "factor": 4.0,
+          "base_unit": "m3"
+        },
+        {
+          "code": "cat san lap",
+          "unit": "xe 4m3",
+          "factor": 4.0,
+          "base_unit": "m3"
+        },
+        {
+          "code": "da 1x2",
+          "unit": "xe 4m3",
+          "factor": 4.0,
+          "base_unit": "m3"
+        },
+        {
+          "code": "da 4x6",
+          "unit": "xe 4m3",
+          "factor": 4.0,
+          "base_unit": "m3"
+        },
+        {
+          "code": "da mi bui",
+          "unit": "xe 4m3",
+          "factor": 4.0,
+          "base_unit": "m3"
+        },
+        {
+          "code": "gach ong 8x8x18 tuynel",
+          "unit": "thien",
+          "factor": 1000.0,
+          "base_unit": "viên"
+        },
+        {
+          "code": "gach the dac 4x8x18",
+          "unit": "thien",
+          "factor": 1000.0,
+          "base_unit": "viên"
+        },
+        {
+          "code": "bang keo dien nano 20 yard",
+          "unit": "cay",
+          "factor": 10.0,
+          "base_unit": "cuộn"
+        },
+        {
+          "code": "luoi b40 ma kem kho 1 5m",
+          "unit": "cuon 10m",
+          "factor": 10.0,
+          "base_unit": "m"
+        },
+        {
+          "code": "ngoi dong nai 22 vien m2",
+          "unit": "thien",
+          "factor": 1000.0,
+          "base_unit": "viên"
+        },
+        {
+          "code": "bat xanh cam kho 4m",
+          "unit": "cuon 4x50m",
+          "factor": 200.0,
+          "base_unit": "m2"
+        }
+      ]
+    },
+    "dev_005": {
+      "version": "semantic-v1",
+      "build": "9fd41f3a6913",
+      "roles": {
+        "orders": {
+          "ok": true,
+          "reason": "",
+          "unique_ids": true,
+          "date_parse_rate": 1.0,
+          "status_coverage": 1.0
+        },
+        "lines": {
+          "ok": true,
+          "reason": "",
+          "join_rate": 1.0,
+          "amount_parse_rate": 1.0,
+          "header_sum_rate": null
+        },
+        "products": {
+          "ok": true,
+          "reason": ""
+        },
+        "payments": {
+          "ok": false,
+          "reason": "No mapped payment journal"
+        },
+        "returns": {
+          "ok": true,
+          "reason": "Return state available; missing timestamps are not invented",
+          "timed_rows": 0
+        },
+        "customers": {
+          "ok": true,
+          "reason": ""
+        },
+        "prescription": {
+          "ok": true,
+          "reason": ""
+        },
+        "active_ingredient": {
+          "ok": true,
+          "reason": ""
+        },
+        "order_identity": {
+          "ok": true,
+          "reason": ""
+        },
+        "group": {
+          "ok": true,
+          "reason": "Product grouping absent"
+        },
+        "gender": {
+          "ok": false,
+          "reason": "Source attribute absent"
+        },
+        "address": {
+          "ok": false,
+          "reason": "Source attribute absent"
+        },
+        "customer_group": {
+          "ok": false,
+          "reason": "Required source column/catalogue absent"
+        },
+        "staff": {
+          "ok": false,
+          "reason": "Required source column/catalogue absent"
+        },
+        "channel": {
+          "ok": false,
+          "reason": "Required source column/catalogue absent"
+        },
+        "pay_kind": {
+          "ok": false,
+          "reason": "Required source column/catalogue absent"
+        },
+        "order_ts": {
+          "ok": false,
+          "reason": "Required source column/catalogue absent"
+        },
+        "qty": {
+          "ok": true,
+          "reason": ""
+        }
+      },
+      "mapping": {
+        "orders": {
+          "table": "BanHang",
+          "columns": {
+            "order_id": "Mã đơn hàng",
+            "order_date": "Ngày đặt hàng",
+            "status": "Trạng thái đơn hàng",
+            "customer_name": "Tên khách hàng",
+            "header_total": "Tổng tiền",
+            "product_name": "Tên sản phẩm",
+            "qty": "Số lượng sản phẩm",
+            "unit": "Đơn vị tính",
+            "line_amount": "Tổng tiền",
+            "unit_price": "Giá sản phẩm",
+            "base_unit": "Đơn vị tính",
+            "large_unit": "Đơn vị tính"
+          }
+        },
+        "lines": {
+          "table": "BanHang",
+          "columns": {
+            "order_id": "Mã đơn hàng",
+            "order_date": "Ngày đặt hàng",
+            "status": "Trạng thái đơn hàng",
+            "customer_name": "Tên khách hàng",
+            "header_total": "Tổng tiền",
+            "product_name": "Tên sản phẩm",
+            "qty": "Số lượng sản phẩm",
+            "unit": "Đơn vị tính",
+            "line_amount": "Tổng tiền",
+            "unit_price": "Giá sản phẩm",
+            "base_unit": "Đơn vị tính",
+            "large_unit": "Đơn vị tính"
+          }
+        },
+        "layout": "flat",
+        "products": {
+          "table": "DanhSachSanPham",
+          "columns": {
+            "note": "Ghi chú",
+            "product_code": "Mã SKU",
+            "product_name": "Tên sản phẩm",
+            "unit": "Đơn vị",
+            "group": "Loại sản phẩm",
+            "base_unit": "Đơn vị",
+            "large_unit": "Đơn vị"
+          }
+        }
+      },
+      "warnings": [
+        "[BanHang] gộp 17 sheet/file cùng cấu trúc; cột `_file`, `_sheet` ghi nguồn."
+      ],
+      "unit_conversions": [
+        {
+          "code": "panadol extra hop 15 vi x 12 vien",
+          "unit": "vi",
+          "factor": 12.0,
+          "base_unit": "viên"
+        },
+        {
+          "code": "panadol extra hop 15 vi x 12 vien",
+          "unit": "hop",
+          "factor": 15.0,
+          "base_unit": "viên"
+        },
+        {
+          "code": "hapacol 250 hop 24 goi",
+          "unit": "hop",
+          "factor": 24.0,
+          "base_unit": "gói"
+        },
+        {
+          "code": "panadol 500mg hop 10 vi x 12 vien",
+          "unit": "vi",
+          "factor": 12.0,
+          "base_unit": "viên"
+        },
+        {
+          "code": "panadol 500mg hop 10 vi x 12 vien",
+          "unit": "hop",
+          "factor": 10.0,
+          "base_unit": "viên"
+        },
+        {
+          "code": "tiffy dey hop 25 vi x 4 vien",
+          "unit": "vi",
+          "factor": 4.0,
+          "base_unit": "viên"
+        },
+        {
+          "code": "tiffy dey hop 25 vi x 4 vien",
+          "unit": "hop",
+          "factor": 25.0,
+          "base_unit": "viên"
+        },
+        {
+          "code": "berberin 100mg mekophar chai 100 vien",
+          "unit": "chai",
+          "factor": 100.0,
+          "base_unit": "viên"
+        },
+        {
+          "code": "oresol 245 dhg hop 20 goi",
+          "unit": "hop",
+          "factor": 20.0,
+          "base_unit": "gói"
+        },
+        {
+          "code": "amoxicillin 500mg domesco hop 10 vi x 10 vien",
+          "unit": "vi",
+          "factor": 10.0,
+          "base_unit": "viên"
+        },
+        {
+          "code": "amoxicillin 500mg domesco hop 10 vi x 10 vien",
+          "unit": "hop",
+          "factor": 10.0,
+          "base_unit": "viên"
+        },
+        {
+          "code": "salonpas cao dan hop 24 goi x 10 mieng",
+          "unit": "hop",
+          "factor": 24.0,
+          "base_unit": "gói"
+        },
+        {
+          "code": "decolgen forte hop 30 vi x 4 vien",
+          "unit": "vi",
+          "factor": 4.0,
+          "base_unit": "viên"
+        },
+        {
+          "code": "decolgen forte hop 30 vi x 4 vien",
+          "unit": "hop",
+          "factor": 30.0,
+          "base_unit": "viên"
+        },
+        {
+          "code": "khau trang y te 4 lop khanh an hop 50 cai",
+          "unit": "hop",
+          "factor": 50.0,
+          "base_unit": "cái"
+        },
+        {
+          "code": "smecta hop 30 goi",
+          "unit": "hop",
+          "factor": 30.0,
+          "base_unit": "gói"
+        },
+        {
+          "code": "efferalgan 500mg vien sui hop 4 vi x 4 vien",
+          "unit": "vi",
+          "factor": 4.0,
+          "base_unit": "viên"
+        },
+        {
+          "code": "efferalgan 500mg vien sui hop 4 vi x 4 vien",
+          "unit": "hop",
+          "factor": 4.0,
+          "base_unit": "viên"
+        },
+        {
+          "code": "phosphalugel hop 26 goi",
+          "unit": "hop",
+          "factor": 26.0,
+          "base_unit": "gói"
+        },
+        {
+          "code": "strepsils cool hop 2 vi x 12 vien",
+          "unit": "vi",
+          "factor": 12.0,
+          "base_unit": "viên"
+        },
+        {
+          "code": "strepsils cool hop 2 vi x 12 vien",
+          "unit": "hop",
+          "factor": 2.0,
+          "base_unit": "viên"
+        },
+        {
+          "code": "clorpheniramin 4mg dhg hop 10 vi x 20 vien",
+          "unit": "hop",
+          "factor": 10.0,
+          "base_unit": "vỉ"
+        },
+        {
+          "code": "yumangel hop 20 goi",
+          "unit": "hop",
+          "factor": 20.0,
+          "base_unit": "gói"
+        },
+        {
+          "code": "cefuroxim 500mg vidipha hop 10 vi x 10 vien",
+          "unit": "vi",
+          "factor": 10.0,
+          "base_unit": "viên"
+        },
+        {
+          "code": "cefuroxim 500mg vidipha hop 10 vi x 10 vien",
+          "unit": "hop",
+          "factor": 10.0,
+          "base_unit": "viên"
+        },
+        {
+          "code": "bang ca nhan urgo transparent hop 100 mieng",
+          "unit": "hop",
+          "factor": 100.0,
+          "base_unit": "miếng"
+        },
+        {
+          "code": "hapacol 150 hop 24 goi",
+          "unit": "hop",
+          "factor": 24.0,
+          "base_unit": "gói"
+        },
+        {
+          "code": "eugica hop 10 vi x 10 vien nang",
+          "unit": "vi",
+          "factor": 10.0,
+          "base_unit": "viên"
+        },
+        {
+          "code": "eugica hop 10 vi x 10 vien nang",
+          "unit": "hop",
+          "factor": 10.0,
+          "base_unit": "viên"
+        },
+        {
+          "code": "upsa c 1g vien sui tuyp 10 vien",
+          "unit": "tuyp",
+          "factor": 10.0,
+          "base_unit": "viên"
+        },
+        {
+          "code": "lorastad 10mg stella hop 10 vi x 10 vien",
+          "unit": "vi",
+          "factor": 10.0,
+          "base_unit": "viên"
+        },
+        {
+          "code": "lorastad 10mg stella hop 10 vi x 10 vien",
+          "unit": "hop",
+          "factor": 10.0,
+          "base_unit": "viên"
+        },
+        {
+          "code": "cetirizin 10mg domesco hop 10 vi x 10 vien",
+          "unit": "vi",
+          "factor": 10.0,
+          "base_unit": "viên"
+        },
+        {
+          "code": "cetirizin 10mg domesco hop 10 vi x 10 vien",
+          "unit": "hop",
+          "factor": 10.0,
+          "base_unit": "viên"
+        },
+        {
+          "code": "amlodipin 5mg domesco hop 3 vi x 10 vien",
+          "unit": "vi",
+          "factor": 10.0,
+          "base_unit": "viên"
+        },
+        {
+          "code": "amlodipin 5mg domesco hop 3 vi x 10 vien",
+          "unit": "hop",
+          "factor": 3.0,
+          "base_unit": "viên"
+        },
+        {
+          "code": "panadol cam cum hop 15 vi x 12 vien",
+          "unit": "vi",
+          "factor": 12.0,
+          "base_unit": "viên"
+        },
+        {
+          "code": "panadol cam cum hop 15 vi x 12 vien",
+          "unit": "hop",
+          "factor": 15.0,
+          "base_unit": "viên"
+        },
+        {
+          "code": "alaxan hop 25 vi x 4 vien",
+          "unit": "vi",
+          "factor": 4.0,
+          "base_unit": "viên"
+        },
+        {
+          "code": "alaxan hop 25 vi x 4 vien",
+          "unit": "hop",
+          "factor": 25.0,
+          "base_unit": "viên"
+        },
+        {
+          "code": "gofen 400 hop 5 vi x 10 vien nang",
+          "unit": "vi",
+          "factor": 10.0,
+          "base_unit": "viên"
+        },
+        {
+          "code": "gofen 400 hop 5 vi x 10 vien nang",
+          "unit": "hop",
+          "factor": 5.0,
+          "base_unit": "viên"
+        },
+        {
+          "code": "acemuc kids 200mg hop 30 goi",
+          "unit": "hop",
+          "factor": 30.0,
+          "base_unit": "gói"
+        },
+        {
+          "code": "gaviscon hop 24 goi x 10ml",
+          "unit": "hop",
+          "factor": 24.0,
+          "base_unit": "gói"
+        },
+        {
+          "code": "enterogermina 2 ty 5ml hop 20 ong",
+          "unit": "hop",
+          "factor": 20.0,
+          "base_unit": "ống"
+        },
+        {
+          "code": "omeprazol 20mg dhg hop 3 vi x 10 vien",
+          "unit": "vi",
+          "factor": 10.0,
+          "base_unit": "viên"
+        },
+        {
+          "code": "omeprazol 20mg dhg hop 3 vi x 10 vien",
+          "unit": "hop",
+          "factor": 3.0,
+          "base_unit": "viên"
+        },
+        {
+          "code": "vitamin c 500mg quapharco hop 10 vi x 10 vien",
+          "unit": "vi",
+          "factor": 10.0,
+          "base_unit": "viên"
+        },
+        {
+          "code": "vitamin c 500mg quapharco hop 10 vi x 10 vien",
+          "unit": "hop",
+          "factor": 10.0,
+          "base_unit": "viên"
+        },
+        {
+          "code": "efticol 0 9 loc 10 lo x 10ml",
+          "unit": "loc",
+          "factor": 10.0,
+          "base_unit": "lọ"
+        },
+        {
+          "code": "magne b6 corbiere hop 5 vi x 10 vien",
+          "unit": "vi",
+          "factor": 10.0,
+          "base_unit": "viên"
+        },
+        {
+          "code": "magne b6 corbiere hop 5 vi x 10 vien",
+          "unit": "hop",
+          "factor": 5.0,
+          "base_unit": "viên"
+        },
+        {
+          "code": "loperamid 2mg domesco hop 5 vi x 10 vien",
+          "unit": "vi",
+          "factor": 10.0,
+          "base_unit": "viên"
+        },
+        {
+          "code": "loperamid 2mg domesco hop 5 vi x 10 vien",
+          "unit": "hop",
+          "factor": 5.0,
+          "base_unit": "viên"
+        },
+        {
+          "code": "metformin stella 500mg hop 6 vi x 10 vien",
+          "unit": "vi",
+          "factor": 10.0,
+          "base_unit": "viên"
+        },
+        {
+          "code": "metformin stella 500mg hop 6 vi x 10 vien",
+          "unit": "hop",
+          "factor": 6.0,
+          "base_unit": "viên"
+        },
+        {
+          "code": "clarityne 10mg hop 1 vi x 10 vien",
+          "unit": "hop",
+          "factor": 10.0,
+          "base_unit": "viên"
+        },
+        {
+          "code": "zyrtec 10mg hop 1 vi x 10 vien",
+          "unit": "hop",
+          "factor": 10.0,
+          "base_unit": "viên"
+        },
+        {
+          "code": "telfast hd 180mg hop 3 vi x 10 vien",
+          "unit": "vi",
+          "factor": 10.0,
+          "base_unit": "viên"
+        },
+        {
+          "code": "telfast hd 180mg hop 3 vi x 10 vien",
+          "unit": "hop",
+          "factor": 3.0,
+          "base_unit": "viên"
+        },
+        {
+          "code": "hagifen 400mg dhg hop 10 vi x 10 vien",
+          "unit": "vi",
+          "factor": 10.0,
+          "base_unit": "viên"
+        },
+        {
+          "code": "hagifen 400mg dhg hop 10 vi x 10 vien",
+          "unit": "hop",
+          "factor": 10.0,
+          "base_unit": "viên"
+        },
+        {
+          "code": "enervon hop 10 vi x 10 vien",
+          "unit": "vi",
+          "factor": 10.0,
+          "base_unit": "viên"
+        },
+        {
+          "code": "enervon hop 10 vi x 10 vien",
+          "unit": "hop",
+          "factor": 10.0,
+          "base_unit": "viên"
+        },
+        {
+          "code": "savi losartan 50mg hop 3 vi x 10 vien",
+          "unit": "vi",
+          "factor": 10.0,
+          "base_unit": "viên"
+        },
+        {
+          "code": "savi losartan 50mg hop 3 vi x 10 vien",
+          "unit": "hop",
+          "factor": 3.0,
+          "base_unit": "viên"
+        },
+        {
+          "code": "air x 80mg vien nhai hop 10 vi x 10 vien",
+          "unit": "vi",
+          "factor": 10.0,
+          "base_unit": "viên"
+        },
+        {
+          "code": "air x 80mg vien nhai hop 10 vi x 10 vien",
+          "unit": "hop",
+          "factor": 10.0,
+          "base_unit": "viên"
+        },
+        {
+          "code": "biosubtyl ii hop 25 goi",
+          "unit": "hop",
+          "factor": 25.0,
+          "base_unit": "gói"
+        },
+        {
+          "code": "berocca performance vien sui tuyp 10 vien",
+          "unit": "tuyp",
+          "factor": 10.0,
+          "base_unit": "viên"
+        },
+        {
+          "code": "prednisolon 5mg boston chai 500 vien",
+          "unit": "chai",
+          "factor": 500.0,
+          "base_unit": "viên"
+        },
+        {
+          "code": "bio acimin gold men vi sinh hop 30 goi",
+          "unit": "hop",
+          "factor": 30.0,
+          "base_unit": "gói"
+        },
+        {
+          "code": "boganic traphaco hop 5 vi x 20 vien",
+          "unit": "vi",
+          "factor": 20.0,
+          "base_unit": "viên"
+        },
+        {
+          "code": "boganic traphaco hop 5 vi x 20 vien",
+          "unit": "hop",
+          "factor": 5.0,
+          "base_unit": "viên"
+        },
+        {
+          "code": "calcium corbiere extra 10ml hop 30 ong",
+          "unit": "hop",
+          "factor": 30.0,
+          "base_unit": "ống"
+        },
+        {
+          "code": "bisolvon 8mg hop 3 vi x 10 vien",
+          "unit": "vi",
+          "factor": 10.0,
+          "base_unit": "viên"
+        },
+        {
+          "code": "bisolvon 8mg hop 3 vi x 10 vien",
+          "unit": "hop",
+          "factor": 3.0,
+          "base_unit": "viên"
+        },
+        {
+          "code": "augmentin 625mg hop 2 vi x 7 vien",
+          "unit": "vi",
+          "factor": 7.0,
+          "base_unit": "viên"
+        },
+        {
+          "code": "augmentin 625mg hop 2 vi x 7 vien",
+          "unit": "hop",
+          "factor": 2.0,
+          "base_unit": "viên"
+        },
+        {
+          "code": "enat 400 hop 3 vi x 10 vien nang",
+          "unit": "vi",
+          "factor": 10.0,
+          "base_unit": "viên"
+        },
+        {
+          "code": "enat 400 hop 3 vi x 10 vien nang",
+          "unit": "hop",
+          "factor": 3.0,
+          "base_unit": "viên"
+        },
+        {
+          "code": "keo ngam bo phe nam ha candy hop 10 vi x 8 vien",
+          "unit": "vi",
+          "factor": 8.0,
+          "base_unit": "viên"
+        },
+        {
+          "code": "keo ngam bo phe nam ha candy hop 10 vi x 8 vien",
+          "unit": "hop",
+          "factor": 10.0,
+          "base_unit": "viên"
+        }
+      ]
+    },
+    "dev_006": {
+      "version": "semantic-v1",
+      "build": "9fd41f3a6913",
+      "roles": {
+        "orders": {
+          "ok": true,
+          "reason": "",
+          "unique_ids": true,
+          "date_parse_rate": 1.0,
+          "status_coverage": 1.0
+        },
+        "lines": {
+          "ok": true,
+          "reason": "",
+          "join_rate": 1.0,
+          "amount_parse_rate": 1.0,
+          "header_sum_rate": 1.0
+        },
+        "products": {
+          "ok": true,
+          "reason": ""
+        },
+        "payments": {
+          "ok": false,
+          "reason": "No mapped payment journal"
+        },
+        "returns": {
+          "ok": true,
+          "reason": "Return state available; missing timestamps are not invented",
+          "timed_rows": 0
+        },
+        "customers": {
+          "ok": true,
+          "reason": ""
+        },
+        "prescription": {
+          "ok": true,
+          "reason": ""
+        },
+        "active_ingredient": {
+          "ok": true,
+          "reason": ""
+        },
+        "order_identity": {
+          "ok": true,
+          "reason": ""
+        },
+        "group": {
+          "ok": true,
+          "reason": "Product grouping absent"
+        },
+        "gender": {
+          "ok": false,
+          "reason": "Source attribute absent"
+        },
+        "address": {
+          "ok": true,
+          "reason": "Source attribute absent"
+        },
+        "customer_group": {
+          "ok": true,
+          "reason": ""
+        },
+        "staff": {
+          "ok": true,
+          "reason": ""
+        },
+        "channel": {
+          "ok": true,
+          "reason": ""
+        },
+        "pay_kind": {
+          "ok": true,
+          "reason": ""
+        },
+        "order_ts": {
+          "ok": true,
+          "reason": ""
+        },
+        "qty": {
+          "ok": true,
+          "reason": ""
+        }
+      },
+      "mapping": {
+        "orders": {
+          "table": "don_hang",
+          "columns": {
+            "order_id": "MaHoaDon",
+            "order_date": "NgayLap",
+            "status": "TinhTrang",
+            "note": "DienGiai",
+            "customer_code": "MaKhachHang",
+            "staff": "MaNhanVien",
+            "channel": "KenhBanHang",
+            "pay_kind": "PhuongThucTT",
+            "header_goods_total": "TongTienHang",
+            "header_total": "TongThanhToan",
+            "timestamp": "ThoiGianLap"
+          }
+        },
+        "lines": {
+          "table": "chi_tiet_don",
+          "columns": {
+            "order_id": "MaHoaDon",
+            "product_code": "MaHangHoa",
+            "qty": "SL",
+            "qty_base": "SLQuyDoi",
+            "unit": "DonViTinh",
+            "line_amount": "TriGia",
+            "unit_price": "GiaDonVi",
+            "cost_unit": "GiaVonLucBan",
+            "base_unit": "DonViTinh",
+            "large_unit": "DonViTinh"
+          }
+        },
+        "layout": "header_lines",
+        "products": {
+          "table": "san_pham",
+          "columns": {
+            "customer_name": "TenGoi",
+            "product_code": "MaHangHoa",
+            "product_name": "TenGoi",
+            "unit_price": "GiaBanLe",
+            "group": "DanhMuc",
+            "base_unit": "DonViCoSo"
+          }
+        },
+        "customers": {
+          "table": "khach_hang",
+          "columns": {
+            "customer_code": "MaKhachHang",
+            "customer_name": "TenGoi",
+            "product_name": "TenGoi",
+            "customer_group": "LoaiKhachHang",
+            "gender": "NamNu",
+            "address": "DiaChiLienHe"
+          }
+        },
+        "staff_directory": {
+          "table": "nhan_vien",
+          "code": "MaNhanVien",
+          "name": "TenGoi"
+        }
+      },
+      "warnings": [
+        "[chi_tiet_don] bỏ 1350 dòng trùng hoàn toàn trong cùng đơn (cột đơn 'MaHoaDon', lỗi xuất file, rulebook §8)."
+      ],
+      "unit_conversions": [
+        {
+          "code": "SP0001",
+          "unit": "hop",
+          "factor": 180.0,
+          "base_unit": "hộp"
+        },
+        {
+          "code": "SP0001",
+          "unit": "vi",
+          "factor": 12.0,
+          "base_unit": "vỉ"
+        },
+        {
+          "code": "SP0002",
+          "unit": "hop",
+          "factor": 24.0,
+          "base_unit": "hộp"
+        },
+        {
+          "code": "SP0003",
+          "unit": "hop",
+          "factor": 120.0,
+          "base_unit": "hộp"
+        },
+        {
+          "code": "SP0003",
+          "unit": "vi",
+          "factor": 12.0,
+          "base_unit": "vỉ"
+        },
+        {
+          "code": "SP0004",
+          "unit": "hop",
+          "factor": 100.0,
+          "base_unit": "hộp"
+        },
+        {
+          "code": "SP0004",
+          "unit": "vi",
+          "factor": 4.0,
+          "base_unit": "vỉ"
+        },
+        {
+          "code": "SP0006",
+          "unit": "chai",
+          "factor": 100.0,
+          "base_unit": "chai"
+        },
+        {
+          "code": "SP0007",
+          "unit": "hop",
+          "factor": 20.0,
+          "base_unit": "hộp"
+        },
+        {
+          "code": "SP0008",
+          "unit": "hop",
+          "factor": 100.0,
+          "base_unit": "hộp"
+        },
+        {
+          "code": "SP0008",
+          "unit": "vi",
+          "factor": 10.0,
+          "base_unit": "vỉ"
+        },
+        {
+          "code": "SP0009",
+          "unit": "hop",
+          "factor": 24.0,
+          "base_unit": "hộp"
+        },
+        {
+          "code": "SP0010",
+          "unit": "hop",
+          "factor": 120.0,
+          "base_unit": "hộp"
+        },
+        {
+          "code": "SP0010",
+          "unit": "vi",
+          "factor": 4.0,
+          "base_unit": "vỉ"
+        },
+        {
+          "code": "SP0011",
+          "unit": "hop",
+          "factor": 50.0,
+          "base_unit": "hộp"
+        },
+        {
+          "code": "SP0012",
+          "unit": "hop",
+          "factor": 30.0,
+          "base_unit": "hộp"
+        },
+        {
+          "code": "SP0013",
+          "unit": "hop",
+          "factor": 16.0,
+          "base_unit": "hộp"
+        },
+        {
+          "code": "SP0013",
+          "unit": "vi",
+          "factor": 4.0,
+          "base_unit": "vỉ"
+        },
+        {
+          "code": "SP0014",
+          "unit": "hop",
+          "factor": 26.0,
+          "base_unit": "hộp"
+        },
+        {
+          "code": "SP0015",
+          "unit": "hop",
+          "factor": 24.0,
+          "base_unit": "hộp"
+        },
+        {
+          "code": "SP0015",
+          "unit": "vi",
+          "factor": 12.0,
+          "base_unit": "vỉ"
+        },
+        {
+          "code": "SP0016",
+          "unit": "hop",
+          "factor": 10.0,
+          "base_unit": "hộp"
+        },
+        {
+          "code": "SP0017",
+          "unit": "hop",
+          "factor": 20.0,
+          "base_unit": "hộp"
+        },
+        {
+          "code": "SP0018",
+          "unit": "hop",
+          "factor": 100.0,
+          "base_unit": "hộp"
+        },
+        {
+          "code": "SP0018",
+          "unit": "vi",
+          "factor": 10.0,
+          "base_unit": "vỉ"
+        },
+        {
+          "code": "SP0020",
+          "unit": "hop",
+          "factor": 100.0,
+          "base_unit": "hộp"
+        },
+        {
+          "code": "SP0021",
+          "unit": "hop",
+          "factor": 24.0,
+          "base_unit": "hộp"
+        },
+        {
+          "code": "SP0022",
+          "unit": "hop",
+          "factor": 100.0,
+          "base_unit": "hộp"
+        },
+        {
+          "code": "SP0022",
+          "unit": "vi",
+          "factor": 10.0,
+          "base_unit": "vỉ"
+        },
+        {
+          "code": "SP0024",
+          "unit": "tuyp",
+          "factor": 10.0,
+          "base_unit": "tuýp"
+        },
+        {
+          "code": "SP0025",
+          "unit": "hop",
+          "factor": 100.0,
+          "base_unit": "hộp"
+        },
+        {
+          "code": "SP0025",
+          "unit": "vi",
+          "factor": 10.0,
+          "base_unit": "vỉ"
+        },
+        {
+          "code": "SP0026",
+          "unit": "hop",
+          "factor": 100.0,
+          "base_unit": "hộp"
+        },
+        {
+          "code": "SP0026",
+          "unit": "vi",
+          "factor": 10.0,
+          "base_unit": "vỉ"
+        },
+        {
+          "code": "SP0027",
+          "unit": "hop",
+          "factor": 30.0,
+          "base_unit": "hộp"
+        },
+        {
+          "code": "SP0027",
+          "unit": "vi",
+          "factor": 10.0,
+          "base_unit": "vỉ"
+        },
+        {
+          "code": "SP0028",
+          "unit": "hop",
+          "factor": 180.0,
+          "base_unit": "hộp"
+        },
+        {
+          "code": "SP0028",
+          "unit": "vi",
+          "factor": 12.0,
+          "base_unit": "vỉ"
+        },
+        {
+          "code": "SP0029",
+          "unit": "hop",
+          "factor": 100.0,
+          "base_unit": "hộp"
+        },
+        {
+          "code": "SP0029",
+          "unit": "vi",
+          "factor": 4.0,
+          "base_unit": "vỉ"
+        },
+        {
+          "code": "SP0030",
+          "unit": "hop",
+          "factor": 50.0,
+          "base_unit": "hộp"
+        },
+        {
+          "code": "SP0030",
+          "unit": "vi",
+          "factor": 10.0,
+          "base_unit": "vỉ"
+        },
+        {
+          "code": "SP0033",
+          "unit": "hop",
+          "factor": 30.0,
+          "base_unit": "hộp"
+        },
+        {
+          "code": "SP0034",
+          "unit": "hop",
+          "factor": 24.0,
+          "base_unit": "hộp"
+        },
+        {
+          "code": "SP0035",
+          "unit": "hop",
+          "factor": 20.0,
+          "base_unit": "hộp"
+        },
+        {
+          "code": "SP0036",
+          "unit": "hop",
+          "factor": 30.0,
+          "base_unit": "hộp"
+        },
+        {
+          "code": "SP0036",
+          "unit": "vi",
+          "factor": 10.0,
+          "base_unit": "vỉ"
+        },
+        {
+          "code": "SP0037",
+          "unit": "hop",
+          "factor": 100.0,
+          "base_unit": "hộp"
+        },
+        {
+          "code": "SP0037",
+          "unit": "vi",
+          "factor": 10.0,
+          "base_unit": "vỉ"
+        },
+        {
+          "code": "SP0039",
+          "unit": "loc",
+          "factor": 10.0,
+          "base_unit": "lốc"
+        },
+        {
+          "code": "SP0041",
+          "unit": "hop",
+          "factor": 50.0,
+          "base_unit": "hộp"
+        },
+        {
+          "code": "SP0041",
+          "unit": "vi",
+          "factor": 10.0,
+          "base_unit": "vỉ"
+        },
+        {
+          "code": "SP0042",
+          "unit": "hop",
+          "factor": 50.0,
+          "base_unit": "hộp"
+        },
+        {
+          "code": "SP0042",
+          "unit": "vi",
+          "factor": 10.0,
+          "base_unit": "vỉ"
+        },
+        {
+          "code": "SP0045",
+          "unit": "hop",
+          "factor": 60.0,
+          "base_unit": "hộp"
+        },
+        {
+          "code": "SP0045",
+          "unit": "vi",
+          "factor": 10.0,
+          "base_unit": "vỉ"
+        },
+        {
+          "code": "SP0046",
+          "unit": "hop",
+          "factor": 10.0,
+          "base_unit": "hộp"
+        },
+        {
+          "code": "SP0047",
+          "unit": "hop",
+          "factor": 10.0,
+          "base_unit": "hộp"
+        },
+        {
+          "code": "SP0048",
+          "unit": "hop",
+          "factor": 30.0,
+          "base_unit": "hộp"
+        },
+        {
+          "code": "SP0048",
+          "unit": "vi",
+          "factor": 10.0,
+          "base_unit": "vỉ"
+        },
+        {
+          "code": "SP0049",
+          "unit": "hop",
+          "factor": 100.0,
+          "base_unit": "hộp"
+        },
+        {
+          "code": "SP0049",
+          "unit": "vi",
+          "factor": 10.0,
+          "base_unit": "vỉ"
+        },
+        {
+          "code": "SP0051",
+          "unit": "hop",
+          "factor": 100.0,
+          "base_unit": "hộp"
+        },
+        {
+          "code": "SP0051",
+          "unit": "vi",
+          "factor": 10.0,
+          "base_unit": "vỉ"
+        },
+        {
+          "code": "SP0052",
+          "unit": "hop",
+          "factor": 30.0,
+          "base_unit": "hộp"
+        },
+        {
+          "code": "SP0052",
+          "unit": "vi",
+          "factor": 10.0,
+          "base_unit": "vỉ"
+        },
+        {
+          "code": "SP0053",
+          "unit": "hop",
+          "factor": 100.0,
+          "base_unit": "hộp"
+        },
+        {
+          "code": "SP0053",
+          "unit": "vi",
+          "factor": 10.0,
+          "base_unit": "vỉ"
+        },
+        {
+          "code": "SP0054",
+          "unit": "hop",
+          "factor": 25.0,
+          "base_unit": "hộp"
+        },
+        {
+          "code": "SP0057",
+          "unit": "tuyp",
+          "factor": 10.0,
+          "base_unit": "tuýp"
+        },
+        {
+          "code": "SP0060",
+          "unit": "chai",
+          "factor": 500.0,
+          "base_unit": "chai"
+        },
+        {
+          "code": "SP0064",
+          "unit": "hop",
+          "factor": 30.0,
+          "base_unit": "hộp"
+        },
+        {
+          "code": "SP0066",
+          "unit": "hop",
+          "factor": 100.0,
+          "base_unit": "hộp"
+        },
+        {
+          "code": "SP0066",
+          "unit": "vi",
+          "factor": 20.0,
+          "base_unit": "vỉ"
+        },
+        {
+          "code": "SP0067",
+          "unit": "hop",
+          "factor": 30.0,
+          "base_unit": "hộp"
+        },
+        {
+          "code": "SP0070",
+          "unit": "hop",
+          "factor": 30.0,
+          "base_unit": "hộp"
+        },
+        {
+          "code": "SP0070",
+          "unit": "vi",
+          "factor": 10.0,
+          "base_unit": "vỉ"
+        },
+        {
+          "code": "SP0071",
+          "unit": "hop",
+          "factor": 14.0,
+          "base_unit": "hộp"
+        },
+        {
+          "code": "SP0071",
+          "unit": "vi",
+          "factor": 7.0,
+          "base_unit": "vỉ"
+        },
+        {
+          "code": "SP0072",
+          "unit": "hop",
+          "factor": 30.0,
+          "base_unit": "hộp"
+        },
+        {
+          "code": "SP0072",
+          "unit": "vi",
+          "factor": 10.0,
+          "base_unit": "vỉ"
+        },
+        {
+          "code": "SP0074",
+          "unit": "hop",
+          "factor": 80.0,
+          "base_unit": "hộp"
+        },
+        {
+          "code": "SP0074",
+          "unit": "vi",
+          "factor": 8.0,
+          "base_unit": "vỉ"
+        }
+      ]
+    },
+    "dev_007": {
+      "version": "semantic-v1",
+      "build": "9fd41f3a6913",
+      "roles": {
+        "orders": {
+          "ok": true,
+          "reason": "",
+          "unique_ids": true,
+          "date_parse_rate": 1.0,
+          "status_coverage": 1.0
+        },
+        "lines": {
+          "ok": true,
+          "reason": "",
+          "join_rate": 1.0,
+          "amount_parse_rate": 1.0,
+          "header_sum_rate": 1.0
+        },
+        "products": {
+          "ok": true,
+          "reason": ""
+        },
+        "payments": {
+          "ok": false,
+          "reason": "No mapped payment journal"
+        },
+        "returns": {
+          "ok": true,
+          "reason": "Return state available; missing timestamps are not invented",
+          "timed_rows": 0
+        },
+        "customers": {
+          "ok": true,
+          "reason": ""
+        },
+        "order_identity": {
+          "ok": true,
+          "reason": ""
+        },
+        "group": {
+          "ok": true,
+          "reason": "Product grouping absent"
+        },
+        "gender": {
+          "ok": false,
+          "reason": "Source attribute absent"
+        },
+        "address": {
+          "ok": true,
+          "reason": "Source attribute absent"
+        },
+        "customer_group": {
+          "ok": true,
+          "reason": ""
+        },
+        "staff": {
+          "ok": true,
+          "reason": ""
+        },
+        "channel": {
+          "ok": false,
+          "reason": "Required source column/catalogue absent"
+        },
+        "pay_kind": {
+          "ok": false,
+          "reason": "Required source column/catalogue absent"
+        },
+        "order_ts": {
+          "ok": true,
+          "reason": ""
+        },
+        "qty": {
+          "ok": true,
+          "reason": ""
+        }
+      },
+      "mapping": {
+        "orders": {
+          "table": "chi_tiet_hoa_don",
+          "columns": {
+            "order_id": "Mã bill",
+            "order_date": "Ngày giao dịch",
+            "time": "Giờ bán",
+            "status": "Tiến độ",
+            "customer_code": "Mã khách mua",
+            "customer_name": "Họ tên khách",
+            "staff": "Nhân viên bán",
+            "header_goods_total": "Tổng tiền hàng",
+            "product_code": "Mã vạch",
+            "product_name": "Mặt hàng",
+            "qty": "Sluong",
+            "qty_base": "Số lượng lẻ",
+            "line_amount": "Thành tiền",
+            "unit_price": "Đơn giá (đ)",
+            "group": "Nhóm khách hàng",
+            "customer_group": "Nhóm khách hàng",
+            "gender": "Giới tính",
+            "address": "Addr"
+          }
+        },
+        "lines": {
+          "table": "chi_tiet_hoa_don",
+          "columns": {
+            "order_id": "Mã bill",
+            "order_date": "Ngày giao dịch",
+            "time": "Giờ bán",
+            "status": "Tiến độ",
+            "customer_code": "Mã khách mua",
+            "customer_name": "Họ tên khách",
+            "staff": "Nhân viên bán",
+            "header_goods_total": "Tổng tiền hàng",
+            "product_code": "Mã vạch",
+            "product_name": "Mặt hàng",
+            "qty": "Sluong",
+            "qty_base": "Số lượng lẻ",
+            "line_amount": "Thành tiền",
+            "unit_price": "Đơn giá (đ)",
+            "group": "Nhóm khách hàng",
+            "customer_group": "Nhóm khách hàng",
+            "gender": "Giới tính",
+            "address": "Addr"
+          }
+        },
+        "layout": "flat",
+        "products": {
+          "table": "danh_muc_hang",
+          "columns": {
+            "product_code": "Mã SKU",
+            "product_name": "Hàng bán",
+            "unit": "ĐVT",
+            "unit_price": "Giá",
+            "cost_unit": "Giá vốn",
+            "group": "Nhóm",
+            "base_unit": "ĐVT",
+            "customer_group": "Nhóm"
+          }
+        }
+      },
+      "warnings": [
+        "[chi_tiet_hoa_don] bỏ 1381 dòng trùng hoàn toàn trong cùng đơn (cột đơn 'Mã bill', lỗi xuất file, rulebook §8).",
+        "[chi_tiet_nhap_hang] điền ô trống theo dòng cùng đơn 'STT': Note(1671)",
+        "[_readme_quydoi] bảng quy đổi đơn vị trích từ README (ten_hang, don_vi_lon, he_so, don_vi_co_ban)."
+      ],
+      "unit_conversions": [
+        {
+          "code": "bia tiger lon",
+          "unit": "thung",
+          "factor": 24.0,
+          "base_unit": "lon"
+        },
+        {
+          "code": "bia sai gon special lon",
+          "unit": "thung",
+          "factor": 24.0,
+          "base_unit": "lon"
+        },
+        {
+          "code": "coca cola lon",
+          "unit": "thung",
+          "factor": 24.0,
+          "base_unit": "lon"
+        },
+        {
+          "code": "bia tiger bac lon",
+          "unit": "thung",
+          "factor": 24.0,
+          "base_unit": "lon"
+        },
+        {
+          "code": "nuoc suoi",
+          "unit": "thung",
+          "factor": 24.0,
+          "base_unit": "chai"
+        },
+        {
+          "code": "bia heineken lon",
+          "unit": "thung",
+          "factor": 24.0,
+          "base_unit": "lon"
+        },
+        {
+          "code": "bia sai gon lager chai",
+          "unit": "ket",
+          "factor": 20.0,
+          "base_unit": "chai"
+        },
+        {
+          "code": "7up lon",
+          "unit": "thung",
+          "factor": 24.0,
+          "base_unit": "lon"
+        }
+      ]
+    },
+    "dev_008": {
+      "version": "semantic-v1",
+      "build": "9fd41f3a6913",
+      "roles": {
+        "orders": {
+          "ok": true,
+          "reason": "",
+          "unique_ids": true,
+          "date_parse_rate": 1.0,
+          "status_coverage": 0.9994521093788913
+        },
+        "lines": {
+          "ok": true,
+          "reason": "",
+          "join_rate": 1.0,
+          "amount_parse_rate": 1.0,
+          "header_sum_rate": 1.0
+        },
+        "products": {
+          "ok": true,
+          "reason": ""
+        },
+        "payments": {
+          "ok": false,
+          "reason": "No mapped payment journal"
+        },
+        "returns": {
+          "ok": true,
+          "reason": "Return state available; missing timestamps are not invented",
+          "timed_rows": 0
+        },
+        "customers": {
+          "ok": true,
+          "reason": ""
+        },
+        "order_identity": {
+          "ok": true,
+          "reason": ""
+        },
+        "group": {
+          "ok": true,
+          "reason": "Product grouping absent"
+        },
+        "gender": {
+          "ok": false,
+          "reason": "Source attribute absent"
+        },
+        "address": {
+          "ok": true,
+          "reason": "Source attribute absent"
+        },
+        "customer_group": {
+          "ok": true,
+          "reason": ""
+        },
+        "staff": {
+          "ok": true,
+          "reason": ""
+        },
+        "channel": {
+          "ok": true,
+          "reason": ""
+        },
+        "pay_kind": {
+          "ok": true,
+          "reason": ""
+        },
+        "order_ts": {
+          "ok": true,
+          "reason": ""
+        },
+        "qty": {
+          "ok": true,
+          "reason": ""
+        }
+      },
+      "mapping": {
+        "orders": {
+          "table": "ChiTietHoaDon",
+          "columns": {
+            "order_id": "Bill",
+            "order_date": "Ngày xuất",
+            "time": "Giờ bán",
+            "status": "TT đơn",
+            "note": "Note",
+            "customer_code": "Mã người mua",
+            "customer_name": "Khách",
+            "staff": "Nhân viên bán",
+            "channel": "Kênh bán",
+            "pay_kind": "Thanh toán bằng",
+            "header_goods_total": "Tổng tiền hàng",
+            "header_total": "Tong tien",
+            "product_code": "Ma hang",
+            "product_name": "Tên hàng",
+            "qty": "SL lẻ",
+            "qty_base": "SL lẻ",
+            "unit": "Đơn vị (tính)",
+            "line_amount": "Thành tiền",
+            "unit_price": "Đơn giá (đ)",
+            "group": "Nhóm hàng",
+            "base_unit": "Đơn vị (tính)",
+            "large_unit": "Đơn vị (tính)",
+            "customer_group": "Nhóm khách hàng",
+            "gender": "Giới tính",
+            "address": "Addr"
+          }
+        },
+        "lines": {
+          "table": "ChiTietHoaDon",
+          "columns": {
+            "order_id": "Bill",
+            "order_date": "Ngày xuất",
+            "time": "Giờ bán",
+            "status": "TT đơn",
+            "note": "Note",
+            "customer_code": "Mã người mua",
+            "customer_name": "Khách",
+            "staff": "Nhân viên bán",
+            "channel": "Kênh bán",
+            "pay_kind": "Thanh toán bằng",
+            "header_goods_total": "Tổng tiền hàng",
+            "header_total": "Tong tien",
+            "product_code": "Ma hang",
+            "product_name": "Tên hàng",
+            "qty": "SL lẻ",
+            "qty_base": "SL lẻ",
+            "unit": "Đơn vị (tính)",
+            "line_amount": "Thành tiền",
+            "unit_price": "Đơn giá (đ)",
+            "group": "Nhóm hàng",
+            "base_unit": "Đơn vị (tính)",
+            "large_unit": "Đơn vị (tính)",
+            "customer_group": "Nhóm khách hàng",
+            "gender": "Giới tính",
+            "address": "Addr"
+          }
+        },
+        "layout": "flat",
+        "products": {
+          "table": "DanhMucHang",
+          "columns": {
+            "product_code": "Mã sản phẩm bán",
+            "product_name": "Hàng",
+            "unit": "DVT",
+            "cost_unit": "Giá vốn",
+            "group": "Loại hàng",
+            "base_unit": "DVT"
+          }
+        }
+      },
+      "warnings": [
+        "[ChiTietHoaDon] bỏ 1347 dòng trùng hoàn toàn trong cùng đơn (cột đơn 'Bill', lỗi xuất file, rulebook §8).",
+        "[ChiTietHoaDon] gộp 2 sheet/file cùng cấu trúc; cột `_file`, `_sheet` ghi nguồn.",
+        "[ChiTietNhapHang] điền ô trống theo dòng cùng đơn 'STT': Lưu ý(1776)",
+        "[_readme_quydoi] bảng quy đổi đơn vị trích từ README (ten_hang, don_vi_lon, he_so, don_vi_co_ban)."
+      ],
+      "unit_conversions": [
+        {
+          "code": "bia tiger lon",
+          "unit": "thung",
+          "factor": 24.0,
+          "base_unit": "lon"
+        },
+        {
+          "code": "bia sai gon special lon",
+          "unit": "thung",
+          "factor": 24.0,
+          "base_unit": "lon"
+        },
+        {
+          "code": "coca cola lon",
+          "unit": "thung",
+          "factor": 24.0,
+          "base_unit": "lon"
+        },
+        {
+          "code": "bia tiger bac lon",
+          "unit": "thung",
+          "factor": 24.0,
+          "base_unit": "lon"
+        },
+        {
+          "code": "nuoc suoi",
+          "unit": "thung",
+          "factor": 24.0,
+          "base_unit": "chai"
+        },
+        {
+          "code": "bia heineken lon",
+          "unit": "thung",
+          "factor": 24.0,
+          "base_unit": "lon"
+        },
+        {
+          "code": "bia sai gon lager chai",
+          "unit": "ket",
+          "factor": 20.0,
+          "base_unit": "chai"
+        },
+        {
+          "code": "7up lon",
+          "unit": "thung",
+          "factor": 24.0,
+          "base_unit": "lon"
+        }
+      ]
+    },
+    "dev_009": {
+      "version": "semantic-v1",
+      "build": "9fd41f3a6913",
+      "roles": {
+        "orders": {
+          "ok": true,
+          "reason": "",
+          "unique_ids": true,
+          "date_parse_rate": 1.0,
+          "status_coverage": 1.0
+        },
+        "lines": {
+          "ok": true,
+          "reason": "",
+          "join_rate": 1.0,
+          "amount_parse_rate": 1.0,
+          "header_sum_rate": 1.0
+        },
+        "products": {
+          "ok": true,
+          "reason": ""
+        },
+        "payments": {
+          "ok": false,
+          "reason": "No mapped payment journal"
+        },
+        "returns": {
+          "ok": true,
+          "reason": "Return state available; missing timestamps are not invented",
+          "timed_rows": 0
+        },
+        "customers": {
+          "ok": true,
+          "reason": ""
+        },
+        "order_identity": {
+          "ok": true,
+          "reason": ""
+        },
+        "group": {
+          "ok": false,
+          "reason": "Product grouping absent"
+        },
+        "gender": {
+          "ok": false,
+          "reason": "Source attribute absent"
+        },
+        "address": {
+          "ok": false,
+          "reason": "Source attribute absent"
+        },
+        "customer_group": {
+          "ok": false,
+          "reason": "Required source column/catalogue absent"
+        },
+        "staff": {
+          "ok": false,
+          "reason": "Required source column/catalogue absent"
+        },
+        "channel": {
+          "ok": false,
+          "reason": "Required source column/catalogue absent"
+        },
+        "pay_kind": {
+          "ok": false,
+          "reason": "Required source column/catalogue absent"
+        },
+        "order_ts": {
+          "ok": false,
+          "reason": "Required source column/catalogue absent"
+        },
+        "qty": {
+          "ok": false,
+          "reason": "Required source column/catalogue absent"
+        }
+      },
+      "mapping": {
+        "orders": {
+          "table": "danh_sach_hoa_don",
+          "columns": {
+            "order_id": "Mã hóa đơn",
+            "order_date": "Ngày tháng",
+            "status": "Trạng thái đơn",
+            "customer_name": "Đối tác",
+            "header_goods_total": "Giá trị hàng",
+            "header_total": "TongTien",
+            "line_amount": "TongTien"
+          }
+        },
+        "lines": {
+          "table": "danh_sach_hoa_don",
+          "columns": {
+            "order_id": "Mã hóa đơn",
+            "order_date": "Ngày tháng",
+            "status": "Trạng thái đơn",
+            "customer_name": "Đối tác",
+            "header_goods_total": "Giá trị hàng",
+            "header_total": "TongTien",
+            "line_amount": "Giá trị hàng"
+          }
+        },
+        "layout": "flat"
+      },
+      "warnings": [
+        "[danh_sach_hoa_don] bỏ 308 dòng trùng hoàn toàn trong cùng đơn (cột đơn 'Mã hóa đơn', lỗi xuất file, rulebook §8)."
+      ],
+      "unit_conversions": []
+    },
+    "dev_010": {
+      "version": "semantic-v1",
+      "build": "9fd41f3a6913",
+      "roles": {
+        "orders": {
+          "ok": false,
+          "reason": "Header uniqueness/date/status audit failed",
+          "unique_ids": false,
+          "date_parse_rate": 0.9857176396932227,
+          "status_coverage": 1.0
+        },
+        "lines": {
+          "ok": true,
+          "reason": "",
+          "join_rate": 1.0,
+          "amount_parse_rate": 1.0,
+          "header_sum_rate": null
+        },
+        "products": {
+          "ok": true,
+          "reason": ""
+        },
+        "payments": {
+          "ok": true,
+          "reason": ""
+        },
+        "returns": {
+          "ok": true,
+          "reason": "Return state available; missing timestamps are not invented",
+          "timed_rows": 0
+        },
+        "customers": {
+          "ok": true,
+          "reason": ""
+        },
+        "order_identity": {
+          "ok": true,
+          "reason": ""
+        },
+        "group": {
+          "ok": true,
+          "reason": "Product grouping absent"
+        },
+        "gender": {
+          "ok": false,
+          "reason": "Source attribute absent"
+        },
+        "address": {
+          "ok": false,
+          "reason": "Source attribute absent"
+        },
+        "customer_group": {
+          "ok": true,
+          "reason": ""
+        },
+        "staff": {
+          "ok": false,
+          "reason": "Required source column/catalogue absent"
+        },
+        "channel": {
+          "ok": false,
+          "reason": "Required source column/catalogue absent"
+        },
+        "pay_kind": {
+          "ok": true,
+          "reason": ""
+        },
+        "order_ts": {
+          "ok": false,
+          "reason": "Required source column/catalogue absent"
+        },
+        "qty": {
+          "ok": true,
+          "reason": ""
+        }
+      },
+      "mapping": {
+        "orders": {
+          "table": "don_hang",
+          "columns": {
+            "order_id": "Số CT",
+            "order_date": "Date",
+            "status": "Xử lý",
+            "customer_code": "Mã thẻ",
+            "pay_kind": "Phương thức TT",
+            "line_amount": "Thành tiền"
+          }
+        },
+        "lines": {
+          "table": "chi_tiet_don",
+          "columns": {
+            "order_id": "Mã bill",
+            "product_code": "Mã H.hóa",
+            "qty": "SoLuong",
+            "qty_base": "SL quy đổi",
+            "unit": "dvt",
+            "line_amount": "Cộng",
+            "unit_price": "Đơn giá (đ)",
+            "base_unit": "dvt"
+          }
+        },
+        "layout": "header_lines",
+        "products": {
+          "table": "san_pham",
+          "columns": {
+            "note": "Ghi chú",
+            "product_code": "Mã vạch",
+            "product_name": "ten_hang",
+            "unit": "Đơn vị tính",
+            "unit_price": "Giá bán",
+            "group": "Nhóm hàng",
+            "base_unit": "Đơn vị tính",
+            "large_unit": "Đơn vị tính"
+          }
+        },
+        "customers": {
+          "table": "khach_hang",
+          "columns": {
+            "status": "Trạng thái",
+            "customer_code": "Mã khách",
+            "customer_name": "Khách lẻ/sỉ",
+            "customer_group": "Loại khách"
+          }
+        }
+      },
+      "warnings": [
+        "[chi_tiet_don] bỏ 1090 dòng trùng hoàn toàn trong cùng đơn (cột đơn 'Mã bill', lỗi xuất file, rulebook §8).",
+        "[_readme_quydoi] bảng quy đổi đơn vị trích từ README (ten_hang, don_vi_lon, he_so, don_vi_co_ban)."
+      ],
+      "unit_conversions": [
+        {
+          "code": "ta dan bobby size m 76 mieng",
+          "unit": "thung",
+          "factor": 4.0,
+          "base_unit": "gói"
+        },
+        {
+          "code": "ta quan huggies dry size l 68 mieng",
+          "unit": "thung",
+          "factor": 4.0,
+          "base_unit": "gói"
+        },
+        {
+          "code": "ta dan merries size m 64 mieng",
+          "unit": "thung",
+          "factor": 4.0,
+          "base_unit": "gói"
+        },
+        {
+          "code": "mieng lot so sinh bobby newborn 1 108 mieng",
+          "unit": "thung",
+          "factor": 6.0,
+          "base_unit": "gói"
+        },
+        {
+          "code": "bot an dam ridielac gold gao sua 200g",
+          "unit": "thung",
+          "factor": 12.0,
+          "base_unit": "hộp"
+        },
+        {
+          "code": "khan uot bobby khong mui 100 to",
+          "unit": "loc",
+          "factor": 4.0,
+          "base_unit": "gói"
+        },
+        {
+          "code": "khan uot bobby khong mui 100 to",
+          "unit": "thung",
+          "factor": 24.0,
+          "base_unit": "gói"
+        },
+        {
+          "code": "sua tam goi johnson s baby 500ml",
+          "unit": "thung",
+          "factor": 12.0,
+          "base_unit": "chai"
+        },
+        {
+          "code": "sua tam lactacyd bb 250ml",
+          "unit": "thung",
+          "factor": 12.0,
+          "base_unit": "chai"
+        },
+        {
+          "code": "nuoc giat xa d nee 3000ml",
+          "unit": "thung",
+          "factor": 4.0,
+          "base_unit": "can"
+        },
+        {
+          "code": "vang sua monte vani vi 4 hop 55g",
+          "unit": "thung",
+          "factor": 6.0,
+          "base_unit": "vỉ"
+        },
+        {
+          "code": "phan rom johnson s baby 200g",
+          "unit": "thung",
+          "factor": 24.0,
+          "base_unit": "chai"
+        },
+        {
+          "code": "tam goi toan than d nee pure 380ml",
+          "unit": "thung",
+          "factor": 12.0,
+          "base_unit": "chai"
+        },
+        {
+          "code": "nuoc rua binh sua d nee 620ml",
+          "unit": "thung",
+          "factor": 12.0,
+          "base_unit": "chai"
+        },
+        {
+          "code": "ta quan moony size l 44 mieng",
+          "unit": "thung",
+          "factor": 4.0,
+          "base_unit": "gói"
+        },
+        {
+          "code": "ta dan huggies dry newborn 60 mieng",
+          "unit": "thung",
+          "factor": 6.0,
+          "base_unit": "gói"
+        },
+        {
+          "code": "ta quan bobby size xl 62 mieng",
+          "unit": "thung",
+          "factor": 4.0,
+          "base_unit": "gói"
+        },
+        {
+          "code": "chao tuoi sg food baby ga ca rot 240g",
+          "unit": "thung",
+          "factor": 30.0,
+          "base_unit": "gói"
+        },
+        {
+          "code": "tam bong tre em sakura hop 180 que",
+          "unit": "loc",
+          "factor": 12.0,
+          "base_unit": "hộp"
+        },
+        {
+          "code": "pho mai con bo cuoi hop 8 mieng",
+          "unit": "thung",
+          "factor": 24.0,
+          "base_unit": "hộp"
+        },
+        {
+          "code": "sua pha san growplus do 110ml loc 4",
+          "unit": "thung",
+          "factor": 12.0,
+          "base_unit": "lốc"
+        }
+      ]
+    },
+    "dev_011": {
+      "version": "semantic-v1",
+      "build": "9fd41f3a6913",
+      "roles": {
+        "orders": {
+          "ok": true,
+          "reason": "",
+          "unique_ids": true,
+          "date_parse_rate": 1.0,
+          "status_coverage": 1.0
+        },
+        "lines": {
+          "ok": true,
+          "reason": "",
+          "join_rate": 1.0,
+          "amount_parse_rate": 1.0,
+          "header_sum_rate": null
+        },
+        "products": {
+          "ok": true,
+          "reason": ""
+        },
+        "payments": {
+          "ok": false,
+          "reason": "No mapped payment journal"
+        },
+        "returns": {
+          "ok": true,
+          "reason": "Return state available; missing timestamps are not invented",
+          "timed_rows": 0
+        },
+        "customers": {
+          "ok": true,
+          "reason": ""
+        },
+        "order_identity": {
+          "ok": true,
+          "reason": ""
+        },
+        "group": {
+          "ok": false,
+          "reason": "Product grouping absent"
+        },
+        "gender": {
+          "ok": false,
+          "reason": "Source attribute absent"
+        },
+        "address": {
+          "ok": false,
+          "reason": "Source attribute absent"
+        },
+        "customer_group": {
+          "ok": false,
+          "reason": "Required source column/catalogue absent"
+        },
+        "staff": {
+          "ok": false,
+          "reason": "Required source column/catalogue absent"
+        },
+        "channel": {
+          "ok": false,
+          "reason": "Required source column/catalogue absent"
+        },
+        "pay_kind": {
+          "ok": false,
+          "reason": "Required source column/catalogue absent"
+        },
+        "order_ts": {
+          "ok": false,
+          "reason": "Required source column/catalogue absent"
+        },
+        "qty": {
+          "ok": true,
+          "reason": ""
+        }
+      },
+      "mapping": {
+        "orders": {
+          "table": "Sổ bán hàng",
+          "columns": {
+            "order_id": "STT",
+            "order_date": "Ngày",
+            "note": "Ghi chú",
+            "customer_name": "Khách",
+            "product_name": "Hàng",
+            "qty": "SL",
+            "line_amount": "Thành tiền",
+            "unit_price": "Giá",
+            "payment_ts": "Ngày",
+            "payment_amount": "Khách trả",
+            "return_ts": "Ngày"
+          }
+        },
+        "lines": {
+          "table": "Sổ bán hàng",
+          "columns": {
+            "order_id": "STT",
+            "order_date": "Ngày",
+            "note": "Ghi chú",
+            "customer_name": "Khách",
+            "product_name": "Hàng",
+            "qty": "SL",
+            "line_amount": "Thành tiền",
+            "unit_price": "Giá",
+            "payment_ts": "Ngày",
+            "payment_amount": "Khách trả",
+            "return_ts": "Ngày"
+          }
+        },
+        "layout": "flat"
+      },
+      "warnings": [],
+      "unit_conversions": []
+    },
+    "dev_012": {
+      "version": "semantic-v1",
+      "build": "9fd41f3a6913",
+      "roles": {
+        "orders": {
+          "ok": false,
+          "reason": "No line amount; invoice grand total cannot replace sales lines"
+        },
+        "lines": {
+          "ok": false,
+          "reason": "No line amount"
+        },
+        "products": {
+          "ok": false,
+          "reason": "Source role not mapped"
+        },
+        "payments": {
+          "ok": false,
+          "reason": "Source role not mapped"
+        },
+        "returns": {
+          "ok": false,
+          "reason": "Source role not mapped"
+        },
+        "customers": {
+          "ok": false,
+          "reason": "Source role not mapped"
+        }
+      },
+      "mapping": {},
+      "warnings": []
+    },
+    "dev_013": {
+      "version": "semantic-v1",
+      "build": "9fd41f3a6913",
+      "roles": {
+        "orders": {
+          "ok": true,
+          "reason": "",
+          "unique_ids": true,
+          "date_parse_rate": 1.0,
+          "status_coverage": 1.0
+        },
+        "lines": {
+          "ok": true,
+          "reason": "",
+          "join_rate": 1.0,
+          "amount_parse_rate": 1.0,
+          "header_sum_rate": null
+        },
+        "products": {
+          "ok": true,
+          "reason": ""
+        },
+        "payments": {
+          "ok": false,
+          "reason": "No mapped payment journal"
+        },
+        "returns": {
+          "ok": true,
+          "reason": "Return state available; missing timestamps are not invented",
+          "timed_rows": 0
+        },
+        "customers": {
+          "ok": true,
+          "reason": ""
+        },
+        "order_identity": {
+          "ok": true,
+          "reason": ""
+        },
+        "group": {
+          "ok": false,
+          "reason": "Product grouping absent"
+        },
+        "gender": {
+          "ok": false,
+          "reason": "Source attribute absent"
+        },
+        "address": {
+          "ok": false,
+          "reason": "Source attribute absent"
+        },
+        "customer_group": {
+          "ok": false,
+          "reason": "Required source column/catalogue absent"
+        },
+        "staff": {
+          "ok": false,
+          "reason": "Required source column/catalogue absent"
+        },
+        "channel": {
+          "ok": true,
+          "reason": ""
+        },
+        "pay_kind": {
+          "ok": false,
+          "reason": "Required source column/catalogue absent"
+        },
+        "order_ts": {
+          "ok": false,
+          "reason": "Required source column/catalogue absent"
+        },
+        "qty": {
+          "ok": false,
+          "reason": "Required source column/catalogue absent"
+        }
+      },
+      "mapping": {
+        "orders": {
+          "table": "BanHang",
+          "columns": {
+            "order_id": "HĐ",
+            "order_date": "Ngày",
+            "note": "Ghi chú",
+            "customer_name": "Khách",
+            "channel": "Kênh",
+            "product_name": "Tên hàng",
+            "qty": "SL",
+            "unit": "ĐVT",
+            "line_amount": "TT",
+            "unit_price": "ĐG",
+            "base_unit": "ĐVT",
+            "payment_ts": "Ngày",
+            "return_ts": "Ngày"
+          }
+        },
+        "lines": {
+          "table": "BanHang",
+          "columns": {
+            "order_id": "HĐ",
+            "order_date": "Ngày",
+            "note": "Ghi chú",
+            "customer_name": "Khách",
+            "channel": "Kênh",
+            "product_name": "Tên hàng",
+            "qty": "SL",
+            "unit": "ĐVT",
+            "line_amount": "TT",
+            "unit_price": "ĐG",
+            "base_unit": "ĐVT",
+            "payment_ts": "Ngày",
+            "return_ts": "Ngày"
+          }
+        },
+        "layout": "flat"
+      },
+      "warnings": [
+        "[BanHang] bỏ 166 dòng trùng hoàn toàn trong cùng đơn (cột đơn 'HĐ', lỗi xuất file, rulebook §8).",
+        "[BanHang] điền ô trống theo dòng cùng đơn 'HĐ': Ngày(11344), Khách(11344), Kênh(11344), Ghi chú(326)",
+        "[BanHang] gộp 14 sheet/file cùng cấu trúc; cột `_file`, `_sheet` ghi nguồn."
+      ],
+      "unit_conversions": []
+    },
+    "dev_014": {
+      "version": "semantic-v1",
+      "build": "9fd41f3a6913",
+      "roles": {
+        "orders": {
+          "ok": true,
+          "reason": "",
+          "unique_ids": true,
+          "date_parse_rate": 1.0,
+          "status_coverage": 1.0
+        },
+        "lines": {
+          "ok": true,
+          "reason": "",
+          "join_rate": 1.0,
+          "amount_parse_rate": 1.0,
+          "header_sum_rate": null
+        },
+        "products": {
+          "ok": true,
+          "reason": ""
+        },
+        "payments": {
+          "ok": false,
+          "reason": "No mapped payment journal"
+        },
+        "returns": {
+          "ok": true,
+          "reason": "Return state available; missing timestamps are not invented",
+          "timed_rows": 0
+        },
+        "customers": {
+          "ok": true,
+          "reason": ""
+        },
+        "order_identity": {
+          "ok": true,
+          "reason": ""
+        },
+        "group": {
+          "ok": false,
+          "reason": "Product grouping absent"
+        },
+        "gender": {
+          "ok": false,
+          "reason": "Source attribute absent"
+        },
+        "address": {
+          "ok": false,
+          "reason": "Source attribute absent"
+        },
+        "customer_group": {
+          "ok": false,
+          "reason": "Required source column/catalogue absent"
+        },
+        "staff": {
+          "ok": false,
+          "reason": "Required source column/catalogue absent"
+        },
+        "channel": {
+          "ok": false,
+          "reason": "Required source column/catalogue absent"
+        },
+        "pay_kind": {
+          "ok": false,
+          "reason": "Required source column/catalogue absent"
+        },
+        "order_ts": {
+          "ok": false,
+          "reason": "Required source column/catalogue absent"
+        },
+        "qty": {
+          "ok": true,
+          "reason": ""
+        }
+      },
+      "mapping": {
+        "orders": {
+          "table": "SoBanHang",
+          "columns": {
+            "order_id": "STT",
+            "order_date": "Ngày",
+            "note": "Ghi chú",
+            "customer_name": "Khách",
+            "product_name": "Hàng",
+            "qty": "SL",
+            "line_amount": "Thành tiền",
+            "unit_price": "Giá",
+            "payment_ts": "Ngày",
+            "return_ts": "Ngày"
+          }
+        },
+        "lines": {
+          "table": "SoBanHang",
+          "columns": {
+            "order_id": "STT",
+            "order_date": "Ngày",
+            "note": "Ghi chú",
+            "customer_name": "Khách",
+            "product_name": "Hàng",
+            "qty": "SL",
+            "line_amount": "Thành tiền",
+            "unit_price": "Giá",
+            "payment_ts": "Ngày",
+            "return_ts": "Ngày"
+          }
+        },
+        "layout": "flat"
+      },
+      "warnings": [
+        "[SoBanHang] bỏ 184 dòng trùng hoàn toàn trong cùng đơn (cột đơn 'STT', lỗi xuất file, rulebook §8).",
+        "[SoBanHang] gộp 15 sheet/file cùng cấu trúc; cột `_file`, `_sheet` ghi nguồn.",
+        "[Trả góp] điền ô trống theo dòng cùng đơn 'STT': Ngày(920), Khách(920), SĐT(920), Máy(920)"
+      ],
+      "unit_conversions": []
+    }
+  },
+  "errors": [],
+  "mismatches": [],
+  "verified_intent_examples": [],
+  "question_count": 1000
+}

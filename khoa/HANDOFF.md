@@ -30,7 +30,7 @@ Cập nhật 2026-11-03. Tài liệu này là **danh sách việc** cần làm t
 # từ D:\ZAIC
 export PYTHONIOENCODING=utf-8 DATAMATE_CACHE=khoa/.cache_local
 python khoa/precache.py --data_dir data_raw/train/data          # cache bảng sạch (CPU)
-python -m unittest discover -s khoa/tests                        # 54 test hiện đạt
+python -m unittest discover -s khoa/tests                        # 91 test hiện đạt
 python khoa/run.py --split_dir khoa/samples100 --data_dir data_raw/train/data --backend mock --out khoa/results/mock/submission.jsonl
 python khoa/evaluate.py --help
 ```
@@ -138,13 +138,9 @@ Theo thứ tự tần suất trong đề:
 
 Mỗi nhóm: thêm vào `metrics.py` + `intent_rules.py`, kiểm chứng bằng `tools/validate_metrics.py`, cùng tiêu chí ≥ 95%.
 
-## T6. Đóng gói và máy chấm
+## T6. Đóng gói và máy chấm — HOÃN (2026-11-03)
 
-- Docker: weights trong image, `predict.sh` (đọc `/data`, ghi `/result/submission.jsonl` và `/result/logs/`), chạy offline, `/data` read-only.
-- Kiểm tra hai card 32GB (layout conservative: GPU0 coder, GPU1 verifier).
-- Ước lượng thời gian 500 câu < 6 giờ, kể cả nạp model.
-- Tính tất định: chạy 2 lần, |ΔPA| ≤ 0.03.
-- Khai báo model và license trong README của khoa (không phải README root).
+Người dùng quyết định bỏ T6 trong giai đoạn public test. Không làm Docker/2 × 32GB cho đến khi có yêu cầu mới (trước vòng private). Giữ `predict.sh` như hiện tại.
 
 ---
 

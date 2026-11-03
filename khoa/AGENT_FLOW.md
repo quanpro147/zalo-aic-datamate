@@ -126,3 +126,11 @@ Không hard-code theo business_id hay question id.
 - Loader/cleaning, cache pickle theo business (`CACHE_VERSION`), profiler cache, sandbox (Linux fork từ worker giữ bảng), helpers, answer()/unanswerable(), evaluator, resume.
 - run.py: 6 worker, inflight 6, ghi submission + fsync từng câu, dừng batch khi server chết.
 - Hạ tầng GPU: KV tuyệt đối 9B 6 GiB / 4B 1.5 GiB, prefill 2048, `--language-model-only`, `VLLM_USE_FLASHINFER_SAMPLER=0`, PATH có venv/bin. Xem [STATUS.md](STATUS.md).
+
+## Cập nhật source sau T1 (2026-11-03)
+
+Phần flow hiện tại ở §1 trước đây là lịch sử run025723. Source mới đã bỏ plan/plan_verify: context → code A → execution → verify ngắn → B/select nếu cần. Payload không có plan. Tối đa2 lần sửa do4B yêu cầu; runtime errors vẫn nằm trong tổng6 code attempts. Reviewer được thử sửa format1 lần, bị cắt/lỗi tiếp thì đánh dấu unreviewed, không chuyển thành fix. Candidate unreviewed chỉ dùng nếu B sinh độc lập cho cùng answer; khác/không có B thì abstain. Không salvage selector bị cắt. Token mới code/B3072, verify384, select256. Nghiệm thu CPU:58 tests đạt; mock100 đủ100 logs/submission,0 event plan/plan_verify,wall337.547giây. Chưa chạy GPU bản này; §2 là đặc tả T2/T3 còn đang triển khai.
+
+## Mốc T2 đã nghiệm thu bằng CPU
+
+build_views ánh xạ bằng tên cột/README, xử lý continuation trong file/sheet và loại footer, audit orders/lines rồi cache .semantic-v1.pkl. intent_rules + metrics dùng rulebook runtime, kỳ theo Periods, helper làm tròn/trạng thái, các filter và xếp hạng. Nhóm1 train:1923 đúng/1977 parse/2009 tổng (accuracy97.2686%, coverage98.4072%). Public:555 parse/606 tổng nhóm1, không gold;30+14 business có report, không error. Các role thiếu vẫn có thể khiến metric NotApplicable/unanswerable đúng phạm vi; chưa đo Qwen cho đường mới. Chi tiết trong validation/metrics_train.json và metrics_public.json; T3 tiếp theo sẽ đưa đường này vào agent.

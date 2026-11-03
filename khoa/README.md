@@ -6,7 +6,7 @@ Cập nhật 2026-11-03. Code và artifact nằm trong `khoa/`. Dữ liệu gố
 
 | File | Nội dung |
 |---|---|
-| [HANDOFF.md](HANDOFF.md) | **Bắt đầu ở đây**: ràng buộc, việc cần làm T1–T6, tiêu chí nghiệm thu, prompt cho agent |
+| [HANDOFF.md](HANDOFF.md) | **Bắt đầu ở đây**: ràng buộc, việc cần làm T1–T5 (T6 hoãn), tiêu chí nghiệm thu, prompt cho agent |
 | [AGENT_FLOW.md](AGENT_FLOW.md) | Flow hiện tại (§1) và flow đích đã chốt: bỏ plan, đường nhanh intent + metric (§2) |
 | [STATUS.md](STATUS.md) | Kết quả các run thật, cấu hình đang dùng, kiểm chứng đã có |
 | [A10080_SETUP.md](A10080_SETUP.md) | Chạy trên Colab A100 40/80GB, lỗi đã gặp, file cần giữ |
@@ -61,6 +61,6 @@ Chi tiết và cấu hình ở [A10080_SETUP.md](A10080_SETUP.md).
 - khởi động model offline từ `/models`, mặc định 6 worker;
 - trừ thời gian khởi động khỏi 6 giờ và chừa 120 giây cuối.
 
-Chưa build/test image chứa weights, chưa kiểm thử trên 2 × 5090 (HANDOFF T6).
+Chưa build/test image chứa weights, chưa kiểm thử trên 2 × 5090 (HANDOFF T6, đang hoãn trong giai đoạn public test).
 
 `results/`, `server_logs/` và cache bị Git ignore. Muốn phân tích ở máy khác, gửi riêng `debug_bundle.zip`.

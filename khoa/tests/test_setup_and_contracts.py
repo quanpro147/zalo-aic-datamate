@@ -104,8 +104,6 @@ class ContractTests(unittest.TestCase):
         class LLM:
             def __init__(self):self.codes=0;self.reviews=0
             def complete(self,role,system,prompt,stage='',timeout=120):
-                if stage=='plan':return 'Count distinct valid orders.'
-                if stage=='plan_verify':return '{"ok":true,"issues":[]}'
                 if stage=='code':self.codes+=1;return "answer('number',12)"
                 if stage=='verify':
                     self.reviews+=1

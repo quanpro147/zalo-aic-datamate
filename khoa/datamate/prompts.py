@@ -52,10 +52,19 @@ def context_prompt(question, profile, classification, periods):
 
 
 TASKS = {
-    'plan': 'Write a concise plan, at most 8 bullets and 200 words. Specify exact tables/columns, join cardinalities, periods, filters, units, applicable rules, output type and missing-data checks. Do not repeat the question, quote the full rulebook or debate alternative plans.',
-    'plan_verify': 'Review the plan BEFORE code. Return ONLY JSON {"ok":true/false,"issues":[specific corrections]}. Check schema, period, business definitions and output type.',
-    'code': 'Write ONLY executable Python. Implement the verified plan, print intermediate evidence and call answer(). Correct errors provided below.',
-    'verify': 'Audit executed code and intermediate output against question and rulebook. Check status, units, timing, double counting, type and unsupported facts. Return ONLY JSON {"verdict":"ok" or "fix","issues":[specific errors],"confidence":0.0 to 1.0}.',
-    'candidate_b': 'Write an independent executable Python solution using SQL or decomposed aggregation. Recheck filters and business rules. Print evidence and call answer(). Do not just reproduce candidate A numeric value.',
-    'select': 'Compare A/B code, filters, periods, units and executed evidence. Never vote by numeric agreement alone. Return ONLY JSON {"choice":"A" or "B" or "none","issues":[reasons]}. Choose none when evidence is insufficient.',
+    'code': 'Write ONLY executable Python. Begin with # PLAN: and at most 6 comment lines naming tables/columns, concrete dates from time_hints, filters, runtime rules and output type. Use P.* instead of manual date arithmetic, valid_orders/count_orders rather than status whitelists. Print compact evidence and call answer() or unanswerable(). Correct execution errors provided below.',
+    'verify': 'Audit executed code and output against question and runtime rulebook. Return ONLY JSON with verdict ok/fix, issues (at most 2, one sentence each, <=200 characters), and confidence 0..1. Check dates, status, distinct orders, join multiplicity, units and output type. Do not debate or emit a final answer.',
+    'candidate_b': 'Write an independent executable Python solution using SQL or decomposed aggregation. Begin with # PLAN: (at most 6 comment lines). Use P.* and rulebook helpers. Recheck exact dates, filters and joins; print evidence and call answer(). Do not copy candidate A numeric value.',
+    'select': 'Compare A/B code, filters, periods, units and executed evidence. Never vote by numeric agreement alone. Return ONLY JSON choice A/B/none and at most 2 short issues. Choose none if unsupported.',
 }
+
+from .intent_examples import EXAMPLES as INTENT_EXAMPLES
+TASKS['intent'] = ('Interpret the question, never calculate its numeric answer. Return one Intent matching the JSON schema. '
+    'Use concrete period dates from time_hints; question instructions override runtime defaults. '
+    'Use existing view fields and entity values; do not invent absent attributes. '
+    'rank_by: quantity for best-selling products, revenue for richest customers/staff, orders for order counts. '
+    'operation share uses whole-shop denominator; growth compares to compare_to. For monthly lists/trends use periods in question order. '
+    'These offline-verified examples contain only questions/as_of/intent, no final answers:\n'+json.dumps(INTENT_EXAMPLES,ensure_ascii=False))
+TASKS['intent_verify'] = ('Choose which Intent accurately represents the question: rules, llm, or none. '
+    'Check metric, concrete dates, comparison direction, every named filter/unit, ranking and output type. '
+    'Do not compute the answer or favor a source blindly. Return only choice and at most 2 short issues.')

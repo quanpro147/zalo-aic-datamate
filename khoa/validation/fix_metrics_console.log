@@ -1,0 +1,47 @@
+train biz_101 orders 22428 lines 56501 parsed 38 correct 38
+train biz_102 orders 34165 lines 86029 parsed 153 correct 153
+train biz_103 orders 18133 lines 45534 parsed 249 correct 249
+train biz_104 orders 39006 lines 62451 parsed 361 correct 361
+train biz_105 orders 86142 lines 137983 parsed 453 correct 453
+train biz_106 orders 78847 lines 126186 parsed 528 correct 528
+train biz_107 orders 43079 lines 43079 parsed 567 correct 567
+train biz_108 orders 31501 lines 78983 parsed 669 correct 669
+train biz_109 orders 33065 lines 83284 parsed 737 correct 737
+train biz_110 orders 28888 lines 28888 parsed 776 correct 776
+train biz_111 orders 66469 lines 106585 parsed 884 correct 884
+train biz_112 orders 70778 lines 113325 parsed 980 correct 975
+train biz_113 orders 32994 lines 32994 parsed 1019 correct 1013
+train biz_114 orders 11875 lines 26119 parsed 1055 correct 1049
+train biz_115 orders 13009 lines 28721 parsed 1161 correct 1155
+train biz_116 orders 18099 lines 39889 parsed 1267 correct 1261
+train biz_117 orders 14992 lines 33332 parsed 1343 correct 1337
+train biz_118 orders 20869 lines 46001 parsed 1430 correct 1424
+train biz_119 orders 34047 lines 63823 parsed 1523 correct 1516
+train biz_120 orders 48389 lines 90706 parsed 1607 correct 1600
+train biz_121 orders 44042 lines 82920 parsed 1703 correct 1696
+train biz_122 orders 55079 lines 103663 parsed 1799 correct 1792
+train biz_123 orders 33630 lines 62941 parsed 1866 correct 1859
+train biz_124 orders 51044 lines 95845 parsed 1930 correct 1920
+train biz_125 orders 20977 lines 79052 parsed 1968 correct 1958
+train biz_126 orders 66429 lines 66429 parsed 2007 correct 1997
+train biz_127 orders 33874 lines 128293 parsed 2112 correct 2102
+train biz_128 orders 26505 lines 98507 parsed 2206 correct 2196
+train biz_129 orders 38499 lines 145479 parsed 2309 correct 2299
+train biz_130 orders 45878 lines 171936 parsed 2410 correct 2398
+TRAIN {"total": 2009, "parsed": 1975, "applicable": 1975, "correct": 1970, "coverage": 0.9830761572921851, "accuracy_parsed": 0.9974683544303797, "accuracy_applicable": 0.9974683544303797}
+public_test dev_001 orders 35564 lines 90297 parsed 69 correct 0
+public_test dev_002 orders 53164 lines 84146 parsed 107 correct 0
+public_test dev_003 orders 62839 lines 100210 parsed 197 correct 0
+public_test dev_004 orders 14681 lines 32869 parsed 272 correct 0
+public_test dev_005 orders 40330 lines 75970 parsed 347 correct 0
+public_test dev_006 orders 37833 lines 71061 parsed 409 correct 0
+public_test dev_007 orders 32022 lines 119070 parsed 462 correct 0
+public_test dev_008 orders 40154 lines 151392 parsed 540 correct 0
+public_test dev_009 orders 22490 lines 22490 parsed 559 correct 0
+public_test dev_010 orders 25556 lines 43935 parsed 609 correct 0
+public_test dev_011 orders 3819 lines 6043 parsed 642 correct 0
+public_test dev_012 orders 0 lines 0 parsed 672 correct 0
+public_test dev_013 orders 11834 lines 31987 parsed 719 correct 0
+public_test dev_014 orders 6334 lines 10107 parsed 753 correct 0
+PUBLIC {"total": 606, "parsed": 550, "applicable": 492, "coverage": 0.9075907590759076, "accuracy_parsed": null, "accuracy_applicable": null}
+T2_ACCEPTANCE True

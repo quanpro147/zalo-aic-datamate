@@ -26,15 +26,16 @@ Cập nhật 2026-11-03. Code/artifact nằm trong `khoa/`. Đọc theo thứ t�
 | Loader/cleaning | CSV/Excel(calamine)/SQLite, chuẩn hoá tiền/ngày/trạng thái, gộp sheet, bỏ dòng trùng trong đơn, cache pickle `CACHE_VERSION=v11`; `precache.py` |
 | Profiler/SOP/time | Schema, mẫu, date bounds, mentions; `classify`, `parse_time_expr`, ví dụ code |
 | Helpers | Periods, valid_orders/order_flags, count_orders, debt_by_order, checked_merge, shift_mask, round/pct, khớp tên, answer()/unanswerable() |
-| Agent | Flow hiện tại ở [AGENT_FLOW.md §1](AGENT_FLOW.md) (còn plan/plan_verify; sẽ bỏ) |
-| Contracts | Strict JSON schema cho plan_verify/verify/select; 1 lần sửa format; salvage review bị cắt |
+| Agent | Đã bỏ plan/plan_verify (T1). Đường nhanh: parser luật + 9B `intent` → (lệch thì 4B `intent_verify`) → `metrics.run`; câu hard/kết quả nghi ngờ chạy thêm đường sinh code (T3). Xem [AGENT_FLOW.md §2](AGENT_FLOW.md) |
+| Lớp ngữ nghĩa / metric | `semantic.py` (view chuẩn + audit, cache `.semantic-v1.pkl` theo hash source), `metrics.py` (nhóm 1), `intent_rules.py`, `rule_variants.py` (tắt đường nhanh khi rulebook runtime khác train/public) |
+| Contracts | Strict JSON schema cho verify/select/intent/intent_verify; issues ≤ 2 × 200 ký tự; 1 lần sửa format; review hỏng/cắt → `unreviewed` (không thành `fix`) |
 | Sandbox | Linux: worker giữ bảng theo business + fork mỗi lần chạy; timeout 20 giây |
 | Runner | 6 worker, inflight 6, mỗi câu 300 giây, ghi submission + fsync từng câu, resume, dừng khi server chết |
 | Launcher | BF16, text-only, prefix cache, KV tuyệt đối (`--kv-cache-memory-bytes`), đo footprint thật, PATH có venv/bin, `VLLM_USE_FLASHINFER_SAMPLER=0`, warmup chat/schema |
 | VRAM monitor | NVML theo process family, ngưỡng 30.5 GiB cho mỗi model |
 | Setup Colab | Wheels/venv khôi phục từ Drive (dò môi trường tương thích, `uv pip check`); **model tải thẳng từ Hugging Face** xuống SSD (`setup_colab.py fetch-model`), ghim revision theo `ZAIC_assets/models/manifest.json` nếu có |
 | Evaluation | `evaluate.py` theo README §5; `samples100/` cố định (seed 2026, 30 business, 8 kiểu) |
-| Docker | Có `predict.sh`; chưa build image |
+| Docker | Có `predict.sh`; chưa build image (T6 hoãn) |
 
 ## Cấu hình hiện hành
 
@@ -53,26 +54,47 @@ Khác:
 - Thinking tắt ở cả hai model.
 - temperature 0, seed 0.
 - Mỗi câu 300 giây; mỗi lần execute 20 giây; code budget 1 + 5 gồm B.
-- Token output: plan 1024, plan_verify 512, verify 1024, select 768, code/B 4096 (sẽ đổi theo AGENT_FLOW §2).
+- Token output: intent 256, intent_verify 256, verify 384, select 256, code/B 3072, schema_map 1024.
 
 Đo thật ở run025723: footprint 9B 25.62 GiB, 4B 10.12 GiB; mỗi model < 30.5 GiB, nên vừa card 32GB của máy chấm.
 
-## Kiểm chứng đã có
 
-- 54 test CPU/mock đạt (`python -m unittest discover -s khoa/tests`).
-- Helper khớp train 33/33 (18 doanh thu, 13 tỉ lệ huỷ, 2 trung bình đơn): [train_helpers.json](validation/train_helpers.json).
-- biz_124 sau dedupe: doanh thu 5/2025 = 346.554.700, 7/2025 = 328.957.800 (khớp gold).
-- Gợi ý kiểu bằng từ khoá đúng 91.87% trên 3000 câu train (không phải accuracy giải bài).
+## Kiểm chứng trên CPU (source chốt 2026-11-03, trước khi chạy A100)
+
+Đo trên đúng source sẽ upload; `source_changed_during_validation = False` ở cả train và public. Log: [fix_tests.log](validation/fix_tests.log), [fix_metrics_console.log](validation/fix_metrics_console.log), [fix_mock_console.log](validation/fix_mock_console.log); chi tiết ở [metrics_train.json](validation/metrics_train.json), [metrics_public.json](validation/metrics_public.json).
+
+| Kiểm tra | Kết quả |
+|---|---|
+| Unittest | 91/91 đạt |
+| Metric nhóm 1 trên train (3000 câu, rulebook train) | parse 1975/2009 (coverage 98.31%), đúng 1970/1975 (**99.75%**); `T2_ACCEPTANCE True` |
+| Mọi category đi đường nhanh trên train | parse 2410/3000, đúng 2398 (99.50%); general 331/336, pharmacy 82/84, staff 14/14 |
+| Public (1000 câu, không đọc gold) | nhóm 1 parse 550/606 (90.76%), có kết quả metric 492; mọi category parse 753; 30 + 14 business build views, 0 lỗi |
+| Mock100 (`samples100`) | đủ 100 submission/log, 0 lỗi, 83 giây; path: fast 40, fast+code 13, code 47; 0 event plan/plan_verify |
+| Đáp án đường nhanh trong mock100, chấm offline với gold | 53/53 đúng (trước khi sửa: 50/53) |
+| Helper viết tay so với train | 33/33 ([train_helpers.json](validation/train_helpers.json)) |
+
+**Cảnh báo về con số train.** Các sửa ngày 2026-11-03 dựa trên danh sách câu sai của train, nên 99.75% là ước lượng **lạc quan**, không phải holdout. Mock không kiểm được 9B/4B: MockLLM trả intent bằng chính parser luật nên luôn "agreement". Thước đo thật là run A100 và public leaderboard.
+
+### Các sửa ngày 2026-11-03 (sau khi Codex bàn giao T1–T3)
+
+Không có luật theo business_id/question_id. Hướng ưu tiên: không chắc thì trả `None` để đi đường sinh code, thay vì đoán.
+
+- **Thận trọng hơn (fallback):** công nợ/"còn thiếu", tồn cuối/trong kho, nhập hàng/nhà cung cấp/"nhập trừ bán", "mặt hàng vẫn đang bán mà không bán ra", lý do huỷ, khách theo địa chỉ "ở đường"; câu có/không không ánh xạ được sang boolean; nhắc nhân viên mà không khớp được; so sánh Tết không rõ mốc; xu hướng giảm (metric trend chỉ kiểm tăng).
+- **Ngôn ngữ:** alias telex (`trc`, `trawm`, `nhaats`, `nhaapj`, `mawtj hangf`, `tuwf`, `leen`…); phủ định "hok/k/hông/ko kê đơn"; "tiền tươi" = tiền mặt; "mấy phần trăm" không còn bị hiểu là đơn vị `phan`; "từ tháng A đến tháng B" bung đủ các tháng cho list/trend/tháng cao nhất; "Xu hướng … có phải … cao hơn" → trend boolean; "≥ N đơn hàng khác nhau" / "sp xuất hiện" → products_over.
+- **Lớp ngữ nghĩa** (`semantic.py`, BUILD hash đổi nên cache view tự build lại): kênh `store/shop/pos/trực tiếp` = tại quầy, `zalo_oa` = zalo; thêm cột kênh `Nguồn đơn`/`Loại bán`; nhóm khách lấy cột `Hạng` trong bảng khách khi cột nhóm chỉ có ≤ 1 giá trị; danh mục nhân viên mã → tên (`views.staff_names`) để khớp câu hỏi theo tên.
+- 12 câu train còn sai đều lệch số nhỏ do chi tiết nghiệp vụ (ví dụ size L 2519 so với 2535, tỉ lệ huỷ "tháng này"). Cố ý chưa vá từng câu để tránh overfit.
 
 ## Việc còn lại
 
-Theo thứ tự trong [HANDOFF.md](HANDOFF.md):
+| Việc | Trạng thái |
+|---|---|
+| T1 bỏ plan, siết verifier | ✅ |
+| T2 lớp ngữ nghĩa + metric nhóm 1 | ✅ |
+| T3 intent 9B + đường nhanh | ✅ code + mock; **chưa đo trên model thật** |
+| **T4 chạy 100 câu trên A100 40GB** | ⏳ Người dùng chạy: upload toàn bộ `khoa/` lên `MyDrive/ZAIC/khoa`, chạy [colab_run.ipynb](colab_run.ipynb) (profile a10040). Mốc so sánh run025723: 40/17/43, PA 0.23, 2799 giây. Sau run: viết `analysis/<run>.md` (PA theo `path`, intent agreement/`intent_verify`, ma trận verifier, wall time) |
+| T5 metric nhóm 2 (công nợ, nhập hàng, tồn kho, giá, lợi nhuận…) | Chưa làm; các câu này hiện đi đường sinh code |
+| T6 Docker, 2 × 32GB | **Hoãn** trong giai đoạn public test |
 
-- T1: bỏ plan, siết verifier.
-- T2: lớp ngữ nghĩa + hàm metric + kiểm chứng trên train bằng CPU.
-- T3: intent + tích hợp đường nhanh.
-- T4: chạy lại 100 câu.
-- T5: metric nhóm 2.
-- T6: Docker và 2 × 32GB.
+Cần xem kỹ ở run A100: tỉ lệ 9B `intent` bị cắt ở 256 token (câu liệt kê nhiều tháng), tỉ lệ 4B chọn đúng ở `intent_verify`, và warmup có chấp nhận `maxLength` trong schema hay không.
 
 `results/` bị Git ignore; gửi riêng `debug_bundle.zip` khi chuyển máy/agent.

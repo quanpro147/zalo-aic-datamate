@@ -55,7 +55,7 @@ def classify(question):
 
 
 def parse_time_expr(question, as_of, calendar=None):
-    """Return advisory periods with offsets; leave unresolved text for the planner."""
+    """Return advisory periods with offsets; leave unresolved text for intent/code interpretation."""
     q = strip_accents(question).lower()
     p = Periods(as_of, calendar)
     result, occupied = [], []
@@ -69,7 +69,7 @@ def parse_time_expr(question, as_of, calendar=None):
         (r'\b(?:(?:thang|th|t)\s*)?(\d{1,2})\s*[/\-]\s*(20\d{2}|\d{2})\b', lambda m: p.month(int(m[1]), int(m[2]))),
         (r'\bthang\s+(\d{1,2})\s+(?:nam\s+)?(20\d{2})\b', lambda m: p.month(int(m[1]), int(m[2]))),
         (r'\bthang\s+(\d{1,2})\b', lambda m: p.month(int(m[1]))),
-        (r'\b(?:dip |mua )?tet(?:\s+(20\d{2}))?\b', lambda m: p.tet(int(m[1]) if m[1] else None)),
+        (r'\b(?:dip |mua )?tet(?:\s+(?:nam\s+)?(20\d{2}|nay|truoc|ngoai))?\b', lambda m: p.tet(int(m[1]) if m[1] and m[1].isdigit() else p.as_of.year-(m[1] in ('truoc','ngoai')) if m[1] else None)),
         (r'\b(\d+) ngay gan nhat\b', lambda m: p.last_n_days(int(m[1]))),
     ]
     for pattern, fn in patterns:
@@ -84,4 +84,4 @@ def parse_time_expr(question, as_of, calendar=None):
     for text, fn in relatives.items():
         for m in re.finditer(r'\b'+text+r'\b', q): add(m, fn())
     return {'periods': result, 'advisory': True,
-            'note': 'Planner phải ghép khoảng từ/đến, kỳ so sánh và mốc dư nợ/tồn; không mặc định tháng này khi thiếu mốc.'}
+            'note': 'Intent/coder phải ghép khoảng từ/đến, kỳ so sánh và mốc dư nợ/tồn; không mặc định tháng này khi thiếu mốc.'}

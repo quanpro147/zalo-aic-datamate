@@ -99,15 +99,14 @@ class ServerEnvTests(unittest.TestCase):
 class SalvageTests(unittest.TestCase):
     def test_truncated_fix_is_salvaged(self):
         r = salvage_review('verify', '{"verdict":"fix","issues":["The code counts 6280 rows but only')
-        self.assertEqual((r['verdict'], r['confidence']), ('fix', 0.0))
+        self.assertEqual((r['verdict'], r['confidence']), ('unreviewed', 0.0))
 
     def test_truncated_ok_is_never_accepted(self):
-        self.assertIsNone(salvage_review('verify', '{"verdict":"ok","issues":["long'))
+        self.assertEqual(salvage_review('verify', '{"verdict":"ok","issues":["long')['verdict'], 'unreviewed')
 
-    def test_plan_and_select(self):
-        self.assertFalse(salvage_review('plan_verify', '{"ok": false, "issues": ["Sai kỳ')['ok'])
-        self.assertEqual(salvage_review('select', '{"choice":"B","issues":["A dùng')['choice'], 'B')
-        self.assertIsNone(salvage_review('select', '{"type":"number","answer":1}'))
+    def test_incomplete_selector_is_not_accepted(self):
+        self.assertIsNone(salvage_review('select', '{"choice":"B","issues":["unfinished'))
+
 
 
 if __name__ == '__main__':
