@@ -1,0 +1,9 @@
+/home/coder/.codex/models_cache.json
+/home/coder/.codex/logs_2.sqlite
+/home/coder/.codex/logs_2.sqlite-shm
+/home/coder/.codex/logs_2.sqlite-wal
+/home/coder/.vscode-server/data/logs/20261103T033332/exthost5/vscode.git/Git.log
+/home/coder/.vscode-server/data/User/globalStorage/agent-host-storage.json
+/home/coder/.vscode-server/data/User/globalStorage/agent-host-config.json
+/home/coder/.vscode-server/data/User/workspaceStorage/805dc3ffbefac9aafb753e817b11a7ad/vscode.lock
+/home/coder/.local/share/code-server/heartbeat

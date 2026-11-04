@@ -35,7 +35,7 @@ def measured_gib(processes,pids):
 
 def main():
     p=argparse.ArgumentParser();p.add_argument('--log_dir',required=True,type=Path)
-    p.add_argument('--coder_limit_gib',type=float,default=30.5);p.add_argument('--verifier_limit_gib',type=float,default=30.5);p.add_argument('--interval',type=float,default=1)
+    p.add_argument('--coder_limit_gib',type=float,default=30.0);p.add_argument('--verifier_limit_gib',type=float,default=30.0);p.add_argument('--interval',type=float,default=1)
     args=p.parse_args()
     import pynvml
     pynvml.nvmlInit()

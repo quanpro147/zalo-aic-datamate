@@ -1,0 +1,26 @@
+{
+  "run": "khoa\\results\\h200_context_tools_probe100_20261103",
+  "all": {
+    "correct": 69,
+    "wrong": 9,
+    "abstain": 22,
+    "n": 100,
+    "PA": 0.6
+  },
+  "inference_wall_seconds": 1408.891,
+  "total_workflow_wall_seconds": 1716.735,
+  "memory_peaks_gib": {
+    "coder": 29.185546875,
+    "verifier": 17.255859375
+  },
+  "source_unchanged_during_run": true,
+  "same_question_hash_as_previous": true,
+  "server_cleanup_verified": true,
+  "session_key_remaining": false,
+  "question_errors": 6,
+  "infrastructure_errors": 0,
+  "probe_completed": 34,
+  "probe_unavailable": 16,
+  "checked_tool_executions": 0,
+  "debug_bundle_exists": true
+}

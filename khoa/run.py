@@ -10,6 +10,7 @@ import os
 from pathlib import Path
 import time
 import threading
+import traceback
 
 import pandas as pd
 
@@ -22,6 +23,9 @@ from datamate.sandbox import Sandbox
 from datamate.prompts import system_prompt
 from evaluate import read_jsonl, validate_prediction
 
+# Worker -> writer signal that the shared model service failed; distinct from any prediction.
+STOP=object()
+
 
 def main():
     p=argparse.ArgumentParser()
@@ -30,9 +34,10 @@ def main():
     p.add_argument('--concurrency',type=int,default=6); p.add_argument('--limit',type=int)
     p.add_argument('--resume',action='store_true'); p.add_argument('--backend',choices=['vllm','mock'],default='vllm')
     p.add_argument('--coder_url',default='http://127.0.0.1:8000/v1'); p.add_argument('--verifier_url',default='http://127.0.0.1:8001/v1')
-    p.add_argument('--time_budget',type=float,default=300); p.add_argument('--max_retries',type=int,default=5)
+    p.add_argument('--time_budget',type=float,default=300); p.add_argument('--max_retries',type=int,default=1,help='Code attempts = 1 + max_retries (default 2)')
     p.add_argument('--total_budget',type=float,default=19800,help='Whole inference budget in seconds, including data loading')
     p.add_argument('--model_max_inflight',type=int,default=6,help='Maximum simultaneous requests across both models')
+    p.add_argument('--no_thinking',action='store_true',help='Disable Qwen thinking at every stage (default: on)')
     args=p.parse_args()
     started=time.monotonic()
     deadline=started+args.total_budget
@@ -52,6 +57,7 @@ def main():
         'split':str(split.resolve()), 'data_dir':str(data.resolve()), 'backend':args.backend,
         'concurrency':args.concurrency,
         'model_max_inflight':args.model_max_inflight,
+        'thinking':args.backend=='vllm' and not args.no_thinking,
         'coder_url':args.coder_url,'verifier_url':args.verifier_url,
         'max_retries':args.max_retries,'time_budget':args.time_budget,'total_budget':args.total_budget,
         'inputs':{name:hashlib.sha256((split/name).read_bytes()).hexdigest()
@@ -76,13 +82,16 @@ def main():
     groups=defaultdict(list)
     for q in questions:
         if q['id'] not in done: groups[q['business_id']].append(q)
-    llm=MockLLM() if args.backend=='mock' else LocalLLM(args.coder_url,args.verifier_url,max_inflight=args.model_max_inflight)
+    llm=MockLLM() if args.backend=='mock' else LocalLLM(args.coder_url,args.verifier_url,thinking=not args.no_thinking,max_inflight=args.model_max_inflight)
     stop=threading.Event()
     if args.backend=='vllm':
         try: llm.check_ready()
         except ModelServerError as exc:
             (args.out.parent/'run_failure.json').write_text(json.dumps({'stage':'preflight','error':str(exc)},indent=2),encoding='utf-8')
             raise
+    def failure(q,stage,exc,begin):
+        return {'question':q,'error':f'{type(exc).__name__}: {exc}','error_stage':stage,
+                'traceback':traceback.format_exc()[-4000:],'seconds':round(time.monotonic()-begin,3)}
     def business_job(business, batch):
         sandbox=None
         try:
@@ -91,30 +100,46 @@ def main():
                 for q in batch:
                     yield q,{'type':'abstain'},{'question':q,'seconds':0,'reason':'global time budget exhausted'}
                 return
-            business_path=(data/business).resolve()
-            if business_path.parent != data.resolve(): raise ValueError('Invalid business path')
-            tables,meta=load_business(business_path)
-            views=build_views(tables,meta)
-            profiler=Profiler.cached(business_path,tables,meta)
-            sandbox=Sandbox(business_path,calendar,rulebook)
-            agent=Agent(llm,profiler,sandbox,rulebook,calendar,args.max_retries,args.time_budget,views=views)
+            begin=time.monotonic()
+            try:
+                business_path=(data/business).resolve()
+                if business_path.parent != data.resolve(): raise ValueError('Invalid business path')
+                tables,meta=load_business(business_path)
+                views=build_views(tables,meta)
+                profiler=Profiler.cached(business_path,tables,meta)
+                sandbox=Sandbox(business_path,calendar,rulebook)
+                agent=Agent(llm,profiler,sandbox,rulebook,calendar,args.max_retries,args.time_budget,views=views)
+            except ModelServerError as exc:
+                stop.set(); yield batch[0],STOP,{**failure(batch[0],'business_init',exc,begin),'infrastructure_error':True}
+                return
+            except Exception as exc:
+                # Without tables/agent no question of this business can run; say so per question.
+                log=failure(None,'business_init',exc,begin)
+                for q in batch: yield q,{'type':'abstain'},{**log,'question':q}
+                return
             for q in batch:
                 if stop.is_set(): return
                 left=deadline-time.monotonic()
                 if left<=1:
                     yield q,{'type':'abstain'},{'question':q,'seconds':0,'reason':'global time budget exhausted'}
                     continue
-                agent.time_budget=min(args.time_budget,left)
-                result,log=agent.solve(q)
-                if log.get('infrastructure_error'):
-                    stop.set()
-                    yield q,None,log
+                begin=time.monotonic()
+                try:
+                    agent.time_budget=min(args.time_budget,left)
+                    result,log=agent.solve(q)
+                    if log.get('infrastructure_error'):
+                        stop.set()
+                        yield q,STOP,log
+                        return
+                    if not isinstance(result,dict) or not validate_prediction(result):
+                        log['invalid_prediction']=repr(result)[:500]; result={'type':'abstain'}; log['format_error']=True
+                except ModelServerError as exc:
+                    stop.set(); yield q,STOP,{**failure(q,'question',exc,begin),'infrastructure_error':True}
                     return
-                if not validate_prediction(result): result={'type':'abstain'}; log['format_error']=True
+                except Exception as exc:
+                    # One failed question never turns the rest of its business into abstains.
+                    result,log={'type':'abstain'},failure(q,'question',exc,begin)
                 yield q,result,log
-        except Exception as exc:
-            for q in batch:
-                yield q,{'type':'abstain'},{'question':q,'error':str(exc),'seconds':0}
         finally:
             if sandbox: sandbox.close()
     # Main writer owns the output stream; workers push completed questions immediately.
@@ -134,13 +159,13 @@ def main():
                     raise RuntimeError(f'Workers exited with {remaining} results missing')
                 continue
             if q['id'] in done: continue
-            row={'id':q['id'],**result} if result is not None else None
+            row={'id':q['id'],**result} if result is not STOP else None
             log.update(id=q['id'])
             if row is not None: log['final']=row
             # Hash only the path component; IDs never affect solving logic.
             fname=q['id'] if all(c.isalnum() or c in '_-' for c in q['id']) else hashlib.sha256(q['id'].encode()).hexdigest()
             (logs/(fname+'.json')).write_text(json.dumps(log,ensure_ascii=False,indent=2,default=str),encoding='utf-8')
-            if result is None:
+            if result is STOP:
                 fatal={'stage':'inference','id':q['id'],'error':log.get('error'),
                        'completed':len(done),'remaining':remaining,'seconds':args.total_budget-(deadline-time.monotonic())}
                 (args.out.parent/'run_failure.json').write_text(json.dumps(fatal,ensure_ascii=False,indent=2),encoding='utf-8')

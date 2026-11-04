@@ -1,0 +1,60 @@
+{
+  "tests": 177,
+  "test_seconds": 33.257,
+  "new_tests": 20,
+  "gpu_files_unchanged": {
+    "runtime_profiles.py": true,
+    "start_servers.py": true,
+    "monitor_vram.py": true,
+    "colab_run.ipynb": true,
+    "remote/remote_ops.sh": true,
+    "remote/h200.sh": true
+  },
+  "mock100": {
+    "rows": 100,
+    "logs": 100,
+    "errors": 0,
+    "bind_calls": 100,
+    "max_generation_calls": 2,
+    "max_verify_calls": 1,
+    "wall_seconds": 24.015,
+    "source_unchanged": true,
+    "note": "Synthetic debt CLI mock. Mock declines bindings and forces abstain; actual dispatch tested separately with scripted LLM + CPU subprocesses."
+  },
+  "static_replay": {
+    "executions": 195,
+    "flagged": 1,
+    "false_positives": 0
+  },
+  "verifier_records": 82,
+  "verifier_distinct_questions": 54,
+  "verifier_distinct_businesses": 24,
+  "verifier_policy_changed": false,
+  "real_model_run": false,
+  "source_sha256": {
+    "agent.py": "c35397c00d5b49fb24d5ad0edfe50aad32871949cc50833b8028aef58012942f",
+    "cleaning.py": "7ef2ae0a3660019e499d735d67c6229154dc4188ef2072bce2f8135fc68f3f83",
+    "contracts.py": "b77dc22b49b69222e1edae3072d03efd76b622a03e0830071cd4cf0e6037f45f",
+    "data_context.py": "08831fa8a6d31b396eee06399ecdd482b26aad2a5657636a8bf64d8ccb05b0ee",
+    "debt_binding.py": "d43b56da47dee7b105a33b329d2fad010842950e639d0101089986344d99fb55",
+    "examples.py": "1ce5e8d9c21b340490807cef2b089a865f7a7bab0dea8960c6f1b0a269137275",
+    "grounding.py": "3d2286a659d742f3cdf0a8186d34d5d817b64b729cf5b4a5885f0b8ef60946c6",
+    "helpers.py": "0ca3f0a02ef0a9214f587c1af535c1b0a1e3da7d2f9cfc60cca9e3683d1e4a06",
+    "intent_examples.py": "13756adbdd9d1986906d22d74a9beac0338e1402c2e4af703b4d05811edf7b7f",
+    "intent_rules.py": "2af0ebc07bb693ef166ee14a54c0f694f792c4aacc0337f9dd49e4942dea427b",
+    "llm.py": "9d60fcb551c7b08b962ec9fad589b49665eff2f0041356bd37219ce6e73b7817",
+    "loader.py": "ac838a204b5082881e0f9bb485ece0eac5969a456e97a0d23be6e3f05da2560c",
+    "metrics.py": "4f934ee94c8fb1cb76566602ff03cdd02d92115c266b4fc66d42c7630f288756",
+    "probes.py": "464ebd2e5e24d3d11c25ec5999f7418eafc98103fd4fc796eee5469feee842ca",
+    "profiler.py": "5ca5b8079a2498ea8340e1433df4020027268b7d9daf4fdad7f5688fb064b243",
+    "prompts.py": "dc5cdb64a4c3e19b9ce15baa662356e1018eab3cba474c64492aec849070c458",
+    "rule_variants.py": "0b84508fc80f3b2711009a35e3498219dd9232cd228f2825236180a903522f0c",
+    "sandbox.py": "129baf0b6c7d3d8db238d1c1547a3c5a48f50425cc2b76ef5375ef009283c131",
+    "semantic.py": "9fd41f3a69137ec7b2cfa45265c14b8f8a21f0bf6d84fa4ee04ff3bd6edeaf9c",
+    "sop.py": "d05f46f58989ea181b09b269cf41d73f085f74d9b900cba25c2776694ad2c5a1",
+    "tool_specs.py": "a55c3cfe07a5b65b5f4e338bc2385679d6253ad0934fdc29f2905459c905cf51",
+    "transport_privacy.py": "a9e1947611b5ffb0ab942fca22426e36b9037c0f9ff3180406c4bb68b6af3243",
+    "verified_tools.py": "7e814d44e27272ae4463e0c9b296e5f724858f19be3eddf1ccc6bb1dc3bb223f",
+    "__init__.py": "5541c97048d4e82bfe4740783cff0a5b2203c81d384807db59dcb1ade0a0bd08"
+  }
+}

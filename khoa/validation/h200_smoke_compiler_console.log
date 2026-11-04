@@ -1,0 +1,10 @@
+coder ready on 172.17.0.5:8000
+verifier ready on 172.17.0.5:8001
+(EngineCore pid=227806) INFO 11-03 09:52:11 [kv_cache_utils.py:1147] GPU KV cache size: 169,301 tokens, Maximum concurrency for 32,768 tokens per request: 5.17x
+(EngineCore pid=230682) INFO 11-03 09:54:31 [kv_cache_utils.py:1147] GPU KV cache size: 42,201 tokens, Maximum concurrency for 32,768 tokens per request: 1.29x
+81814 MiB, 143771 MiB
+usage: memory_watch.py [-h] --host HOST --container CONTAINER --directory
+                       DIRECTORY --out OUT [--once] [--limit LIMIT]
+memory_watch.py: error: Service directory outside allowed workspace
+Stopping remote servers and cleaning up
+37G	/home/coder/hoangnh279/viettle-sql-agent

@@ -1,0 +1,292 @@
+"""Checked arithmetic building blocks with explicit runtime bindings and evidence.
+
+These contracts prove structural/arithmetic invariants, not interpretation of a question.
+The caller must establish coverage, entity filters, units and the meaning of each column.
+"""
+import ast
+import builtins
+import importlib.util
+import math
+import symtable
+from functools import wraps
+
+import numpy as np
+import pandas as pd
+
+from . import helpers
+from .data_context import key_stats, join_stats
+
+
+from .tool_specs import (TOOL_SPECS, ToolContractError, UNKNOWN, bind_call, tool_signature)
+
+TOOL_NAMES = TOOL_SPECS.keys()
+
+
+def call_problems(name, positional, keywords, has_star=False):
+    def literal(node):
+        try: return ast.literal_eval(node)
+        except (ValueError,TypeError): return UNKNOWN
+    try:
+        bind_call(name,[UNKNOWN]*positional,{k:literal(v) for k,v in keywords.items()},
+                  partial=True,has_star=has_star)
+        return []
+    except ToolContractError as exc:
+        return [str(exc)]
+
+
+RUNTIME_NAMES={'tables','pd','np','AS_OF','CALENDAR','README','RULEBOOK','P','sql','tools',
+               'inspect_data','dispatch_debt'}
+
+
+def static_tool_errors(code, table_names=()):
+    """Reject code defects known before execution and report all of them in one repair turn."""
+    try:
+        tree = ast.parse(code)
+    except SyntaxError as exc:
+        return [f'line {exc.lineno or 1}: invalid Python syntax: {exc.msg}']
+    errors = []
+    valid_tables={name for name in table_names if isinstance(name,str) and name.isidentifier()}
+    allowed=set(dir(builtins))|RUNTIME_NAMES|set(helpers.__all__)|valid_tables
+    # Validate compatibility imports without importing them. helpers/tables/tools are installed
+    # by the sandbox; all other modules must actually exist in the project environment.
+    for node in ast.walk(tree):
+        if isinstance(node,ast.Import):
+            modules=[alias.name for alias in node.names]
+        elif isinstance(node,ast.ImportFrom):
+            modules=[node.module] if node.module else []
+            if node.level==0 and node.module=='helpers':
+                missing=[a.name for a in node.names if a.name!='*' and a.name not in helpers.__all__]
+                if missing: errors.append(f'line {node.lineno}: helpers has no names {missing}; valid: {sorted(helpers.__all__)}')
+            if node.level==0 and node.module=='tables':
+                missing=[a.name for a in node.names if a.name!='*' and a.name not in valid_tables and a.name!='tables']
+                if missing: errors.append(f'line {node.lineno}: tables has no names {missing}; valid tables: {sorted(valid_tables)}')
+            if node.level==0 and node.module=='tools':
+                missing=[a.name for a in node.names if a.name!='*' and a.name not in TOOL_NAMES]
+                if missing: errors.append(f'line {node.lineno}: tools has no names {missing}; valid: {sorted(TOOL_NAMES)}')
+        else:
+            continue
+        for module in modules:
+            if not module or module.split('.')[0] in {'helpers','tables','tools'}: continue
+            try: found=importlib.util.find_spec(module)
+            except (ImportError,AttributeError,ValueError): found=None
+            if found is None: errors.append(f'line {node.lineno}: import module {module!r} is unavailable')
+    # A return outside a function parses but fails at compile time. Track lexical function depth.
+    class Returns(ast.NodeVisitor):
+        def __init__(self): self.depth=0
+        def visit_FunctionDef(self,node):
+            self.depth+=1; self.generic_visit(node); self.depth-=1
+        visit_AsyncFunctionDef=visit_FunctionDef
+        def visit_Lambda(self,node):
+            self.depth+=1; self.generic_visit(node); self.depth-=1
+        def visit_Return(self,node):
+            if self.depth==0: errors.append(f'line {node.lineno}: return is only valid inside a function')
+            self.generic_visit(node)
+    Returns().visit(tree)
+    # Resolve global loads conservatively using Python's own symbol-table analysis.
+    try:
+        symbols=symtable.symtable(code,'<generated>','exec')
+        module_defined={s.get_name() for s in symbols.get_symbols()
+                        if s.is_assigned() or s.is_imported() or s.is_parameter()}
+        def inspect_scope(scope):
+            for symbol in scope.get_symbols():
+                name=symbol.get_name()
+                if symbol.is_referenced() and symbol.is_global() and name not in module_defined and name not in allowed:
+                    errors.append(f"undefined name {name!r}; valid table variables: {sorted(valid_tables)}; use tables['name'] for non-identifiers")
+            for child in scope.get_children(): inspect_scope(child)
+        inspect_scope(symbols)
+    except SyntaxError:
+        pass
+    for node in ast.walk(tree):
+        if (isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute)
+                and isinstance(node.func.value, ast.Name) and node.func.value.id == 'tools'):
+            star = any(isinstance(a, ast.Starred) for a in node.args) or any(k.arg is None for k in node.keywords)
+            keywords = {k.arg: k.value for k in node.keywords if k.arg is not None}
+            positional = sum(not isinstance(a, ast.Starred) for a in node.args)
+            problems = call_problems(node.func.attr, positional, keywords, star)
+            if problems:
+                signature = tool_signature(node.func.attr) if node.func.attr in TOOL_NAMES and 'Exact signature:' not in '; '.join(problems) else ''
+                errors.append(f'line {node.lineno}: tools.{node.func.attr}: ' + '; '.join(problems)
+                              + (f'. Exact signature: {signature}' if signature else ''))
+        if isinstance(node,ast.Call) and isinstance(node.func,ast.Name) and node.func.id in ('answer','unanswerable'):
+            allowed_keywords={'type','value','reason'} if node.func.id=='answer' else {'reason'}
+            keywords=[k.arg for k in node.keywords if k.arg is not None]
+            unknown=sorted(set(keywords)-allowed_keywords)
+            if unknown: errors.append(f'line {node.lineno}: {node.func.id} unknown keyword(s) {unknown}')
+            maximum=3 if node.func.id=='answer' else 1
+            if sum(not isinstance(a,ast.Starred) for a in node.args)>maximum:
+                errors.append(f'line {node.lineno}: {node.func.id} accepts at most {maximum} positional argument(s)')
+            if node.func.id=='answer' and not node.args and 'type' not in keywords and not any(k.arg is None for k in node.keywords):
+                errors.append(f'line {node.lineno}: answer requires output type as first argument or type=')
+    # Preserve useful order while suppressing duplicate undefined-name reports from nested scopes.
+    return list(dict.fromkeys(errors))
+
+
+def checked(method):
+    """Even missing-column/type errors remain visible if generated code catches them."""
+    @wraps(method)
+    def invoke(self, *args, **kwargs):
+        before=len(self.audit)
+        try:
+            bound=bind_call(method.__name__,args,kwargs,runtime_text=self.runtime_text)
+            return method(self,**bound)
+        except Exception as exc:
+            for item in self.audit[before:]:
+                if item.get('status')=='failed': item.setdefault('tool',method.__name__)
+            if not any(item.get('status')=='failed' for item in self.audit[before:]):
+                self.audit.append({'tool':method.__name__, 'status':'failed',
+                                   'error':f'{type(exc).__name__}: {exc}'[:500]})
+            if isinstance(exc,ToolContractError):
+                raise
+            raise ToolContractError(f'{method.__name__}: {exc}') from exc
+    return invoke
+
+
+class VerifiedTools:
+    def __init__(self, rulebook='', readme=''):
+        self.runtime_text = rulebook+'\n'+readme
+        self.audit = []
+
+    def _require(self, condition, message):
+        if not condition:
+            self.audit.append({'status': 'failed', 'error': message})
+            raise ToolContractError(message)
+
+    def _key(self, df, columns, unique=False):
+        try:
+            stats = key_stats(df, columns)
+        except (KeyError, ValueError) as exc:
+            self._require(False, str(exc))
+        self._require(stats['null_rows'] == 0, 'Null identifier in '+str(columns))
+        self._require(not any(df[c].astype(str).str.strip().eq('').any() for c in columns),
+                      'Blank identifier in '+str(columns))
+        if unique:
+            self._require(stats['unique_nonnull'] or df.empty, 'Nonunique grain '+str(columns))
+        return stats
+
+    def _numbers(self, series):
+        values = pd.to_numeric(series, errors='coerce').astype(float)
+        self._require(bool(np.isfinite(values.to_numpy(dtype=float)).all()),
+                      'Missing, invalid or nonfinite amount/quantity')
+        return values
+
+    def _dates(self, series):
+        values = pd.to_datetime(series, errors='coerce')
+        self._require(bool(values.notna().all()), 'Missing or invalid date')
+        self._require(values.dt.tz is None, 'Timezone-aware dates require explicit normalization')
+        return values.dt.normalize()
+
+    def _day(self, value):
+        day = pd.Timestamp(value)
+        self._require(not pd.isna(day) and day.tz is None, 'Invalid or timezone-aware cutoff')
+        return day.normalize()
+
+    @checked
+    def merge(self, left, right, *, left_on, right_on, validate, require_left_coverage=True):
+        """Left join with explicit cardinality, NULL rejection and optional total left coverage."""
+        self._require(validate in ('1:1', 'm:1', '1:m'), 'Explicit non-m:m cardinality required')
+        self._require(len(left_on) == len(right_on), 'left_on and right_on need the same number of columns')
+        self._key(left, left_on); self._key(right, right_on)
+        stats = join_stats(left, right, left_on, right_on)
+        self._require(not require_left_coverage or stats['unmatched_left_nonnull_rows'] == 0,
+                      'Join loses left-key coverage')
+        try:
+            result = left.merge(right, left_on=left_on, right_on=right_on, how='left', validate=validate)
+        except (ValueError, pd.errors.MergeError) as exc:
+            self._require(False, 'Join cardinality failed: '+str(exc))
+        self.audit.append({'tool': 'merge', 'status': 'passed', **stats, 'output_rows': len(result)})
+        return result
+
+    @checked
+    def debt(self, headers, payments, *, order_key, order_date, total, payment_order,
+             payment_key, payment_date, amount, cutoff, negative_balance, rule):
+        """Dated ledger per unique header. Pre-filter business statuses/channels per runtime rules.
+
+        negative_balance must be 'keep' or 'clip_zero' justified by the quoted runtime rule.
+        Opening balances must already be represented in headers; no inferred historical debt.
+        """
+        self._require(negative_balance in ('keep', 'clip_zero'), "negative_balance must be 'keep' or 'clip_zero'")
+        self._key(headers, [order_key], unique=True)
+        self._key(payments, payment_key, unique=True)
+        self._key(payments, [payment_order])
+        day = self._day(cutoff)
+        hd, pdays = self._dates(headers[order_date]), self._dates(payments[payment_date])
+        totals, amounts = self._numbers(headers[total]), self._numbers(payments[amount])
+        chosen = headers.loc[hd <= day].copy()
+        eligible = payments.loc[pdays <= day].copy()
+        # Assign positionally, including when the caller retains duplicate DataFrame indices.
+        eligible['_tool_amount'] = amounts.loc[pdays <= day].to_numpy()
+        sums = eligible.groupby(payment_order, sort=False)['_tool_amount'].sum()
+        chosen['_paid_as_of'] = chosen[order_key].map(sums).fillna(0)
+        raw = totals.loc[hd <= day].to_numpy()-chosen['_paid_as_of'].to_numpy()
+        self._require(bool(np.isfinite(raw).all()), 'Nonfinite raw ledger balance')
+        chosen['_balance'] = np.maximum(raw, 0) if negative_balance == 'clip_zero' else raw
+        self._require(bool(np.isfinite(chosen['_balance']).all()), 'Nonfinite ledger result')
+        self.audit.append({'tool': 'debt', 'status': 'passed', 'rule': rule,
+            'input_headers': len(headers), 'input_payments': len(payments), 'grain': [order_key],
+            'output_rows': len(chosen), 'cutoff_inclusive_day': str(day.date()),
+            'eligible_payment_rows': len(eligible),
+            'payments_outside_selected_headers': int((~eligible[payment_order].isin(chosen[order_key])).sum()),
+            'total_headers': float(totals.loc[hd <= day].sum()),
+            'total_paid_matched': float(chosen['_paid_as_of'].sum()),
+            'total_raw_balance': float(raw.sum()), 'total_balance': float(chosen['_balance'].sum()),
+            'negative_balance': negative_balance})
+        return chosen
+
+    @checked
+    def lot_balance(self, opening, movements, *, grain, opening_qty, movement_qty,
+                    movement_date, movement_key, opening_as_of, cutoff, rule, missing_opening='reject'):
+        """Opening snapshot + signed movements in (opening_as_of, cutoff], at exact composite grain.
+
+        Quantities must already use one common unit. Supply product AND lot (and warehouse
+        when relevant) as grain. This method cannot establish that the snapshot is complete.
+        """
+        self._require(missing_opening in ('reject','zero'), "missing_opening must be 'reject' or 'zero'")
+        self._require(len(grain) >= 2, 'Lot grain requires product and lot, plus location if relevant')
+        self._key(opening, grain, unique=True)
+        self._key(movements, grain)
+        self._key(movements, movement_key, unique=True)
+        start, end = self._day(opening_as_of), self._day(cutoff)
+        self._require(start <= end, 'Cutoff predates opening snapshot')
+        dates = self._dates(movements[movement_date])
+        base, delta = self._numbers(opening[opening_qty]), self._numbers(movements[movement_qty])
+        selected = (dates > start) & (dates <= end)
+        a, b = opening[list(grain)].copy(), movements.loc[selected, list(grain)].copy()
+        a['_opening'] = base.to_numpy()
+        b['_movement'] = delta.loc[selected].to_numpy()
+        b = b.groupby(list(grain), as_index=False, sort=False)['_movement'].sum()
+        new_grains=int((~pd.MultiIndex.from_frame(b[list(grain)]).isin(
+            pd.MultiIndex.from_frame(a[list(grain)]))).sum())
+        self._require(missing_opening=='zero' or new_grains==0,
+                      'Movement grain absent from opening snapshot; zero opening needs explicit runtime justification')
+        result = a.merge(b, on=list(grain), how='outer', validate='1:1')
+        result[['_opening', '_movement']] = result[['_opening', '_movement']].fillna(0)
+        result['_balance'] = result['_opening']+result['_movement']
+        self._require(bool(np.isfinite(result['_balance']).all()), 'Nonfinite stock result')
+        expected = float(base.sum()+delta.loc[selected].sum())
+        actual = float(result['_balance'].sum())
+        self._require(math.isclose(actual, expected, rel_tol=1e-10, abs_tol=1e-8), 'Stock reconciliation failed')
+        self.audit.append({'tool': 'lot_balance', 'status': 'passed', 'rule': rule,
+            'grain': list(grain), 'opening_rows': len(opening), 'selected_movement_rows': int(selected.sum()),
+            'output_rows': len(result), 'opening_as_of': str(start.date()), 'cutoff_inclusive_day': str(end.date()),
+            'opening_total': float(base.sum()), 'movement_total': float(delta.loc[selected].sum()),
+            'balance_total': actual, 'negative_lots': int(result['_balance'].lt(0).sum()),
+            'new_grains_without_opening': new_grains, 'missing_opening': missing_opening})
+        return result
+
+    @checked
+    def count_events(self, rows, *, event_key, date_col, start, end, rule):
+        """Count distinct explicitly bound events, allowing several detail rows per event."""
+        self._key(rows, event_key)
+        dates = self._dates(rows[date_col])
+        first, last = self._day(start), self._day(end)
+        self._require(first <= last, 'Invalid event interval')
+        check = rows[list(event_key)].copy()
+        check['_event_day'] = dates.to_numpy()
+        self._require(bool((check.groupby(list(event_key))['_event_day'].nunique() <= 1).all()),
+                      'One event key spans multiple dates; refine event grain')
+        selected = (dates >= first) & (dates <= last)
+        count = len(rows.loc[selected, list(event_key)].drop_duplicates())
+        self.audit.append({'tool': 'count_events', 'status': 'passed', 'rule': rule,
+            'grain': list(event_key), 'selected_detail_rows': int(selected.sum()), 'events': count,
+            'start_day': str(first.date()), 'end_inclusive_day': str(last.date())})
+        return count

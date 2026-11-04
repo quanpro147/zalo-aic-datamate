@@ -1,0 +1,9 @@
+{
+  "rows": 100,
+  "logs": 100,
+  "errors": 0,
+  "dedicated_verify_requests": 100,
+  "wall_seconds": 22.015,
+  "source_unchanged": true,
+  "note": "Synthetic CLI mock, forced abstain; no model score."
+}

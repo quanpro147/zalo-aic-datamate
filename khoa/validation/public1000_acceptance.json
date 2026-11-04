@@ -1,0 +1,51 @@
+{
+  "client_date": "2026-11-04",
+  "scope": "Colab A100 40GB public-eval orchestration and submission validation only",
+  "gpu_run_performed": false,
+  "h200_used": false,
+  "public_split": {
+    "questions": 1000,
+    "unique_question_ids": 1000,
+    "businesses": 14,
+    "answers_jsonl_present": false,
+    "questions_sha256": "b33ae585ed5d4acdacbd6a2873d442e3a5673a8238b6e932827f40c48c158832"
+  },
+  "checks": {
+    "notebook_json_and_all_code_cells_parse": true,
+    "notebook_has_no_evaluate_command": true,
+    "notebook_has_no_build_samples_command": true,
+    "python_compile": [
+      "prepare_submission.py",
+      "stop_servers.py",
+      "colab_public_workflow.py"
+    ],
+    "unit_tests": {"passed": 197, "failed": 0, "seconds": 24.563},
+    "cpu_mock1000": {
+      "questions_written": 1000,
+      "missing": 0,
+      "extra": 0,
+      "wall_seconds": 0.922,
+      "note": "Forced all-abstain mock with total_budget=0; validates runner/finalizer shape only, not model quality."
+    }
+  },
+  "profile_unchanged": {
+    "runtime_profiles_sha256": "374081a4aaa6ed22de8d7cea678e8a5a7d7cea678e8a5a7d7ee9b245d5496cbb145da3ebb02dd2",
+    "profile": "a10040",
+    "workers_inflight_sequences": 6,
+    "coder_verifier_kv_gib": [6.0, 1.5],
+    "max_model_len": 32768,
+    "per_model_limit_gib": 30.0
+  },
+  "submission_contract": {
+    "filename": "submission.jsonl",
+    "exact_ids_required": 1000,
+    "utf8_without_bom": true,
+    "one_json_object_per_line": true,
+    "atomic_publish": true,
+    "sha256_manifest": true,
+    "gold_read": false
+  },
+  "result": "pass",
+  "source_note": "Agent now includes NEXT_FIXES 1-3 with separate CPU/replay acceptance; GPU profile remains unchanged.",
+  "caveat": "No A100 inference was run locally. The user must run colab_run.ipynb; no public score exists yet."
+}

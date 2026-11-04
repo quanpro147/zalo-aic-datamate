@@ -4,13 +4,18 @@ import json
 from pathlib import Path
 import time
 
-from datamate.llm import LocalLLM, ModelServerError, json_response
+from datamate.llm import LocalLLM, ModelServerError, json_response, code_response, THINKING_STAGES
 from datamate.contracts import validate_review
 from datamate.metrics import Intent
+from datamate.probes import validate_plan
+from datamate.debt_binding import decline, validate_binding
+
+CODER_STAGES=('intent','normalize','code','probe','bind')
+VERIFIER_STAGES=('verify','intent_verify','select')
 
 
-def warmup_servers(report_path, concurrency=8, prompt_chars=12000, timeout=180, llm=None):
-    llm=llm or LocalLLM(max_inflight=concurrency)
+def warmup_servers(report_path, concurrency=8, prompt_chars=12000, timeout=180, llm=None, thinking=True):
+    llm=llm or LocalLLM(max_inflight=concurrency,thinking=thinking)
     started=time.monotonic(); calls=[]
     try:
         llm.check_ready()
@@ -18,23 +23,50 @@ def warmup_servers(report_path, concurrency=8, prompt_chars=12000, timeout=180, 
                  (prompt_chars//85+2))[:prompt_chars]
         def request(index):
             role='coder' if index%2==0 else 'verifier'
-            begin=time.monotonic()
+            begin=time.monotonic(); stage=None; text=''; completed=False
             try:
-                stage=('verify','intent_verify','select')[(index//2)%3] if role=='verifier' else 'intent'
-                expected=Intent('revenue',{'start':'2026-01-01','end':'2026-01-31'}).to_dict() if role=='coder' else ({'verdict':'ok','issues':[],'confidence':1} if stage=='verify' else {'choice':'rules' if stage=='intent_verify' else 'A','issues':[]})
-                instruction='Return exactly this JSON for the schema smoke test: '+json.dumps(expected)
+                stages=VERIFIER_STAGES if role=='verifier' else CODER_STAGES
+                stage=stages[(index//2)%len(stages)]
+                expected={'intent':Intent('revenue',{'start':'2026-01-01','end':'2026-01-31'}).to_dict(),
+                          'normalize':{'question':'Doanh thu tháng 1/2026 là bao nhiêu?'},
+                          'probe':{'checks':[{'op':'date_bounds','table':'sales','columns':['order date'],'right_table':None,
+                                              'right_columns':[],'value':None,'limit':1}]},
+                          'bind':decline('Synthetic warmup has no invoice/payment journals'),
+                          'verify':{'verdict':'ok','issues':[],'confidence':1},
+                          'intent_verify':{'choice':'rules','issues':[]},'select':{'choice':'A','issues':[]}}.get(stage)
+                instruction=("Return exactly this Python for the smoke test: answer('number', 1)" if stage=='code'
+                             else 'Return exactly this JSON for the schema smoke test: '+json.dumps(expected,ensure_ascii=False))
                 text=llm.complete(role,'This is a synthetic service smoke test, not a dataset question.',context+f'\nRequest {index}. '+instruction,
                                   stage=stage,timeout=timeout)
+                completed=True
                 if not text.strip(): raise ValueError('Empty response to warmup chat')
                 if role=='verifier': validate_review(stage,json_response(text))
-                else: Intent.from_dict(json_response(text))
-                return {'role':role,'seconds':round(time.monotonic()-begin,3),'response':text,
+                elif stage=='intent': Intent.from_dict(json_response(text))
+                elif stage=='normalize':
+                    if not json_response(text).get('question'): raise ValueError('Empty normalization')
+                elif stage=='probe':
+                    if not validate_plan(json_response(text))['checks']: raise ValueError('Probe warmup returned no checks')
+                elif stage=='bind':
+                    plan=json_response(text)
+                    if plan.get('tool')!='none' or validate_binding(plan,{},'','','','2026-01-31') is not None:
+                        raise ValueError('Binding warmup must decline the synthetic non-ledger context')
+                elif 'answer(' not in code_response(text): raise ValueError('Code warmup returned no answer() call')
+                return {'role':role,'stage':stage,'seconds':round(time.monotonic()-begin,3),'response':text,
                         'llm_info':getattr(llm,'last_call_info',lambda:None)()}
             except Exception as exc:
-                return {'role':role,'seconds':round(time.monotonic()-begin,3),'error':str(exc) + ('; schema backend rejected maxLength: remove maxLength from wire schema only, retain prompt/token/local limits' if 'maxlength' in str(exc).lower() else '')}
+                return {'role':role,'stage':stage,'response':text,'llm_info':getattr(llm,'last_call_info',lambda:None)() if completed else None,'seconds':round(time.monotonic()-begin,3),'error':str(exc) + ('; schema backend rejected maxLength: remove maxLength from wire schema only, retain prompt/token/local limits' if 'maxlength' in str(exc).lower() else '')}
+        # A full-size smoke covers every strict schema the run will send, including probe anyOf variants.
+        count=max(2,concurrency)
+        if count>=6: count=max(count,2*len(CODER_STAGES))
         with ThreadPoolExecutor(max_workers=concurrency) as pool:
-            calls=[future.result() for future in as_completed([pool.submit(request,i) for i in range(max(2,concurrency))])]
+            calls=[future.result() for future in as_completed([pool.submit(request,i) for i in range(count)])]
         if any('error' in call for call in calls): raise ModelServerError('Real chat warmup failed; inspect warmup.json and server logs')
+        if thinking:
+            # A missing reasoning parser lets the JSON grammar start at token one, silently disabling thinking.
+            thinking_calls=[call for call in calls if call.get('stage') in THINKING_STAGES]
+            silent=[call['stage'] for call in thinking_calls if not ((call.get('llm_info') or {}).get('reasoning') or '').strip()]
+            if silent:
+                raise ModelServerError('Thinking enabled but stages returned no reasoning: '+', '.join(silent)+'; check the server reasoning parser')
         llm.check_ready()
         status='passed'
     except Exception as exc:

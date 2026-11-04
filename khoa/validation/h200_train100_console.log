@@ -1,0 +1,15 @@
+coder ready on 172.17.0.5:8000
+verifier ready on 172.17.0.5:8001
+(EngineCore pid=239855) INFO 11-03 10:02:08 [kv_cache_utils.py:1147] GPU KV cache size: 169,301 tokens, Maximum concurrency for 32,768 tokens per request: 5.17x
+(EngineCore pid=241817) INFO 11-03 10:04:00 [kv_cache_utils.py:1147] GPU KV cache size: 42,201 tokens, Maximum concurrency for 32,768 tokens per request: 1.29x
+66087 MiB, 143771 MiB
+{"time": 1793700253.325072, "gib": {"coder": 23.61328125, "verifier": 10.341796875}, "peak_gib": {"coder": 23.61328125, "verifier": 10.341796875}, "limit_gib": 30.0}
+Tunnel up: localhost:18000/18001 -> h200/airace-code
+Output: khoa/results/h200_train100_20261103
+Traceback (most recent call last):
+  File "<string>", line 1, in <module>
+  File "D:\viettle-sql-agent\khoa\warmup_servers.py", line 59, in warmup_servers
+    if status=='failed': raise ModelServerError(error)
+datamate.llm.ModelServerError: Real chat warmup failed; inspect warmup.json and server logs
+Stopping remote servers and cleaning up
+37G	/home/coder/hoangnh279/viettle-sql-agent

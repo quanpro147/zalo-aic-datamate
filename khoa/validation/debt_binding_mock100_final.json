@@ -1,0 +1,11 @@
+{
+  "rows": 100,
+  "logs": 100,
+  "errors": 0,
+  "bind_calls": 100,
+  "max_generation_calls": 2,
+  "max_verify_calls": 1,
+  "wall_seconds": 24.015,
+  "source_unchanged": true,
+  "note": "Synthetic debt CLI mock. Mock declines bindings and forces abstain; actual dispatch tested separately with scripted LLM + CPU subprocesses."
+}

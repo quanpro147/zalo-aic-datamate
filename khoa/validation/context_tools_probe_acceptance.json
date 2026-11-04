@@ -1,0 +1,38 @@
+{
+  "tests_returncode": 0,
+  "wall_seconds": 21.829,
+  "gpu_files_unchanged": {
+    "runtime_profiles.py": true,
+    "start_servers.py": true,
+    "monitor_vram.py": true,
+    "colab_run.ipynb": true,
+    "remote/remote_ops.sh": true,
+    "remote/h200.sh": true
+  },
+  "unittest_count": 146,
+  "unittest_seconds": 20.57,
+  "new_synthetic_tests": 29,
+  "mock100": {
+    "questions": 100,
+    "logs": 100,
+    "errors": 0,
+    "probe_events": 100,
+    "structure_contexts": 100,
+    "wall_seconds": 20.781,
+    "backend": "mock",
+    "note": "Synthetic input only. Mock requests no probe checks and forces abstain; no quality score."
+  },
+  "real_model_run": false,
+  "source_sha256": {
+    "datamate/data_context.py": "08831fa8a6d31b396eee06399ecdd482b26aad2a5657636a8bf64d8ccb05b0ee",
+    "datamate/verified_tools.py": "194a7d97d6baf7890ee715c916b34f9bfadb2bb2d35465d562b6975e64d2168b",
+    "datamate/probes.py": "40a3b3f38db44be14547f643de575fe6a48c3a527cd930e14a29ac47c0dd0328",
+    "datamate/agent.py": "cac85aac42ce7b3e8863ce75a142d5439a0f53ab99b23bf9132f04cd3bf0cba3",
+    "datamate/profiler.py": "5ca5b8079a2498ea8340e1433df4020027268b7d9daf4fdad7f5688fb064b243",
+    "datamate/sandbox.py": "0feb790ed9995344453af47065b5b36a1038b28339e48061d2ae6dd5d7a95dd3",
+    "datamate/contracts.py": "b492f1f86cc4f4052bc26e8d7dd2a7fa7a6b8d398c3b36dd0c5348675f8a94e1",
+    "datamate/llm.py": "b8a6699464ce07c575d68f3340c0daa8a8e9f388b3e8f561793fe8ed442ed731",
+    "datamate/prompts.py": "67d268fbfd98d541b7b038c2857b21c4f36df3d10b71359ff0a9561f48fba8d0",
+    "tests/test_context_tools_probe.py": "65e244331e5b7bae957397facf08f23cc4e86ff6d0394e4aba6719ab71c846ae"
+  }
+}

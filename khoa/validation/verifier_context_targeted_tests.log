@@ -1,0 +1,13 @@
+test_aliases_loc_sql_and_dynamic_access_are_not_executed (test_verifier_context.EvidenceTests) ... ok
+test_bounded_output_and_huge_tables_are_not_sampled (test_verifier_context.EvidenceTests) ... ok
+test_helper_traces_report_actual_kept_statuses_and_do_not_change_results (test_verifier_context.EvidenceTests) ... ok
+test_period_counts_include_full_last_day_and_composite_groups (test_verifier_context.EvidenceTests) ... ok
+test_sandbox_evidence_is_measured_before_generated_mutation (test_verifier_context.EvidenceTests) ... ok
+test_actual_agent_uses_dedicated_verify_context_and_same_policy_budget (test_verifier_context.PacketTests) ... ok
+test_unknown_rulebook_and_explicit_dependencies_are_preserved (test_verifier_context.PacketTests) ... ok
+test_whole_code_and_common_rule_exceptions_survive_without_coder_instructions (test_verifier_context.PacketTests) ... ok
+
+----------------------------------------------------------------------
+Ran 8 tests in 1.066s
+
+OK

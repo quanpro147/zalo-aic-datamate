@@ -1,0 +1,17 @@
+..............................................................................D:\viettle-sql-agent\khoa\datamate\semantic.py:177: FutureWarning: Downcasting object dtype arrays on .fillna, .ffill, .bfill is deprecated and will change in a future version. Call result.infer_objects(copy=False) instead. To opt-in to the future behavior, set `pd.set_option('future.no_silent_downcasting', True)`
+  df[col]=ids.groupby([df[c] for c in source],dropna=False).ffill() if source else ids.ffill()
+D:\viettle-sql-agent\khoa\datamate\semantic.py:177: FutureWarning: Downcasting object dtype arrays on .fillna, .ffill, .bfill is deprecated and will change in a future version. Call result.infer_objects(copy=False) instead. To opt-in to the future behavior, set `pd.set_option('future.no_silent_downcasting', True)`
+  df[col]=ids.groupby([df[c] for c in source],dropna=False).ffill() if source else ids.ffill()
+DEBT {'cutoff': '2026-01-31', 'orders': 2, 'payment_rows': 3, 'positive_orders': 2, 'total_debt': 140.0}
+ORDER_COUNT {'rows': 3, 'distinct_orders': 2}
+Reuse project environment: C:\Users\ASUS\AppData\Local\Temp\tmphq5tfsdu\env
+Downloading Qwen/Qwen3.5-9B@revision-1 from Hugging Face -> C:\Users\ASUS\AppData\Local\Temp\tmpdynp84sd\coder
+  0.0 GiB in 0s (0 MB/s)
+Model already on SSD: Qwen/Qwen3.5-9B@revision-1 -> C:\Users\ASUS\AppData\Local\Temp\tmpdynp84sd\coder
+Downloading Qwen/Qwen3.5-9B@latest-sha from Hugging Face -> C:\Users\ASUS\AppData\Local\Temp\tmpdynp84sd\coder
+  0.0 GiB in 0s (0 MB/s)
+.............................
+----------------------------------------------------------------------
+Ran 107 tests in 15.596s
+
+OK

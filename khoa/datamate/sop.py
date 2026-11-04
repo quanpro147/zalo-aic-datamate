@@ -56,7 +56,7 @@ def classify(question):
 
 def parse_time_expr(question, as_of, calendar=None):
     """Return advisory periods with offsets; leave unresolved text for intent/code interpretation."""
-    q = strip_accents(question).lower()
+    q = re.sub(r'\btrc\b','truoc',strip_accents(question).lower())
     p = Periods(as_of, calendar)
     result, occupied = [], []
     def add(match, period):

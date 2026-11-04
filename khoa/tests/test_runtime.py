@@ -46,6 +46,43 @@ class ProfileTests(unittest.TestCase):
 
 
 class ServiceTests(unittest.TestCase):
+    def test_remote_aliases_cover_schema_prompt_and_restore_executable_literals(self):
+        from datamate.transport_privacy import mask_payload, restore_text, SENSITIVE
+        source={'messages':[{'content':"Zalo AI Challenge, ZAIC, DataMate; channel='zalo'"}],
+                'schema':{'enum':['zalo','cash']},'max_tokens':256}
+        masked,aliases=mask_payload(source)
+        self.assertIsNone(SENSITIVE.search(json.dumps(masked)))
+        self.assertEqual(source['schema']['enum'][0],'zalo')
+        self.assertEqual(masked,mask_payload(source)[0])
+        self.assertEqual(restore_text(masked['messages'][0]['content'],aliases),source['messages'][0]['content'])
+        session=mock.Mock()
+        response=mock.Mock(status_code=200)
+        def reply(*args,**kwargs):
+            wire=kwargs['json']
+            self.assertIsNone(SENSITIVE.search(json.dumps(wire)))
+            response.json.return_value={'choices':[{'message':{'content':wire['messages'][1]['content']},'finish_reason':'stop'}]}
+            return response
+        session.post.side_effect=reply
+        with mock.patch.dict('os.environ',{'LLM_REDACT_IDENTIFIERS':'1'}):
+            llm=LocalLLM(thinking=False)
+            with mock.patch.object(llm,'session',return_value=session):
+                self.assertEqual(llm.complete('coder','DataMate','channel = "zalo"',stage='code'),'channel = "zalo"')
+
+    def test_session_bearer_header_is_optional_and_never_uses_environment_proxy(self):
+        for key in (None, 'test-session-key'):
+            with self.subTest(key_present=key is not None):
+                with mock.patch.dict('os.environ', {}, clear=True):
+                    if key is not None:
+                        import os
+                        os.environ['LLM_API_KEY'] = key
+                    llm = LocalLLM()
+                    session = llm.session()
+                    self.assertFalse(session.trust_env)
+                    self.assertIs(session, llm.session())
+                    self.assertEqual(session.headers.get('Authorization'),
+                                     None if key is None else 'Bearer ' + key)
+                    session.close()
+
     def test_http500_opens_circuit_and_prevents_further_requests(self):
         llm=LocalLLM()
         session=mock.Mock()
@@ -57,8 +94,65 @@ class ServiceTests(unittest.TestCase):
         self.assertEqual(session.post.call_count,1)
         self.assertTrue(llm.failed.is_set())
 
+    def test_thinking_mode_adds_reasoning_budget_sampling_and_keeps_reasoning(self):
+        llm=LocalLLM(thinking=True); session=mock.Mock()
+        response=mock.Mock(status_code=200)
+        response.json.return_value={'choices':[{'message':{'content':"answer('number',1)",'reasoning':'look at orders'},
+                                                'finish_reason':'stop'}],'usage':{'completion_tokens':40}}
+        session.post.return_value=response
+        with mock.patch.object(llm,'session',return_value=session):
+            self.assertEqual(llm.complete('coder','system','question',stage='code'),"answer('number',1)")
+        payload=session.post.call_args.kwargs['json']
+        self.assertEqual(payload['max_tokens'],3072+4096)
+        self.assertEqual(payload['thinking_token_budget'],4096)
+        self.assertTrue(payload['chat_template_kwargs']['enable_thinking'])
+        self.assertEqual((payload['temperature'],payload['top_k'],payload['seed']),(0.6,20,0))
+        self.assertEqual(llm.last_call_info()['reasoning'],'look at orders')
+
+    def test_only_code_and_verify_think_other_stages_stay_greedy(self):
+        llm=LocalLLM(thinking=True); session=mock.Mock()
+        response=mock.Mock(status_code=200)
+        response.json.return_value={'choices':[{'message':{'content':'{}'},'finish_reason':'stop'}]}
+        session.post.return_value=response
+        with mock.patch.object(llm,'session',return_value=session):
+            for stage,thinks in [('normalize',False),('intent',False),('intent_verify',False),('select',False),
+                                 ('verify',True),('code',True)]:
+                llm.complete('verifier' if stage in ('verify','intent_verify','select') else 'coder','s','q',stage=stage)
+                payload=session.post.call_args.kwargs['json']
+                self.assertEqual(payload['chat_template_kwargs']['enable_thinking'],thinks,stage)
+                self.assertEqual(payload['temperature'],0.6 if thinks else 0,stage)
+                self.assertEqual(payload.get('thinking_token_budget'),(2048 if stage=='verify' else 4096) if thinks else None)
+        self.assertEqual(session.post.call_args_list[0].kwargs['json']['max_tokens'],192)
+
+    def test_context_overflow_shrinks_output_budget_once(self):
+        llm=LocalLLM(thinking=True); session=mock.Mock()
+        too_long=mock.Mock(status_code=400,text="This model's maximum context length is 32768 tokens. However, you requested 34000 tokens (26832 in the messages, 7168 in the completion).")
+        ok=mock.Mock(status_code=200)
+        ok.json.return_value={'choices':[{'message':{'content':"answer('number',1)"},'finish_reason':'stop'}]}
+        session.post.side_effect=[too_long,ok]
+        with mock.patch.object(llm,'session',return_value=session):
+            llm.complete('coder','s','q',stage='code')
+        self.assertEqual(session.post.call_args.kwargs['json']['max_tokens'],32768-26832-16)
+        self.assertEqual(llm.last_call_info()['clamped_max_tokens'],32768-26832-16)
+        self.assertEqual(session.post.call_args.kwargs['json']['thinking_token_budget'],32768-26832-16-3072)
+        self.assertFalse(llm.failed.is_set())
+
+    def test_strip_thinking_handles_prompt_side_open_tag_and_unfinished_block(self):
+        from datamate.llm import strip_thinking
+        self.assertEqual(strip_thinking('plan...</think>\n{"a":1}'),'{"a":1}')
+        self.assertEqual(strip_thinking('<think>x</think>ok'),'ok')
+        self.assertEqual(strip_thinking('<think>never finished'),'')
+
+    def test_server_command_enables_reasoning_parser_by_default(self):
+        from start_servers import server_command
+        args=Namespace(max_model_len=4096,max_num_seqs=2,max_num_batched_tokens=512,quantization=None,enforce_eager=False)
+        command=server_command('coder','local/model',8000,.5,args)
+        self.assertEqual(command[command.index('--reasoning-parser')+1],'qwen3')
+        args.reasoning_parser=''
+        self.assertNotIn('--reasoning-parser',server_command('coder','local/model',8000,.5,args))
+
     def test_short_plan_token_budget_and_usage_are_recorded(self):
-        llm=LocalLLM(); session=mock.Mock()
+        llm=LocalLLM(thinking=False); session=mock.Mock()
         response=mock.Mock(status_code=200)
         response.json.return_value={'choices':[{'message':{'content':'plan'},'finish_reason':'stop'}],
                                     'usage':{'prompt_tokens':100,'completion_tokens':12}}
@@ -86,6 +180,20 @@ class ServiceTests(unittest.TestCase):
             report=json.loads(path.read_text())
             self.assertEqual(report['status'],'failed')
             self.assertEqual(len(report['calls']),2)
+
+    def test_failed_warmup_preserves_stage_and_truncated_reasoning(self):
+        class EmptyThinking:
+            def check_ready(self): return True
+            def complete(self,*args,**kwargs): return ''
+            def last_call_info(self): return {'finish_reason':'length','reasoning':'unfinished thought','max_tokens':2432}
+        with tempfile.TemporaryDirectory() as directory:
+            path=Path(directory)/'warmup.json'
+            with self.assertRaises(ModelServerError):
+                warmup_servers(path,concurrency=2,prompt_chars=100,llm=EmptyThinking())
+            report=json.loads(path.read_text())
+            self.assertEqual({x['stage'] for x in report['calls']},{'intent','verify'})
+            self.assertTrue(all(x['llm_info']['finish_reason']=='length' for x in report['calls']))
+            self.assertTrue(all(x['llm_info']['reasoning']=='unfinished thought' for x in report['calls']))
 
     def test_runner_stops_with_error_instead_of_100_abstains(self):
         requests_seen=[]
@@ -122,7 +230,8 @@ class ServiceTests(unittest.TestCase):
                 self.assertTrue((output.parent/'run_failure.json').exists())
                 log=json.loads((output.parent/'logs/q0.json').read_text(encoding='utf-8'))
                 self.assertTrue(log['infrastructure_error'])
-                self.assertEqual(len(requests_seen),2)
+                self.assertEqual(len(requests_seen),3)  # probe, code, then fatal verifier failure
+                self.assertEqual(requests_seen[-1],'/verifier/v1/chat/completions')
         finally:
             server.shutdown(); server.server_close(); thread.join(timeout=3)
 

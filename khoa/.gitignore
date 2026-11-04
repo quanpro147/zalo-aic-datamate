@@ -3,3 +3,4 @@
 __pycache__/
 results/
 server_logs/
+remote/.state/

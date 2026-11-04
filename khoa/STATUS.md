@@ -1,100 +1,109 @@
-# Trạng thái DataMate
+# Trạng thái hiện hành
 
-Cập nhật 2026-11-03. Code/artifact nằm trong `khoa/`. Đọc theo thứ tự: [HANDOFF.md](HANDOFF.md) (việc cần làm) → [AGENT_FLOW.md](AGENT_FLOW.md) (flow hiện tại và flow đích) → file này → [A10080_SETUP.md](A10080_SETUP.md) (Colab).
+> **NEXT_FIXES 1–3 đã vào source trước public1000:** sandbox shim/static checks, safe code extraction và debt reference IDs. **197/197 tests**, mock100 0 lỗi. Replay không gold: 14 namespace errors → 0 runtime import/name residual; 14/99 execution bị static block và 0 block trên execution cũ từng có answer; 8 SyntaxError cũ → 3 parseable + 5 rejected. Debt ID mới chỉ đạt synthetic, chưa đo model. Verifier/sampling/GPU giữ nguyên. [Phân tích](analysis/next_fixes_cpu_20261104.md), [receipt](validation/next_fixes_acceptance.json).
 
-## Kết quả model thật
+> **Colab public1000 đã setup, chưa chạy GPU:** H200 không còn dùng. `colab_run.ipynb` chạy đúng `data_raw/public_test` trên A100 40 GB, resume từ working JSONL, không đọc gold/evaluate, chỉ phát hành `SUBMIT_PUBLIC/submission.jsonl` sau khi đủ 1000 ID hợp lệ và tự cleanup/unassign. GPU profile không đổi; Agent giờ gồm NEXT_FIXES 1–3 ở trên. Mock runner/finalizer đủ 1000 ID, missing/extra 0; mock không đo chất lượng. Hướng dẫn: [PUBLIC_EVAL_COLAB.md](PUBLIC_EVAL_COLAB.md).
 
-| Run | Phần cứng | Đúng / sai / abstain | PA | Wall 100 câu | Ghi chú |
-|---|---|---|---:|---:|---|
-| qwen100_20261102_162609_277432 | A100 40GB | 0 / 0 / 100 | 0 | – | 4B OOM; runner cũ ghi abstain. [Phân tích](analysis/qwen100_20261102_162609_277432.md) |
-| qwen100_20261102_173949_262542 | A100 80GB | 30 / 7 / 63 | 0.23 | 900 giây | 8 worker; 46 lỗi format review; 9B chiếm 43.6 GiB (không vừa card 32GB). [Phân tích](analysis/qwen100_20261102_173949_262542.md) |
-| **qwen100_20261103_025723_858118** | **A100 40GB, chung card** | **40 / 17 / 43** | **0.23** | **2799 giây** | Bản hiện tại. VRAM 25.62 + 10.12 = 35.74 GiB. [Phân tích](analysis/qwen100_20261103_025723_858118.md) |
+> **Cập nhật cuối của Claude (2026-11-04) — đọc trước tiên:**
+> - **H200 đã bị thu hồi.** Không còn GPU; mọi số đo phía dưới là lịch sử. Mục GPU nào cần chạy phải tìm máy khác (Colab A100: [A10080_SETUP.md](A10080_SETUP.md)) hoặc dừng ở CPU/mock.
+> - **Public test (1000 câu) chưa có kết quả**: job detached đã chạy tới 37/1000 rồi mất quyền trước khi fetch. Chi tiết và cách chạy detached: [H200_SETUP.md](H200_SETUP.md).
+> - **Việc sửa tiếp theo, đã phân tích trên log run 100 câu mới nhất (75/3/22, PA 0.72): [NEXT_FIXES.md](NEXT_FIXES.md).** Toàn bộ điểm mất ở code path (fast path 54/54 đúng). Thứ tự: (1) shim sandbox cho `helpers`/`tables`/`tools`/tên bảng + kiểm tĩnh AST, ~13/41 lỗi execution; (2) `code_response` không chạy văn xuôi khi thinking cạn budget, thử `presence_penalty`, ~6 SyntaxError; (3) debt binder trích dẫn bằng ID thay chép nguyên văn (0/6 dispatch, so với markdown thô là nguyên nhân chính); (4) **giữ** chính sách verify→repair: tính trên điểm cuối nó net +18 so với +9 khi bỏ verifier và +7 khi `fix`→abstain — trái với kết luận "4B kém đi" của báo cáo verifier-context; (5) đo tất định bằng hai run cùng source.
+> - Không có thay đổi source `datamate/` nào sau run verifier-context; chỉ thêm `remote/public_job.sh`, lệnh `public-*` trong `remote/h200.sh`, `setup-runner`/`job-*` trong `remote/remote_ops.sh`. Chưa commit.
 
-### Kết luận từ run mới nhất (chi tiết trong file phân tích)
+> **Run verifier-context H200 2026-11-04: 75 đúng / 3 sai / 22 abstain, PA 0.72**, đủ 100 câu, 0 lỗi. So mốc 77/7/16 PA0.70: sai giảm nhưng abstain tăng. 4B **không cải thiện phân biệt tổng thể**: `ok` precision 80%, false-fix 69.231% (mốc 46.875%), fix recall 85.714%. Inference 1059.422 giây; peak 9B/4B 29.1426/17.3438 GiB; server stopped, key xóa. [Phân tích](analysis/h200_verifier_context100_20261104.md), [receipt](validation/h200_verifier_context100_acceptance.json).
 
-1. **9B sinh code sai là nút thắt.** 49/100 câu không có lần execute nào đúng. Doanh thu đúng 0/7, trong khi helper viết tay khớp 18/18 trên train.
-2. **4B review kém.** Bác 47/88 đáp án đúng, duyệt 22/111 đáp án sai. 46 review bị cắt ở 1024 token.
-3. **Plan + plan_verify** tốn 21% thời gian model; 4B bác 70/100 plan mà không cải thiện kết quả.
-4. 18 câu hết 300 giây. Mô phỏng các chính sách chọn đáp án khác đều ≤ 0.23.
+> **Run H200 mới nhất đã hoàn tất: 77 đúng / 7 sai / 16 abstain, PA 0.70**, inference **800.469 giây**; 0 lỗi runner/infrastructure, probe **56/56** completed. **Debt binding chưa đạt hiệu quả thực tế: 3 declined + 3 invalid, 0 dispatch, cả 6 câu công nợ abstain.** Không quy PA tăng cho binding. Peak 9B/4B **29.14/17.33 GiB**, đã stop/clean, source không đổi trong run. Chi tiết: [báo cáo run](analysis/h200_debt_binding100_20261103.md), [receipt](validation/h200_debt_binding100_acceptance.json). Những số “chưa chạy GPU” phía dưới là snapshot trước run này.
 
-→ Người dùng đã chốt hướng mới: **bỏ plan/plan_verify**, thêm **đường nhanh** (lớp ngữ nghĩa + intent JSON + hàm metric đã kiểm chứng trên train), giữ sinh code làm dự phòng. Xem [AGENT_FLOW.md §2](AGENT_FLOW.md) và [HANDOFF.md](HANDOFF.md).
+Cập nhật 2026-11-03 tối. **P0/P1 đã kiểm trên H200**. Registry 4 tools và P2 debt-only dispatch đã đạt CPU/mock; chưa chạy model thật. Binding tồn kho/giao hàng, verifier V1/V2 và fine-tune chưa làm. Đọc [HANDOFF.md](HANDOFF.md) để bắt đầu, [IMPROVEMENT_PLAN.md](IMPROVEMENT_PLAN.md) để thực hiện và [AGENT_FLOW.md](AGENT_FLOW.md) để hiểu flow.
 
-## Đã triển khai (source hiện tại)
+## Run model thật mới nhất — registry + debt binding
 
-| Thành phần | Hiện trạng |
-|---|---|
-| Loader/cleaning | CSV/Excel(calamine)/SQLite, chuẩn hoá tiền/ngày/trạng thái, gộp sheet, bỏ dòng trùng trong đơn, cache pickle `CACHE_VERSION=v11`; `precache.py` |
-| Profiler/SOP/time | Schema, mẫu, date bounds, mentions; `classify`, `parse_time_expr`, ví dụ code |
-| Helpers | Periods, valid_orders/order_flags, count_orders, debt_by_order, checked_merge, shift_mask, round/pct, khớp tên, answer()/unanswerable() |
-| Agent | Đã bỏ plan/plan_verify (T1). Đường nhanh: parser luật + 9B `intent` → (lệch thì 4B `intent_verify`) → `metrics.run`; câu hard/kết quả nghi ngờ chạy thêm đường sinh code (T3). Xem [AGENT_FLOW.md §2](AGENT_FLOW.md) |
-| Lớp ngữ nghĩa / metric | `semantic.py` (view chuẩn + audit, cache `.semantic-v1.pkl` theo hash source), `metrics.py` (nhóm 1), `intent_rules.py`, `rule_variants.py` (tắt đường nhanh khi rulebook runtime khác train/public) |
-| Contracts | Strict JSON schema cho verify/select/intent/intent_verify; issues ≤ 2 × 200 ký tự; 1 lần sửa format; review hỏng/cắt → `unreviewed` (không thành `fix`) |
-| Sandbox | Linux: worker giữ bảng theo business + fork mỗi lần chạy; timeout 20 giây |
-| Runner | 6 worker, inflight 6, mỗi câu 300 giây, ghi submission + fsync từng câu, resume, dừng khi server chết |
-| Launcher | BF16, text-only, prefix cache, KV tuyệt đối (`--kv-cache-memory-bytes`), đo footprint thật, PATH có venv/bin, `VLLM_USE_FLASHINFER_SAMPLER=0`, warmup chat/schema |
-| VRAM monitor | NVML theo process family, ngưỡng 30.5 GiB cho mỗi model |
-| Setup Colab | Wheels/venv khôi phục từ Drive (dò môi trường tương thích, `uv pip check`); **model tải thẳng từ Hugging Face** xuống SSD (`setup_colab.py fetch-model`), ghim revision theo `ZAIC_assets/models/manifest.json` nếu có |
-| Evaluation | `evaluate.py` theo README §5; `samples100/` cố định (seed 2026, 30 business, 8 kiểu) |
-| Docker | Có `predict.sh`; chưa build image (T6 hoãn) |
+`results/h200_debt_binding100_20261103/`, cùng 100 câu/30 doanh nghiệp, input hash khớp, source snapshot không đổi. **77/7/16, PA 0.70**, 800.469 giây inference, 1086.953 giây cả workflow. So run P0/P1: +6 đúng, +1 sai, -7 abstain; không quy kết nhân quả vì khác source/candidate/sampling.
 
-## Cấu hình hiện hành
+Binding công nợ: **6 calls, 3 declined, 3 invalid (2 lỗi quote/cột, 1 bị cắt), 0 dispatched**. Cả 6 công nợ vẫn abstain. Library/CPU plumbing đạt nhưng mục tiêu model thật dùng debt tool **chưa đạt**, cần thiết kế lại grounding/bằng chứng/phân loại debt semantics trước khi sửa tiếp. Verifier policy không đổi; không fine-tune.
 
-Nguồn sự thật: `runtime_profiles.py` (`MODEL_BUDGET` dùng chung mọi profile). Người dùng chốt **BF16, KV 9B 6 GiB + 4B 1.5 GiB, 6 worker**.
+Probe 56/56 completed, 149/149 checks. Code89 + bind6, verify48; 0 runner/infra errors. Peak **29.142578125/17.328125 GiB**, hai server stopped, key xóa. Preflight **178/178 CPU tests**, 32.527 giây (thêm test bind warmup); BIND_SCHEMA smoke thực đạt.
 
-| Tham số | a10040 (A100 40GB, chung card) | a10080 | conservative (2 × 32GB, mỗi model một card) |
+7 sai: delivery3, slow_mover2, inventory1, price_effect1. Ba delivery đã chứng minh đếm row sai grain; distinct order+round khớp gold. Chi tiết và phạm vi chưa xác định ở [analysis](analysis/h200_debt_binding100_20261103.md). Các audit/debug bundle giữ local; không có sửa source sau khi xem kết quả.
+
+## Run trước — P0/P1
+
+
+`results/h200_p0_p1_20261103/`, cùng 100 câu / 30 doanh nghiệp (hash khớp) với hai run H200 trước.
+
+| Chỉ số | Run trước (trước P0/P1) | **Run này (sau P0/P1)** |
+|---|---:|---:|
+| Đúng / sai / abstain | 69 / 9 / 22 | **71 / 6 / 23** |
+| PA | 0.60 | **0.65** |
+| Wall inference (gồm load trong runner) | 1408.891 giây | **832.844 giây** |
+| VRAM peak 9B / 4B | 29.19 / 17.26 GiB | **29.14 / 17.26 GiB** |
+| Lỗi runner / infrastructure | 6 / 0 | **0 / 0** |
+| Probe completed / unavailable / không dùng | 34 / 16 / 50 | **53 / 3 / 44** |
+| Checked-tool executions / executions | 0 / 92 | **1 / 103** (failed: kwarg bịa) |
+
+Không quy cả +0.05 PA cho P0/P1: 23 câu đổi outcome giữa hai run (có 5 correct→abstain, 2 correct→wrong) do sampling thinking ở code/verify. Wall time giảm chủ yếu vì lần này H200 không có tenant khác. Cleanup xác nhận coder/verifier stopped, GPU 0 MiB, key phiên xóa; source hash không đổi trong lúc chạy.
+
+[Phân tích](analysis/h200_p0_p1_20261103.md); [receipt](validation/h200_p0_p1_acceptance.json). Run trước: [phân tích](analysis/h200_context_tools_probe100_20261103.md). Logs/debug_bundle giữ local.
+
+## Flow và source đã có
+
+- Loader CSV/Excel/SQLite, cleaning/cache; semantic views có audit; rulebook/calendar runtime.
+- Fast path: normalize → rules intent + 9B intent → grounding → nếu lệch thì 4B chọn intent → metric; câu hard/0/rỗng được code đối chiếu theo policy bảo vệ fast.
+- Code path: structural context khóa/grain/join → một lượt probe có whitelist → tối đa 2 lần code + một verify, trong 300 giây.
+- `data_context.py` đo full-row keys/joins có giới hạn breadth; grain vẫn là giả thuyết cấu trúc.
+- `verified_tools.py` đã có merge/debt/lot_balance/count_events và audit; sandbox chặn answer khi contract fail. **Run model gần nhất có 1/103 execution gọi tools, nhưng failed; dispatch mới chưa đo GPU**; audit rỗng không được gọi là passed.
+- Client có thinking cap thật cho code/verify, strict JSON contracts, clamp output khi vượt context, bearer auth, remote alias; runner có fsync/resume và stop khi model chết.
+- **P0:** `Agent.solve` luôn trả prediction hợp lệ (lỗi → abstain + `error/error_phase/error_stage/traceback`); runner tách lỗi `business_init` với lỗi từng câu, sentinel `STOP` riêng cho model service chết.
+- **P1:** `probes.OPS` là nguồn chung cho wire schema (`anyOf` theo op, join tách theo số khóa), validator và câu chữ prompt. Warmup có stage probe để kiểm server nhận schema.
+
+- **Gọi tool (sau run P0/P1, chưa chạy GPU):** trước khi thực thi, code sinh ra được phân tích AST; mọi lời gọi `tools.*` sai chữ ký (tham số bịa, thiếu, policy ngoài miền) được báo **cùng lúc** kèm chữ ký đúng và gợi ý lọc DataFrame trước, không tốn sandbox. Tool nhận khóa là chuỗi hoặc list (trước đây chuỗi bị tách thành ký tự), `rule` bỏ ngoặc bọc và so khớp không phân biệt khoảng trắng. Prompt có một ví dụ gọi `tools.debt` tổng hợp. Kiểm trên 195 code thật của hai run: chỉ bắt đúng 1 lời gọi sai, 0 báo nhầm. Không tự bỏ tham số sai, vì làm vậy sẽ mất điều kiện lọc.
+- **Verifier 4B:** phân biệt đúng/sai có tín hiệu, nhưng chính sách nhận bản sửa không verify lại làm mất tác dụng. [Phân tích](analysis/verifier_4b_20261103.md).
+
+## Việc chưa hoàn thành
+
+| P | Quan sát | Công việc tiếp | Trạng thái |
+|---|---|---|---|
+| P0 | Run mới 0 lỗi runner; test mock lỗi context/code/execution/review/validation/init | — | **Xong** (trigger gốc 6 lỗi cũ vẫn chưa xác nhận) |
+| P1 | Run mới 0 lỗi số cột; 3 unavailable còn lại do tên sai (2) và bị cắt (1) | — | **Xong** |
+| P2 | Registry + debt binding/dispatch + audit đã đạt CPU/mock | Đo debt dispatch model thật; tồn kho/giao hàng binding chưa triển khai | Debt CPU xong, full P2 còn dở |
+| P3 | Debt 0/0/6; inventory 3/0/4; delivery 1/2/1; profit 1/2/1 | Bất biến ledger và lot theo runtime rules | Chưa sửa |
+| P4 | Đã có một regression sau P0/P1 | Lặp lại sau P2/P3 | Đang dở |
+
+Model ở run cũ gần như không dùng tools; source mới đã dispatch debt bằng local binder khi đủ điều kiện nhưng chưa đo GPU. Không gán PA tăng cho tools. Candidate repaired vẫn có thể nhận mà không verify lại; rủi ro này chưa sửa. **Rủi ro tất định:** luật thi cho phép lệch PA ≤ 0.03 giữa lần nộp và lần BTC chạy lại; hai run có 23 outcome thay đổi nhưng source đã khác (agent/probes/prompts/runner), nên chưa đo được phương sai cùng source. Cần benchmark lặp với source/input/config đóng băng; không quy toàn bộ thay đổi cho sampling.
+
+## Kiểm chứng CPU gần nhất
+
+- **177/177 unittest đạt**, 33.257 giây sau registry/debt dispatch/offline scorer (thêm 20 test). Log: [debt_binding_tests.log](validation/debt_binding_tests.log). Mốc trước: **157/157** sau sửa gọi tool (153 + 4 test chữ ký/khóa/rule/agent không chạy lời gọi sai). Log: [tool_calls_tests.log](validation/tool_calls_tests.log). Mốc P0/P1: 153/153, [p0_p1_tests.log](validation/p0_p1_tests.log).
+- CLI mock100 hoàn toàn tự tạo: **100 rows / 100 logs / 0 lỗi**, 22.094 giây. [Receipt](validation/p0_p1_synthetic100_mock100.json); kết quả `results/p0_p1_synthetic100/`. Mock không đo PA.
+
+## Cấu hình đã chốt
+
+| Tham số | H200 dùng chung | Colab / máy chấm |
+|---|---:|---:|
+| Checkpoints | Qwen3.5-9B + Qwen3.5-4B BF16 | Như trái |
+| KV 9B / 4B | **11 / 8 GiB** | **6 / 1.5 GiB** |
+| Trần từng model | **<30 GiB** | **<30 GiB** |
+| Workers / inflight / sequences | **6 / 6 / 6** | Như trái |
+| Context / prefill | **32768 / 2048** | Như trái |
+| Code / verify mỗi câu | **2 / tối đa 1** | Như trái |
+| Deadline mỗi câu | **300 giây** | Như trái |
+
+Probe 1 request/3 checks/512 output token/5 giây tổng local. Thinking chỉ code/verify; native caps 4096/2048, output tổng 7168/2432. Không đổi GPU để chữa logic. Local không GPU; máy chấm 2 ×32GB, mỗi model một card. Chi tiết revisions, SSH, tunnel/privacy/cleanup: [H200_SETUP.md](H200_SETUP.md), [A10080_SETUP.md](A10080_SETUP.md).
+
+## Các mốc model trước, để đối chiếu
+
+| Run | Đúng / sai / abstain | PA | Wall inference |
 |---|---:|---:|---:|
-| Workers / inflight / max_num_seqs | 6 / 6 / 6 | 6 / 6 / 6 | 6 / 6 / 6 |
-| Context / prefill coder, verifier | 32768 / 2048, 2048 | như trái | như trái |
-| KV tuyệt đối coder / verifier | 6 / 1.5 GiB | 6 / 1.5 GiB | 6 / 1.5 GiB |
-| Pool cap (ngưỡng kiểm tra lúc khởi động) | 26.5 / 13 GiB | 29 / 24 GiB | 29 / 24 GiB |
-| Startup / runtime reserve | 256 / 512 MiB | 1024 / 6144 MiB | 768 / 2048 MiB |
+| qwen100_20261102_162609_277432 | 0 / 0 / 100 | 0 | Không ghi ở bảng này |
+| qwen100_20261102_173949_262542 | 30 / 7 / 63 | 0.23 | ~900 giây |
+| qwen100_20261103_025723_858118 | 40 / 17 / 43 | 0.23 | ~2799 giây |
+| qwen100_20261103_075509_622101 | 52 / 1 / 47 | 0.51 | ~1286 giây |
+| h200_train100_bounded_20261103 | 66 / 18 / 16 | 0.48 | 1474.328 giây |
+| h200_context_tools_probe100_20261103 | 69 / 9 / 22 | 0.60 | 1408.891 giây |
+| h200_p0_p1_20261103 | 71 / 6 / 23 | 0.65 | 832.844 giây |
+| **h200_debt_binding100_20261103** | **77 / 7 / 16** | **0.70** | **800.469 giây** |
+| **h200_verifier_context100_20261104** | **75 / 3 / 22** | **0.72** | **1059.422 giây** |
 
-Khác:
+Các run khác source, GPU/KV và điều kiện chia sẻ tài nguyên; không quy mức chênh cho một thay đổi. Bộ 100 đã xem trước và train từng được dùng phát triển; không có holdout doanh nghiệp sạch. Không dùng public để vá lỗi. Inference không đọc gold; đánh giá chỉ offline sau inference.
 
-- Thinking tắt ở cả hai model.
-- temperature 0, seed 0.
-- Mỗi câu 300 giây; mỗi lần execute 20 giây; code budget 1 + 5 gồm B.
-- Token output: intent 256, intent_verify 256, verify 384, select 256, code/B 3072, schema_map 1024.
-
-Đo thật ở run025723: footprint 9B 25.62 GiB, 4B 10.12 GiB; mỗi model < 30.5 GiB, nên vừa card 32GB của máy chấm.
-
-
-## Kiểm chứng trên CPU (source chốt 2026-11-03, trước khi chạy A100)
-
-Đo trên đúng source sẽ upload; `source_changed_during_validation = False` ở cả train và public. Log: [fix_tests.log](validation/fix_tests.log), [fix_metrics_console.log](validation/fix_metrics_console.log), [fix_mock_console.log](validation/fix_mock_console.log); chi tiết ở [metrics_train.json](validation/metrics_train.json), [metrics_public.json](validation/metrics_public.json).
-
-| Kiểm tra | Kết quả |
-|---|---|
-| Unittest | 91/91 đạt |
-| Metric nhóm 1 trên train (3000 câu, rulebook train) | parse 1975/2009 (coverage 98.31%), đúng 1970/1975 (**99.75%**); `T2_ACCEPTANCE True` |
-| Mọi category đi đường nhanh trên train | parse 2410/3000, đúng 2398 (99.50%); general 331/336, pharmacy 82/84, staff 14/14 |
-| Public (1000 câu, không đọc gold) | nhóm 1 parse 550/606 (90.76%), có kết quả metric 492; mọi category parse 753; 30 + 14 business build views, 0 lỗi |
-| Mock100 (`samples100`) | đủ 100 submission/log, 0 lỗi, 83 giây; path: fast 40, fast+code 13, code 47; 0 event plan/plan_verify |
-| Đáp án đường nhanh trong mock100, chấm offline với gold | 53/53 đúng (trước khi sửa: 50/53) |
-| Helper viết tay so với train | 33/33 ([train_helpers.json](validation/train_helpers.json)) |
-
-**Cảnh báo về con số train.** Các sửa ngày 2026-11-03 dựa trên danh sách câu sai của train, nên 99.75% là ước lượng **lạc quan**, không phải holdout. Mock không kiểm được 9B/4B: MockLLM trả intent bằng chính parser luật nên luôn "agreement". Thước đo thật là run A100 và public leaderboard.
-
-### Các sửa ngày 2026-11-03 (sau khi Codex bàn giao T1–T3)
-
-Không có luật theo business_id/question_id. Hướng ưu tiên: không chắc thì trả `None` để đi đường sinh code, thay vì đoán.
-
-- **Thận trọng hơn (fallback):** công nợ/"còn thiếu", tồn cuối/trong kho, nhập hàng/nhà cung cấp/"nhập trừ bán", "mặt hàng vẫn đang bán mà không bán ra", lý do huỷ, khách theo địa chỉ "ở đường"; câu có/không không ánh xạ được sang boolean; nhắc nhân viên mà không khớp được; so sánh Tết không rõ mốc; xu hướng giảm (metric trend chỉ kiểm tăng).
-- **Ngôn ngữ:** alias telex (`trc`, `trawm`, `nhaats`, `nhaapj`, `mawtj hangf`, `tuwf`, `leen`…); phủ định "hok/k/hông/ko kê đơn"; "tiền tươi" = tiền mặt; "mấy phần trăm" không còn bị hiểu là đơn vị `phan`; "từ tháng A đến tháng B" bung đủ các tháng cho list/trend/tháng cao nhất; "Xu hướng … có phải … cao hơn" → trend boolean; "≥ N đơn hàng khác nhau" / "sp xuất hiện" → products_over.
-- **Lớp ngữ nghĩa** (`semantic.py`, BUILD hash đổi nên cache view tự build lại): kênh `store/shop/pos/trực tiếp` = tại quầy, `zalo_oa` = zalo; thêm cột kênh `Nguồn đơn`/`Loại bán`; nhóm khách lấy cột `Hạng` trong bảng khách khi cột nhóm chỉ có ≤ 1 giá trị; danh mục nhân viên mã → tên (`views.staff_names`) để khớp câu hỏi theo tên.
-- 12 câu train còn sai đều lệch số nhỏ do chi tiết nghiệp vụ (ví dụ size L 2519 so với 2535, tỉ lệ huỷ "tháng này"). Cố ý chưa vá từng câu để tránh overfit.
-
-## Việc còn lại
-
-| Việc | Trạng thái |
-|---|---|
-| T1 bỏ plan, siết verifier | ✅ |
-| T2 lớp ngữ nghĩa + metric nhóm 1 | ✅ |
-| T3 intent 9B + đường nhanh | ✅ code + mock; **chưa đo trên model thật** |
-| **T4 chạy 100 câu trên A100 40GB** | ⏳ Người dùng chạy: upload toàn bộ `khoa/` lên `MyDrive/ZAIC/khoa`, chạy [colab_run.ipynb](colab_run.ipynb) (profile a10040). Mốc so sánh run025723: 40/17/43, PA 0.23, 2799 giây. Sau run: viết `analysis/<run>.md` (PA theo `path`, intent agreement/`intent_verify`, ma trận verifier, wall time) |
-| T5 metric nhóm 2 (công nợ, nhập hàng, tồn kho, giá, lợi nhuận…) | Chưa làm; các câu này hiện đi đường sinh code |
-| T6 Docker, 2 × 32GB | **Hoãn** trong giai đoạn public test |
-
-Cần xem kỹ ở run A100: tỉ lệ 9B `intent` bị cắt ở 256 token (câu liệt kê nhiều tháng), tỉ lệ 4B chọn đúng ở `intent_verify`, và warmup có chấp nhận `maxLength` trong schema hay không.
-
-`results/` bị Git ignore; gửi riêng `debug_bundle.zip` khi chuyển máy/agent.
+Chi tiết lịch sử trước khi làm sạch tài liệu: [STATUS snapshot](history/20261103_before_claude/STATUS.md). T6 Docker và các mở rộng candidate/fine-tune vẫn chưa nằm trong đợt sửa này.

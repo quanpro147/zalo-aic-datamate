@@ -1,6 +1,10 @@
 """Stage-specific strict contracts; local validation also enforces length limits."""
 ISSUES = {'type': 'array', 'items': {'type': 'string', 'maxLength': 200}, 'maxItems': 2}
+from .probes import PROBE_SCHEMA
+from .debt_binding import BIND_SCHEMA
 SCHEMAS = {
+    'bind': BIND_SCHEMA,
+    'probe': PROBE_SCHEMA,
     'verify': {'type': 'object', 'properties': {
         'verdict': {'type': 'string', 'enum': ['ok', 'fix']},
         'issues': ISSUES, 'confidence': {'type': 'number', 'minimum': 0, 'maximum': 1}},
@@ -12,6 +16,12 @@ SCHEMAS = {
 
 
 def contract_instruction(stage):
+    if stage=='bind':
+        return 'Return ONLY the debt binding JSON schema, no Python/SQL or numeric answer. Use only IDs from reference_catalog. Choose tool=none when runtime evidence or requested reduction is unsupported; filler fields are ignored for a decline. This replaces the first code attempt.'
+    if stage=='probe':
+        return 'Return only the requested read-only probe plan JSON. At most three checks, or checks: [] if evidence is sufficient. No Python, SQL, answer or filesystem actions.'
+    if stage=='normalize':
+        return 'Return only {"question": "<rewritten question>"}. Rewrite, never answer or explain.'
     if stage=='intent':
         return 'Interpret the question as an Intent JSON only; do not compute or output an answer. Use concrete dates from time_hints and canonical entity values. Omit unused filters, use null for unused comparison/unit/threshold.'
     if stage in SCHEMAS:
@@ -44,6 +54,8 @@ from .metrics import METRICS,OPERATIONS,FILTERS,Intent
 PERIOD_SCHEMA={'type':'object','properties':{'start':{'type':'string'},'end':{'type':'string'}},
                'required':['start','end'],'additionalProperties':False}
 FILTER_SCHEMA={'type':'object','properties':{name:{'type':'string'} for name in FILTERS},'additionalProperties':False}
+# These are API values, not business-specific data labels.
+FILTER_SCHEMA['properties']['shift']={'type':'string','enum':['morning','afternoon']}
 SCHEMAS['intent']={
     'type':'object','properties':{
         'metric':{'type':'string','enum':list(METRICS)},'period':PERIOD_SCHEMA,
@@ -61,3 +73,6 @@ SCHEMAS['intent']={
 SCHEMAS['intent_verify']={
     'type':'object','properties':{'choice':{'type':'string','enum':['rules','llm','none']},'issues':ISSUES},
     'required':['choice','issues'],'additionalProperties':False}
+SCHEMAS['normalize']={
+    'type':'object','properties':{'question':{'type':'string','maxLength':500}},
+    'required':['question'],'additionalProperties':False}

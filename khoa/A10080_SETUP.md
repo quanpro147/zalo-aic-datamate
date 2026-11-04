@@ -1,6 +1,8 @@
 # Chạy DataMate trên Colab (A100 40GB / 80GB)
 
-Cập nhật 2026-11-03. Tên file giữ nguyên vì lý do lịch sử; notebook tự chọn profile theo VRAM: 40GB → `a10040`, 80GB → `a10080`. Run gần nhất trên A100 40GB: [qwen100_20261103_025723_858118](analysis/qwen100_20261103_025723_858118.md) (40/17/43, PA 0.23, 2799 giây, VRAM 35.74 GiB).
+> **Luồng hiện hành 2026-11-04:** `colab_run.ipynb` đã chuyển sang public eval **1000 câu trên A100 40 GB**, không còn chạy/evaluate samples100. Nó tạo đúng `SUBMIT_PUBLIC/submission.jsonl`, có resume, validator đủ 1000 ID, checksum, cleanup server và tự trả GPU. Đọc [PUBLIC_EVAL_COLAB.md](PUBLIC_EVAL_COLAB.md). A10080 không còn là mục tiêu của notebook này; profile `a10080` trong source vẫn được giữ cho môi trường khác.
+
+Cập nhật 2026-11-03. Tên file giữ nguyên vì lý do lịch sử; notebook tự chọn profile theo VRAM: 40GB → `a10040`, 80GB → `a10080`. Run A100 gần nhất được lưu: [qwen100_20261103_075509_622101](analysis/qwen100_20261103_075509_622101.md) (52/1/47, PA 0.51, ~1286 giây). Run model mới nhất nói chung ở H200: 69/9/22, PA 0.60; không gán điểm/VRAM H200 cho Colab. Kế hoạch tiếp tục tại [HANDOFF.md](HANDOFF.md) và [IMPROVEMENT_PLAN.md](IMPROVEMENT_PLAN.md); GPU config Colab giữ nguyên, P0–P3 chưa triển khai.
 
 ## 1. Cái gì nằm ở đâu
 
@@ -38,10 +40,11 @@ Key môi trường = hash(Python major.minor, platform, machine, SOABI, **danh s
    - tải 2 model từ Hugging Face bằng `setup_colab.py fetch-model` (hf-xet, 16 luồng; in GiB, giây, MB/s). Ghim revision theo `ZAIC_assets/models/manifest.json` nếu có, không thì lấy bản mới nhất; revision dùng thật ghi vào `setup_state.json`;
    - chạy lại cell trong cùng runtime sẽ bỏ qua bước tải;
    - cần mạng tới huggingface.co; đặt `HF_TOKEN` nếu bị giới hạn.
-3. Stage dữ liệu train vào SSD, chạy `precache.py` (mỗi business đọc/làm sạch 1 lần, ghi pickle).
+3. Stage dữ liệu `public_test/data` vào SSD, chạy `precache.py` (mỗi business đọc/làm sạch 1 lần, ghi pickle).
 4. **start_servers.py**: 2 server vLLM, monitor VRAM, warmup chat/schema thật.
-5. Smoke 3 câu (phải có ít nhất 1 execute), rồi chạy 100 câu và `evaluate.py`.
-6. Cell cuối: lưu compile cache, export debug, flush Drive, `runtime.unassign()`.
+5. Smoke 3 câu, rồi chạy 1000 câu public vào `working_submission.jsonl`; không đọc answers và không gọi `evaluate.py`.
+6. Validator tạo `submission.jsonl` chỉ khi đủ đúng 1000 ID hợp lệ; copy file nộp sang `MyDrive/ZAIC/SUBMIT_PUBLIC/`.
+7. Cell cuối: dừng server trong `finally`, lưu compile cache, export debug, flush Drive, `runtime.unassign()`.
 
 Mọi lệnh dự án chạy bằng `PROJECT_PYTHON` (python của venv). Không cài GPU stack vào kernel Colab.
 
@@ -55,25 +58,25 @@ Mọi lệnh dự án chạy bằng `PROJECT_PYTHON` (python của venv). Không
 | Layout | GPU0 cả hai (fraction kiểm tra .64/.33) | GPU0 cả hai (.55/.30) |
 | Pool cap kiểm tra lúc khởi động | 26.5 / 13 GiB | 29 / 24 GiB |
 | Startup / runtime reserve | 256 / 512 MiB | 1024 / 6144 MiB |
-| Giới hạn mỗi model / tổng card | 30.5 / 39.5 GiB | 30.5 / 78 GiB |
+| Giới hạn mỗi model / tổng card | 30 / 39.5 GiB | 30 / 78 GiB |
 
 Chung:
 
-- BF16, text-only (`--language-model-only`), thinking tắt, temperature 0, seed 0, prefix cache, chunked prefill.
-- Mỗi câu 300 giây, mỗi execute 20 giây, code budget 1 + 5.
+- BF16, text-only (`--language-model-only`), thinking **chỉ bật khi 9B sinh code và 4B verify** (temperature 0.6, top_p 0.95, top_k 20, seed 0; vLLM `--reasoning-parser qwen3`), các bước khác tắt thinking, temperature 0, prefix cache, chunked prefill. `--no_thinking` (start_servers.py và run.py) quay về chế độ cũ: thinking tắt, temperature 0.
+- Mỗi câu 300 giây, mỗi execute 20 giây, tối đa 2 lần sinh code và 1 lần verify mỗi câu.
 
 Launcher (`start_servers.py`):
 
 - **KV cấp tuyệt đối** bằng `--kv-cache-memory-bytes`, nên bộ nhớ không phụ thuộc kích thước card. vLLM thiếu flag này thì dừng, trừ khi truyền `--allow_fraction_fallback`.
-- Ước lượng trước khi chạy (dung lượng safetensors + KV + 2.5 GiB). Sau khi server sẵn sàng thì đo footprint thật từ log vLLM, hoặc chênh lệch nvidia-smi nếu log không in. Ghi `footprint`, `fits_single_gpu` vào `server_logs/*.config.json`, tổng chung card vào `colocated_footprint.json`. Một model vượt 30.5 GiB thì dừng.
+- Ước lượng trước khi chạy (dung lượng safetensors + KV + 2.5 GiB). Sau khi server sẵn sàng thì đo footprint thật từ log vLLM, hoặc chênh lệch nvidia-smi nếu log không in. Ghi `footprint`, `fits_single_gpu` vào `server_logs/*.config.json`, tổng chung card vào `colocated_footprint.json`. Một model vượt 30 GiB thì dừng.
 - Môi trường server: `PATH` có `venv/bin` (để vLLM/FlashInfer thấy `ninja`), `VLLM_USE_FLASHINFER_SAMPLER=0` (greedy không cần sampler FlashInfer, tránh biên dịch JIT).
-- Monitor NVML (`monitor_vram.py`) lấy mẫu 1 giây, ngưỡng 30.5 GiB cho mỗi model. Đây là guard, không phải phân vùng cứng.
+- Monitor NVML (`monitor_vram.py`) lấy mẫu 1 giây, ngưỡng 30 GiB cho mỗi model. Đây là guard, không phải phân vùng cứng.
 
 Đo thật run025723: 9B 25.62 GiB, 4B 10.12 GiB, tổng 35.74 GiB. Nếu 4B OOM khi khởi động trên 40GB, thêm `--coder_kv_gib 5`.
 
 ## 5. Máy chấm 2 × 32GB
 
-Thấy 2 GPU thì launcher đặt 9B lên GPU0 và 4B lên GPU1 (profile `conservative`, cùng KV/prefill/worker). Mỗi model đã đo < 30.5 GiB nên vừa một card 32GB. Vẫn cần kiểm thử thật trên phần cứng đích (HANDOFF T6).
+Thấy 2 GPU thì launcher đặt 9B lên GPU0 và 4B lên GPU1 (profile `conservative`, cùng KV/prefill/worker). Mỗi model đã đo < 30 GiB nên vừa một card 32GB. Vẫn cần kiểm thử thật trên phần cứng đích (HANDOFF T6).
 
 ## 6. Lỗi đã gặp và cách xử lý (đã sửa trong source)
 

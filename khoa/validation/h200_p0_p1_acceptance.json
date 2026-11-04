@@ -1,0 +1,45 @@
+{
+  "run": "results/h200_p0_p1_20261103",
+  "date": "2026-11-03",
+  "questions_sha256": "9cc59ccad3290f7c1fc2893620dcdbcba9d64f8fb971d7027fa87fe7393bf480",
+  "correct": 71,
+  "wrong": 6,
+  "abstain": 23,
+  "PA": 0.65,
+  "wall_inference_seconds": 832.844,
+  "question_errors": 0,
+  "infrastructure_errors": 0,
+  "probe": {
+    "calls": 56,
+    "completed": 53,
+    "unavailable": 3,
+    "not_used": 44,
+    "column_count_errors": 0,
+    "requested_checks": 145,
+    "completed_checks": 139
+  },
+  "tool_audit_executions": 1,
+  "executions": 103,
+  "peak_vram_gib": {
+    "coder": 29.142578125,
+    "verifier": 17.2578125
+  },
+  "cleanup": {
+    "coder": "stopped",
+    "verifier": "stopped",
+    "gpu_after_mib": 0,
+    "session_key_removed": true
+  },
+  "source_unchanged_during_run": true,
+  "cpu_tests": {
+    "passed": 153,
+    "total": 153,
+    "log": "validation/p0_p1_tests.log"
+  },
+  "mock100": "validation/p0_p1_synthetic100_mock100.json",
+  "caveats": [
+    "Same seen 100 questions, not a holdout",
+    "Thinking sampling makes run-to-run variance; 23 outcomes changed vs previous run",
+    "GPU had no other tenant this time; wall time not comparable"
+  ]
+}

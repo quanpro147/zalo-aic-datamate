@@ -1,0 +1,160 @@
+"""One resumable, cleanup-safe public-eval workflow for Colab A100."""
+from __future__ import annotations
+
+import argparse
+import datetime
+import hashlib
+import json
+from pathlib import Path
+import subprocess
+import sys
+import time
+
+from prepare_submission import prepare
+from runtime_profiles import PROFILES
+from stop_servers import stop
+
+
+def source_hashes(root: Path) -> dict:
+    names = ['run.py', 'start_servers.py', 'runtime_profiles.py',
+             'prepare_submission.py', 'colab_public_workflow.py']
+    names += sorted(str(p.relative_to(root)) for p in (root / 'datamate').glob('*.py'))
+    return {name: hashlib.sha256((root / name).read_bytes()).hexdigest() for name in names}
+
+
+def run_logged(command: list[str], path: Path) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with path.open('a', encoding='utf-8') as log:
+        log.write('$ ' + repr(command) + '\n'); log.flush()
+        process = subprocess.Popen(command, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+                                   text=True, encoding='utf-8', errors='replace', bufsize=1)
+        assert process.stdout is not None
+        for line in process.stdout:
+            print(line, end='', flush=True)
+            log.write(line); log.flush()
+        code = process.wait()
+    if code:
+        raise subprocess.CalledProcessError(code, command)
+
+
+def valid_smoke(logs: list[dict]) -> bool:
+    """Require at least one real result path, not merely three empty mock-like logs."""
+    return any((log.get('fast_answer') and log.get('path') in ('fast', 'fast+code')) or
+               any(event.get('stage') in ('execute', 'execute_B') for event in log.get('events', []))
+               for log in logs)
+
+
+def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument('--split_dir', required=True, type=Path)
+    parser.add_argument('--data_dir', required=True, type=Path)
+    parser.add_argument('--run_dir', required=True, type=Path)
+    parser.add_argument('--coder_model', required=True, type=Path)
+    parser.add_argument('--verifier_model', required=True, type=Path)
+    parser.add_argument('--profile', choices=['a10040', 'a10080'], default='a10040')
+    parser.add_argument('--expected_questions', type=int, default=1000)
+    parser.add_argument('--total_budget', type=float, default=19800)
+    parser.add_argument('--time_budget', type=float, default=300)
+    parser.add_argument('--smoke_limit', type=int, default=3)
+    args = parser.parse_args()
+
+    root = Path(__file__).resolve().parent
+    args.run_dir.mkdir(parents=True, exist_ok=True)
+    server_logs = args.run_dir / 'server_logs'
+    working = args.run_dir / 'working_submission.jsonl'
+    final = args.run_dir / 'submission.jsonl'
+    profile = PROFILES[args.profile]
+    questions = args.split_dir / 'questions.jsonl'
+    question_count = sum(bool(line.strip()) for line in questions.read_text(encoding='utf-8-sig').splitlines())
+    if question_count != args.expected_questions:
+        raise ValueError(f'Expected {args.expected_questions} questions, found {question_count}')
+    if (args.split_dir / 'answers.jsonl').exists():
+        raise ValueError('Public workflow refuses a split containing answers.jsonl')
+
+    snapshot = {
+        'client_date': '2026-11-04',
+        'started_utc': datetime.datetime.now(datetime.timezone.utc).isoformat(),
+        'profile': args.profile,
+        'profile_settings': profile,
+        'expected_questions': args.expected_questions,
+        'split_dir': str(args.split_dir.resolve()),
+        'data_dir': str(args.data_dir.resolve()),
+        'inference_reads_gold': False,
+        'source_sha256': source_hashes(root),
+    }
+    snapshot_path = args.run_dir / 'public_run_snapshot.json'
+    if snapshot_path.exists():
+        previous = json.loads(snapshot_path.read_text(encoding='utf-8'))
+        comparable = {k: snapshot[k] for k in snapshot if k != 'started_utc'}
+        old = {k: previous.get(k) for k in comparable}
+        if old != comparable:
+            raise ValueError('Resume source/config mismatch; use a new run directory')
+    else:
+        snapshot_path.write_text(json.dumps(snapshot, ensure_ascii=False, indent=2), encoding='utf-8')
+
+    start = [sys.executable, str(root / 'start_servers.py'), '--profile', args.profile, '--offline',
+             '--coder_model', str(args.coder_model), '--verifier_model', str(args.verifier_model),
+             '--coder_gpu_memory', str(profile['coder_gpu_memory']),
+             '--verifier_gpu_memory', str(profile['verifier_gpu_memory']),
+             '--coder_pool_gib', str(profile['coder_pool_gib']),
+             '--verifier_pool_gib', str(profile['verifier_pool_gib']),
+             '--max_model_len', str(profile['max_model_len']),
+             '--max_num_seqs', str(profile['max_num_seqs']),
+             '--coder_max_num_batched_tokens', str(profile['coder_max_num_batched_tokens']),
+             '--verifier_max_num_batched_tokens', str(profile['verifier_max_num_batched_tokens']),
+             '--startup_reserve_mib', str(profile['startup_reserve_mib']),
+             '--runtime_reserve_mib', str(profile['runtime_reserve_mib']),
+             '--warmup_concurrency', str(profile['warmup_concurrency']),
+             '--warmup_prompt_chars', str(profile['warmup_prompt_chars']),
+             '--coder_kv_gib', str(profile['coder_kv_gib']),
+             '--verifier_kv_gib', str(profile['verifier_kv_gib']),
+             '--log_dir', str(server_logs)]
+    status = {'status': 'running', 'questions': question_count, 'profile': args.profile}
+    begun = time.monotonic()
+    servers_started = False
+    try:
+        completed = args.run_dir / 'run_status.json'
+        if not completed.exists():
+            run_logged(start, args.run_dir / 'start_servers.log')
+            servers_started = True
+            if not working.exists():
+                smoke = args.run_dir / 'smoke' / 'submission.jsonl'
+                run_logged([sys.executable, str(root / 'run.py'), '--split_dir', str(args.split_dir),
+                            '--data_dir', str(args.data_dir), '--out', str(smoke),
+                            '--concurrency', str(min(profile['workers'], args.smoke_limit)),
+                            '--model_max_inflight', str(profile['workers']), '--limit', str(args.smoke_limit),
+                            '--time_budget', str(args.time_budget), '--total_budget', '900'],
+                           args.run_dir / 'smoke.log')
+                smoke_logs = [json.loads(path.read_text(encoding='utf-8'))
+                              for path in (args.run_dir / 'smoke' / 'logs').glob('*.json')]
+                if not valid_smoke(smoke_logs):
+                    raise RuntimeError('Smoke has neither a metric result nor code execution')
+            command = [sys.executable, str(root / 'run.py'), '--split_dir', str(args.split_dir),
+                       '--data_dir', str(args.data_dir), '--out', str(working),
+                       '--concurrency', str(profile['workers']),
+                       '--model_max_inflight', str(profile['workers']),
+                       '--time_budget', str(args.time_budget), '--total_budget', str(args.total_budget)]
+            if working.exists():
+                command.append('--resume')
+            run_logged(command, args.run_dir / 'inference.log')
+        receipt = prepare(questions, working, final, args.expected_questions)
+        status.update(status='completed', submission_manifest=receipt)
+    except BaseException as exc:
+        status.update(status='failed', error=f'{type(exc).__name__}: {exc}')
+        raise
+    finally:
+        if servers_started:
+            try:
+                status['server_cleanup'] = stop(server_logs)
+            except BaseException as exc:
+                status['server_cleanup_error'] = f'{type(exc).__name__}: {exc}'
+        else:
+            status['server_cleanup'] = {'status': 'not_started_in_this_invocation'}
+        status['workflow_seconds'] = round(time.monotonic() - begun, 3)
+        status['finished_utc'] = datetime.datetime.now(datetime.timezone.utc).isoformat()
+        (args.run_dir / 'public_workflow_status.json').write_text(
+            json.dumps(status, ensure_ascii=False, indent=2), encoding='utf-8')
+
+
+if __name__ == '__main__':
+    main()

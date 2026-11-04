@@ -23,11 +23,15 @@ TABLES={'sales':pd.DataFrame({'order_id':['A','A','B'],
 
 
 class FixedLLM:
-    def __init__(self,intent,choice='rules',code_answer=60,selector='A',broken=False):
-        self.intent=intent;self.choice=choice;self.stages=[];self.code_answer=code_answer
+    def __init__(self,intent,choice='rules',code_answer=60,selector='A',broken=False,normalized=None):
+        self.intent=intent;self.choice=choice;self.stages=[];self.code_answer=code_answer;self.normalized=normalized
         self.selector=selector;self.broken=broken;self.systems={}
     def complete(self,role,system,prompt,stage='',timeout=300):
         self.stages.append(stage);self.systems[stage]=system
+        if stage=='probe': return '{"checks":[]}'
+        if stage=='normalize':
+            original=json.loads(prompt.rsplit('\n',1)[-1])['question']
+            return json.dumps({'question':self.normalized or original},ensure_ascii=False)
         if stage=='intent':
             return json.dumps(self.intent.to_dict())
         if stage=='intent_verify':
@@ -58,17 +62,32 @@ class FastPathTests(unittest.TestCase):
         llm=FixedLLM(self.intent())
         result,log=self.agent(llm).solve(self.question())
         self.assertEqual(result,{'type':'number','answer':60},log)
-        self.assertEqual(llm.stages,['intent'])
+        self.assertEqual(llm.stages,['normalize','intent'])
         self.assertEqual(log['path'],'fast')
         self.assertTrue(log['views_report']['roles']['orders']['ok'])
         self.assertEqual(log['fast_evidence']['orders_valid'],2)
         self.assertNotIn('HELPER SIGNATURES',llm.systems['intent'])
 
+    def test_normalized_question_feeds_rules_parser_when_original_fails(self):
+        llm=FixedLLM(self.intent(),normalized='Doanh thu tháng 1/2026 là bao nhiêu?')
+        result,log=self.agent(llm).solve(self.question('t1/2026 thu dc bn'))
+        self.assertEqual(result['answer'],60,log)
+        self.assertEqual(log['intent_rules_source'],'normalized')
+        self.assertEqual(log['intent_choice'],'agreement')
+        self.assertEqual(llm.stages,['normalize','intent'])
+
+    def test_normalization_dropping_a_number_is_rejected(self):
+        llm=FixedLLM(self.intent(),normalized='Doanh thu tháng này là bao nhiêu?')
+        result,log=self.agent(llm).solve(self.question('t1/2026 thu dc bn'))
+        self.assertIn('dropped numbers',log['normalize_error'])
+        self.assertNotIn('normalized_question',log)
+        self.assertIsNone(log['intent_rules'])
+
     def test_differing_intents_require_intent_verifier(self):
         llm=FixedLLM(self.intent('order_count'),choice='rules')
         result,log=self.agent(llm).solve(self.question())
         self.assertEqual(result['answer'],60,log)
-        self.assertEqual(llm.stages,['intent','intent_verify'])
+        self.assertEqual(llm.stages,['normalize','intent','intent_verify'])
         self.assertEqual(log['intent_choice'],'rules')
 
     def test_none_and_not_applicable_fall_back_to_code(self):
@@ -98,9 +117,33 @@ class FastPathTests(unittest.TestCase):
             with patch('datamate.agent.classify',return_value=classification):
                 result,log=agent.solve(self.question())
             self.assertEqual(log['path'],'fast+code',log)
-            self.assertEqual(result['answer'],999 if selector=='B' else 60,log)
+            self.assertEqual(result['answer'],60,log)
+            self.assertNotIn('select',llm.stages)
             self.assertEqual(llm.stages.count('code'),1)
             self.assertNotIn('candidate_b',llm.stages)
+
+    def test_disagreement_with_unaligned_intents_abstains_even_if_selector_would_pick_code(self):
+        llm=FixedLLM(self.intent('order_count'),choice='llm',code_answer=999,selector='B')
+        with patch('datamate.agent.classify',return_value={'category':'revenue','tags':['revenue'],'difficulty':'hard'}):
+            result,log=self.agent(llm,answer=999).solve(self.question())
+        self.assertEqual(result['type'],'abstain',log)
+        self.assertEqual(log['fast_code_choice'],'abstain')
+        self.assertNotIn('select',llm.stages)
+
+    def test_suspicious_zero_needs_independent_confirmation_and_false_is_not_zero(self):
+        from datamate.agent import suspicious
+        self.assertFalse(suspicious({'type':'boolean','answer':False}))
+        self.assertTrue(suspicious({'type':'number','answer':0}))
+        self.assertTrue(suspicious({'type':'table','answer':{'columns':['x'],'rows':[]}}))
+        for confirmed in (False,True):
+            agent=self.agent(FixedLLM(self.intent(),code_answer=0),answer=0)
+            with patch('datamate.agent.metric_run',return_value={'type':'number','answer':0}):
+                if confirmed:
+                    result,log=agent.solve(self.question())
+                else:
+                    with patch.object(agent,'_code_path',side_effect=TimeoutError('synthetic timeout')):
+                        result,log=agent.solve(self.question())
+            self.assertEqual(result['type'],'number' if confirmed else 'abstain',log)
 
     def test_failed_corroboration_does_not_erase_fast(self):
         llm=FixedLLM(self.intent())
@@ -118,7 +161,7 @@ class FastPathTests(unittest.TestCase):
             result,log=agent.solve(self.question())
         self.assertEqual(result['answer'],60,log)
         self.assertNotIn('select',llm.stages)
-        self.assertEqual(log['verifier_repairs'],0)
+        self.assertEqual(log['code_fallback'],'Verifier output unusable')
 
     def test_unsupported_inventory_never_uses_intent(self):
         llm=FixedLLM(self.intent())
@@ -135,17 +178,11 @@ class FastPathTests(unittest.TestCase):
         self.assertTrue(same_answer(a,b))
 
     def test_notebook_smoke_accepts_fast_without_execution_and_rejects_empty(self):
-        import ast
-        root=Path(__file__).resolve().parents[1]
-        notebook=json.loads((root/'colab_run.ipynb').read_text(encoding='utf-8'))
-        source=next(''.join(c['source']) for c in notebook['cells'] if c['cell_type']=='code' and 'smoke_logs=' in ''.join(c['source']))
-        assertion=next(node for node in ast.parse(source).body if isinstance(node,ast.Assert))
-        code=compile(ast.Module(body=[assertion],type_ignores=[]),'<smoke contract>','exec')
+        from colab_public_workflow import valid_smoke
         for logs in [[{'path':'fast','fast_answer':{'type':'number','answer':60},'events':[]}],
                      [{'path':'code','events':[{'stage':'execute'}]}]]:
-            exec(code,{'smoke_logs':logs})
-        with self.assertRaises(AssertionError):
-            exec(code,{'smoke_logs':[{'path':'code','events':[]}]})
+            self.assertTrue(valid_smoke(logs))
+        self.assertFalse(valid_smoke([{'path':'code','events':[]}]))
 
     def test_examples_and_schema_have_intents_without_answer_or_ids(self):
         self.assertTrue(10<=len(EXAMPLES)<=20)

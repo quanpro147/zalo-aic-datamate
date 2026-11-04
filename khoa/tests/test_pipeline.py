@@ -133,9 +133,9 @@ class RoutingTests(unittest.TestCase):
         self.assertEqual(llm.stages.count('code'),2)
         self.assertEqual(result['answer'],12,log)
 
-    def test_hard_question_compares_evidence(self):
+    def test_hard_question_uses_single_verified_code_path(self):
         llm=ScriptedLLM(); result,log=self.solve('tổng công nợ đến hôm nay',llm)
-        self.assertIn('candidate_b',llm.stages); self.assertIn('select',llm.stages)
+        self.assertEqual(llm.stages,['code','verify'])
         self.assertEqual(result['answer'],12,log)
 
     def test_mock_never_pretends_accuracy(self):
@@ -182,7 +182,7 @@ class CLITests(unittest.TestCase):
 
 
 class DebugBundleTests(unittest.TestCase):
-    def test_notebook_logs_failure_and_exports_in_finally(self):
+    def test_notebook_logs_failure_and_top_level_exports_in_finally(self):
         notebook=json.loads((Path(__file__).resolve().parents[1]/'colab_run.ipynb').read_text(encoding='utf-8'))
         definitions=[]
         for cell in notebook['cells']:
@@ -191,9 +191,8 @@ class DebugBundleTests(unittest.TestCase):
             definitions.extend(node for node in tree.body if isinstance(node,ast.FunctionDef) and node.name=='run_logged')
         self.assertEqual(len(definitions),1)
         with tempfile.TemporaryDirectory() as directory:
-            exports=[]
             namespace={'RUN_DIR':Path(directory),'subprocess':subprocess,'json':json,
-                       'export_debug_bundle':lambda:exports.append(True)}
+                       'project_env':lambda:None}
             exec(compile(ast.Module(body=definitions,type_ignores=[]),'<notebook helper>','exec'),namespace)
             with contextlib.redirect_stdout(io.StringIO()):
                 with self.assertRaises(RuntimeError):
@@ -201,7 +200,10 @@ class DebugBundleTests(unittest.TestCase):
             status=json.loads((Path(directory)/'failure.status.json').read_text())
             self.assertEqual(status['returncode'],3)
             self.assertIn('diagnostic',(Path(directory)/'failure.log').read_text(encoding='utf-8'))
-            self.assertEqual(exports,[True])
+        all_source='\n'.join(''.join(c.get('source',[])) for c in notebook['cells'])
+        self.assertIn('finally:',all_source)
+        self.assertIn('export_debug_bundle()',all_source)
+        self.assertIn('runtime.unassign()',all_source)
 
     def test_bundle_keeps_diagnostics_source_and_inputs_without_weights(self):
         from export_debug import export_bundle

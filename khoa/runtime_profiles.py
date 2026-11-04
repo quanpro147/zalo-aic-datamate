@@ -15,7 +15,7 @@ request xếp hàng: chậm hơn chứ không đổi đáp án.
 # Ngân sách theo model, dùng chung mọi profile để thử trên Colab phản ánh đúng máy chấm.
 MODEL_BUDGET = {
     'coder_kv_gib': 6.0, 'verifier_kv_gib': 1.5,
-    'device_limit_gib': 30.5,
+    'device_limit_gib': 30.0,
     'coder_max_num_batched_tokens': 2048, 'verifier_max_num_batched_tokens': 2048,
     'workers': 6, 'max_num_seqs': 6, 'max_model_len': 32768,
     'warmup_concurrency': 6, 'warmup_prompt_chars': 12000,
@@ -42,7 +42,7 @@ PROFILES = {
         'coder_gpu_memory': .60, 'verifier_gpu_memory': .32,
         'coder_pool_gib': 29.0, 'verifier_pool_gib': 24.0,
         'startup_reserve_mib': 768, 'runtime_reserve_mib': 2048,
-        'colocated_limit_gib': 30.5,
+        'colocated_limit_gib': 30.0,
         **MODEL_BUDGET,
     },
 }

@@ -1,0 +1,10 @@
+coder ready on 172.17.0.5:8000
+verifier ready on 172.17.0.5:8001
+(EngineCore pid=310417) INFO 11-03 11:15:55 [kv_cache_utils.py:1147] GPU KV cache size: 310,303 tokens, Maximum concurrency for 32,768 tokens per request: 9.47x
+(EngineCore pid=312505) INFO 11-03 11:17:24 [kv_cache_utils.py:1147] GPU KV cache size: 225,900 tokens, Maximum concurrency for 32,768 tokens per request: 6.89x
+73261 MiB, 143771 MiB
+{"time": 1793704657.421953, "gib": {"coder": 28.60546875, "verifier": 16.845703125}, "peak_gib": {"coder": 28.60546875, "verifier": 16.845703125}, "limit_gib": 30.0}
+Tunnel up: localhost:18000/18001 -> h200/airace-code
+synthetic smoke passed
+Stopping remote servers and cleaning up
+37G	/home/coder/hoangnh279/viettle-sql-agent

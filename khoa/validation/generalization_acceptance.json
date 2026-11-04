@@ -1,0 +1,32 @@
+{
+  "date": "2026-11-03",
+  "tests": {
+    "passed": 117,
+    "total": 117,
+    "seconds": 17.784
+  },
+  "h200": {
+    "coder_kv_gib": 11,
+    "verifier_kv_gib": 8,
+    "limit_gib": 30,
+    "smoke": "passed",
+    "peak_gib": {
+      "coder": 29.046875,
+      "verifier": 17.255859375
+    },
+    "full100_new_logic_run": false,
+    "owned_python_remaining_after_smoke": 0
+  },
+  "colab_gpu_files_unchanged": true,
+  "baseline_pa": 0.48,
+  "new_pa": null,
+  "no_new_fewshots_or_business_specific_rules": true,
+  "independent_holdout_accuracy": "not measured",
+  "source_sha256": {
+    "khoa\\datamate\\grounding.py": "3d2286a659d742f3cdf0a8186d34d5d817b64b729cf5b4a5885f0b8ef60946c6",
+    "khoa\\datamate\\agent.py": "736e807f19d8af0f1e55f55acdc04ba24caf68847eb9d7ef6d2d630ebcffbe53",
+    "khoa\\datamate\\sop.py": "d05f46f58989ea181b09b269cf41d73f085f74d9b900cba25c2776694ad2c5a1",
+    "khoa\\datamate\\contracts.py": "0697c1511a7011598bfc10a04a244d0fe3cb4c02401c84d14e4bdb07176404b9",
+    "khoa\\remote\\remote_ops.sh": "42c11014624ae99e7ec3df498c46e657d57d75c2b4883ea818e7a8103be7f19f"
+  }
+}

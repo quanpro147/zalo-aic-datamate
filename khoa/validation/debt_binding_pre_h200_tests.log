@@ -1,0 +1,26 @@
+b0 abstain 0.0s
+b1 abstain 0.0s
+a0 number 0.0s
+a0 number 0.0s
+a1 abstain 0.0s
+a2 number 0.0s
+b0 abstain 0.0s
+DEBT {'cutoff': '2026-01-31', 'orders': 2, 'payment_rows': 3, 'positive_orders': 2, 'total_debt': 140.0}
+ORDER_COUNT {'rows': 3, 'distinct_orders': 2}
+Reuse project environment: C:\Users\ASUS\AppData\Local\Temp\tmpivid_bnr\env
+Downloading Qwen/Qwen3.5-9B@revision-1 from Hugging Face -> C:\Users\ASUS\AppData\Local\Temp\tmpql_4wuz_\coder
+  0.0 GiB in 0s (0 MB/s)
+Model already on SSD: Qwen/Qwen3.5-9B@revision-1 -> C:\Users\ASUS\AppData\Local\Temp\tmpql_4wuz_\coder
+Downloading Qwen/Qwen3.5-9B@latest-sha from Hugging Face -> C:\Users\ASUS\AppData\Local\Temp\tmpql_4wuz_\coder
+  0.0 GiB in 0s (0 MB/s)
+............D:\viettle-sql-agent\khoa\datamate\verified_tools.py:103: UserWarning: Could not infer format, so each element will be parsed individually, falling back to `dateutil`. To ensure parsing is consistent and as-expected, please specify a format.
+  values = pd.to_datetime(series, errors='coerce')
+.........................................................................................................................................D:\viettle-sql-agent\khoa\datamate\semantic.py:177: FutureWarning: Downcasting object dtype arrays on .fillna, .ffill, .bfill is deprecated and will change in a future version. Call result.infer_objects(copy=False) instead. To opt-in to the future behavior, set `pd.set_option('future.no_silent_downcasting', True)`
+  df[col]=ids.groupby([df[c] for c in source],dropna=False).ffill() if source else ids.ffill()
+D:\viettle-sql-agent\khoa\datamate\semantic.py:177: FutureWarning: Downcasting object dtype arrays on .fillna, .ffill, .bfill is deprecated and will change in a future version. Call result.infer_objects(copy=False) instead. To opt-in to the future behavior, set `pd.set_option('future.no_silent_downcasting', True)`
+  df[col]=ids.groupby([df[c] for c in source],dropna=False).ffill() if source else ids.ffill()
+.............................
+----------------------------------------------------------------------
+Ran 178 tests in 32.527s
+
+OK

@@ -1,0 +1,9 @@
+coder ready on 172.17.0.5:8000
+verifier ready on 172.17.0.5:8001
+(EngineCore pid=233857) INFO 11-03 09:56:58 [kv_cache_utils.py:1147] GPU KV cache size: 169,301 tokens, Maximum concurrency for 32,768 tokens per request: 5.17x
+(EngineCore pid=236086) INFO 11-03 09:58:46 [kv_cache_utils.py:1147] GPU KV cache size: 42,201 tokens, Maximum concurrency for 32,768 tokens per request: 1.29x
+62396 MiB, 143771 MiB
+{"time": 1793699937.4216785, "gib": {"coder": 23.61328125, "verifier": 10.341796875}, "peak_gib": {"coder": 23.61328125, "verifier": 10.341796875}, "limit_gib": 30.0}
+Local port 8001 is busy
+Stopping remote servers and cleaning up
+37G	/home/coder/hoangnh279/viettle-sql-agent

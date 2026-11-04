@@ -1,0 +1,4 @@
+find: ‘/etc/ssl/private’: Permission denied
+find: ‘/var/cache/ldconfig’: Permission denied
+find: ‘/var/cache/apt/archives/partial’: Permission denied
+find: ‘/root’: Permission denied

@@ -1,0 +1,100 @@
+{
+  "date": "2026-11-03",
+  "scope": "H1-H4",
+  "cpu": {
+    "tests": 107,
+    "passed": 107,
+    "seconds": 12.85,
+    "log": "validation/h1_tests_final.log",
+    "mock100": {
+      "rows": 100,
+      "logs": 100,
+      "errors": 0,
+      "wall_seconds": 70.047
+    }
+  },
+  "environment": {
+    "vllm": "0.33.0",
+    "torch": "2.14.0+cu130",
+    "python": "3.12.16",
+    "compiler": "GCC 15.3.0",
+    "folder_du_human": "37G",
+    "pip_check_packages": 199
+  },
+  "gpu_budget": {
+    "limit_gib": 30,
+    "coder_kv_gib": 6,
+    "verifier_kv_gib": 1.5,
+    "workers": 6,
+    "max_num_seqs": 6,
+    "max_model_len": 32768,
+    "prefill": 2048
+  },
+  "startup_measured_gib": {
+    "coder": 23.61328125,
+    "verifier": 10.341796875
+  },
+  "kv_tokens": {
+    "coder": 169301,
+    "verifier": 42201
+  },
+  "privacy": {
+    "real_prompts_in_remote_ram_authorized": true,
+    "raw_files_uploaded": false,
+    "source_uploaded": false,
+    "identifier_aliasing": true,
+    "remote_request_logs_disabled": true,
+    "core_dumps_disabled": true,
+    "reports_local_only": true,
+    "limitations": "Aliases hide selected names, not content from the host administrator."
+  },
+  "filesystem_audit": {
+    "outside_newer_files": 9,
+    "identified_as": "IDE/editor activity",
+    "scan_permission_errors": 4,
+    "own_files_outside_found": 0,
+    "limitation": "Retrospective scan uses uv installation ctime; inaccessible paths were not audited."
+  },
+  "H3": {
+    "status": "passed",
+    "warmup_seconds": 60.719,
+    "code_reasoning_tokens": 4095,
+    "verify_reasoning_tokens": 2047,
+    "all_six_stages_finish_reason": "stop"
+  },
+  "H4": {
+    "status": "completed",
+    "directory": "khoa\\results\\h200_train100_bounded_20261103",
+    "metrics": {
+      "correct": 66,
+      "wrong": 18,
+      "abstain": 16,
+      "n": 100,
+      "PA": 0.48
+    },
+    "wall_seconds": 1474.328,
+    "max_code_attempts": 2,
+    "max_verify_calls_per_question": 1,
+    "infrastructure_failures": 0,
+    "deadlines": 0
+  },
+  "observed_peaks_gib": {
+    "coder": 24.228515625,
+    "verifier": 10.759765625
+  },
+  "cleanup": {
+    "owned_python_remaining": 0,
+    "transient_remote_directories_remaining": 0,
+    "local_session_key_remaining": false
+  },
+  "source_sha256": {
+    "khoa\\datamate\\agent.py": "e34bcc858222ed91d1887d6a760521df7ea86d9d5377c7e41a27a22260652165",
+    "khoa\\datamate\\llm.py": "5e4a7c75258afc70436f88170016abe8faf8da964d04bfd88bfd43c84e08373c",
+    "khoa\\datamate\\transport_privacy.py": "a9e1947611b5ffb0ab942fca22426e36b9037c0f9ff3180406c4bb68b6af3243",
+    "khoa\\warmup_servers.py": "41a8d043a058cb85a41a9a3cc2b00d07b6e1cbc575deaf31f5714c5585d81eba",
+    "khoa\\runtime_profiles.py": "374081a4aaa6ed22de8d7cea678e8a5a7d7ee9b245d5496cbb145da3ebb02dd2",
+    "khoa\\remote\\h200.sh": "f0a62533a105d78ab39a0ec56dd77ba03cacb36b80f933f29f0cbed9dd26a656",
+    "khoa\\remote\\remote_ops.sh": "d4a90f5bb33a418a58c826525aaca48f94aab905b996eab3b0b44f5c4f75a976",
+    "khoa\\remote\\memory_watch.py": "058b06b5383e35516b4950aee70ca283bc8fa10244f69975f7669385644af357"
+  }
+}

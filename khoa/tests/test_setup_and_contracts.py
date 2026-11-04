@@ -82,7 +82,8 @@ class ContractTests(unittest.TestCase):
         code=code_response('{"type":"unanswerable","answer":{"reason":"missing cost"}}')
         reasons=[];exec(code,{'unanswerable':reasons.append})
         self.assertEqual(reasons,['missing cost'])
-        self.assertEqual(code_response('{"type":"number","answer":123}'),'{"type":"number","answer":123}')
+        with self.assertRaisesRegex(ValueError,'no executable Python'):
+            code_response('{"type":"number","answer":123}')
 
     def test_final_answer_is_not_accepted_as_review(self):
         with self.assertRaises(ValueError):validate_review('verify',{'type':'number','answer':123})
@@ -98,7 +99,7 @@ class ContractTests(unittest.TestCase):
         self.assertTrue(payload['response_format']['json_schema']['strict'])
         self.assertIn('audit only',payload['messages'][0]['content'])
 
-    def test_format_repair_does_not_regenerate_valid_code(self):
+    def test_verify_runs_once_and_bad_format_gives_no_result(self):
         from datamate.agent import Agent
         from datamate.profiler import Profiler
         class LLM:
@@ -112,8 +113,8 @@ class ContractTests(unittest.TestCase):
         box=mock.Mock();box.run.return_value={'answer':{'type':'number','answer':12},'error':None,'stdout':'distinct orders=12'}
         llm=LLM();agent=Agent(llm,Profiler({}, {'readme':''}),box,'rules',pd.DataFrame())
         result,log=agent.solve({'question':'số đơn tháng này','as_of_date':'2026-01-30'})
-        self.assertEqual(result['answer'],12,log)
-        self.assertEqual((llm.codes,llm.reviews),(1,2))
+        self.assertEqual(result['type'],'abstain',log)
+        self.assertEqual((llm.codes,llm.reviews),(1,1))
 
 
 class BusinessAndMemoryTests(unittest.TestCase):

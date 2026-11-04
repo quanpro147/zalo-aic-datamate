@@ -6,6 +6,7 @@ import json
 import re
 import os
 import pickle
+import threading
 from pathlib import Path
 
 import pandas as pd
@@ -29,6 +30,7 @@ class Profiler:
                 with path.open('rb') as f:
                     profile,index = pickle.load(f)
                 obj=cls.__new__(cls); obj.tables=tables; obj.meta=meta; obj.profile=profile; obj.index=index
+                obj._structure_lock=threading.Lock(); obj._structure=None
                 return obj
             except (OSError,ValueError,pickle.UnpicklingError,EOFError): pass
         obj=cls(tables,meta)
@@ -39,6 +41,7 @@ class Profiler:
 
     def __init__(self, tables, meta):
         self.tables, self.meta = tables, meta
+        self._structure_lock=threading.Lock(); self._structure=None
         self.index = []
         self.profile = {'version': VERSION, 'notes': meta.get('notes', []),
                         'readme': meta.get('readme', '')[:6000], 'tables': {}}
@@ -82,7 +85,36 @@ class Profiler:
                     found.append({'table': table, 'column': col, 'value': value, 'match': 'fuzzy', 'score': score})
         return sorted(found, key=lambda x: -x['score'])[:limit]
 
-    def context(self, question):
+    def structure(self):
+        from .data_context import structural_context
+        with self._structure_lock:
+            if self._structure is None:
+                self._structure=structural_context(self.tables)
+            return clean_json(self._structure)
+
+    def structure_for(self, question, max_chars=10000):
+        """Compact evidence supplement; the base catalog still contains every table/column."""
+        full=self.structure()
+        relevant={m['table'] for m in self.find_mentions(question)}
+        result={k:v for k,v in full.items() if k not in ('tables','joins')}
+        result['tables']={name:{k:info[k] for k in ('rows','candidate_keys','grain_hypothesis',
+                                                 'omitted_identifier_columns')}
+                          for name,info in full['tables'].items()}
+        result['joins']=sorted(full['joins'],key=lambda j:-(int(j['left'] in relevant)+int(j['right'] in relevant)))
+        while True:
+            result['omitted_measured_joins']=len(full['joins'])-len(result['joins'])
+            result['omitted_table_details']=len(full['tables'])-len(result['tables'])
+            if len(json.dumps(result,ensure_ascii=False))<=max_chars:
+                break
+            if result['joins']:
+                result['joins'].pop()
+            elif result['tables']:
+                result['tables'].pop(next(reversed(result['tables'])))
+            else:
+                break
+        return result
+
+    def context(self, question, include_structure=True):
         mentions=self.find_mentions(question)
         profile=clean_json(self.profile)
         # Preserve every table/column/type; bound verbose cell samples before inference.
@@ -106,4 +138,7 @@ class Profiler:
                     item.pop('distinct',None)
                     item.pop('missing',None)
             profile['context_note']='Large schema: samples omitted; all table/column/type and date bounds retained. Inspect data in executable code.'
-        return {'profile': profile, 'mentions': mentions}
+        result={'profile': profile, 'mentions': mentions}
+        if include_structure:
+            result['data_structure']=self.structure()
+        return result

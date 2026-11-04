@@ -1,0 +1,3 @@
+{"all": {"correct": 75, "abstain": 22, "wrong": 3, "n": 100, "PA": 0.72}, "diagnostics": {"logs": 100, "code_fallback:No result after code attempts": 26, "verify:fix": 30, "verify:ok": 10}, "memory_peaks_gib": {"coder": 29.142578125, "verifier": 17.34375}}
+
+STDERR

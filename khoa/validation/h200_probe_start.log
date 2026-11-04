@@ -1,0 +1,7 @@
+coder ready on 172.17.0.5:8000
+verifier ready on 172.17.0.5:8001
+(EngineCore pid=247854) INFO 11-03 10:09:44 [kv_cache_utils.py:1147] GPU KV cache size: 169,301 tokens, Maximum concurrency for 32,768 tokens per request: 5.17x
+(EngineCore pid=249849) INFO 11-03 10:11:31 [kv_cache_utils.py:1147] GPU KV cache size: 42,201 tokens, Maximum concurrency for 32,768 tokens per request: 1.29x
+72869 MiB, 143771 MiB
+{"time": 1793700701.2454274, "gib": {"coder": 23.61328125, "verifier": 10.341796875}, "peak_gib": {"coder": 23.61328125, "verifier": 10.341796875}, "limit_gib": 30.0}
+Tunnel up: localhost:18000/18001 -> h200/airace-code

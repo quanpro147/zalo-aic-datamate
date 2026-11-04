@@ -1,0 +1,40 @@
+{
+  "client_date": "2026-11-04",
+  "scope": ["sandbox compatibility/static checks", "safe code extraction", "debt binding reference IDs"],
+  "h200_used": false,
+  "gpu_run_performed": false,
+  "gold_read_in_replay": false,
+  "unit_tests": {"passed": 197, "failed": 0, "seconds": 24.563},
+  "synthetic_mock100": {"questions": 100, "logs": 100, "errors": 0, "wall_seconds": 19.297, "quality_score": null},
+  "replay": {
+    "code_responses": 99,
+    "new_extraction_parseable": 94,
+    "new_extraction_rejected_before_execution": 5,
+    "old_code_execution_errors": 37,
+    "old_syntax_errors": 8,
+    "old_syntax_now_parseable": 3,
+    "old_syntax_now_rejected_before_execution": 5,
+    "namespace_errors": 14,
+    "namespace_executed": 9,
+    "namespace_static_blocked": 5,
+    "residual_runtime_import_or_name_errors": 0,
+    "code_executions_static_checked": 99,
+    "static_blocked_total": 14,
+    "static_blocked_old_successful_answers": 0
+  },
+  "debt_binding": {
+    "reference_protocol": "R###/M###/Q###",
+    "synthetic_renamed_shops": 20,
+    "tool_none_filler_is_decline": true,
+    "real_model_dispatch_measured": false
+  },
+  "unchanged": {
+    "verifier_policy": true,
+    "code_attempts": 2,
+    "verify_calls_max": 1,
+    "thinking_sampling": {"temperature": 0.6, "top_p": 0.95, "top_k": 20, "presence_penalty": 0.0},
+    "runtime_profiles_sha256": "374081a4aaa6ed22de8d7cea678e8a5a7d7ee9b245d5496cbb145da3ebb02dd2"
+  },
+  "result": "cpu_and_replay_pass",
+  "caveat": "No new model inference or PA measurement; Colab public1000 is the first GPU run of this source."
+}

@@ -1,0 +1,37 @@
+{
+  "run": "khoa\\results\\h200_debt_binding100_20261103",
+  "metrics": {
+    "correct": 77,
+    "abstain": 16,
+    "wrong": 7,
+    "n": 100,
+    "PA": 0.7
+  },
+  "inference_wall_seconds": 800.469,
+  "total_workflow_seconds": 1086.953,
+  "preflight_cpu_tests": 178,
+  "preflight_cpu_seconds": 32.527,
+  "source_unchanged": true,
+  "questions_sha256": "9cc59ccad3290f7c1fc2893620dcdbcba9d64f8fb971d7027fa87fe7393bf480",
+  "same_questions_as_previous": true,
+  "question_errors": 0,
+  "infrastructure_errors": 0,
+  "probe_completed": 56,
+  "probe_unavailable": 0,
+  "bind_declined": 3,
+  "bind_invalid": 3,
+  "debt_dispatches": 0,
+  "debt_outcomes": {
+    "correct": 0,
+    "wrong": 0,
+    "abstain": 6
+  },
+  "peak_vram_gib": {
+    "coder": 29.142578125,
+    "verifier": 17.328125
+  },
+  "warmup_bind_schema_passed": true,
+  "cleanup_servers_stopped": true,
+  "session_key_remaining": false,
+  "note": "Same seen 100, not holdout. Debt dispatch did not succeed; overall score increase is not evidence that debt binding helped."
+}

@@ -1,0 +1,33 @@
+{
+  "client_date": "2026-11-04",
+  "run": "results/h200_verifier_context100_20261104",
+  "completed": true,
+  "questions": 100,
+  "runner_errors": 0,
+  "metrics": {"correct": 75, "wrong": 3, "abstain": 22, "PA": 0.72},
+  "baseline": {"correct": 77, "wrong": 7, "abstain": 16, "PA": 0.70},
+  "timing_seconds": {"inference": 1059.422, "workflow": 1309.078},
+  "memory_peak_gib": {"coder_9b": 29.142578125, "verifier_4b": 17.34375},
+  "verifier": {
+    "reviews": 40,
+    "ok_correct": 8,
+    "ok_wrong": 2,
+    "fix_correct": 18,
+    "fix_wrong": 12,
+    "ok_precision_pct": 80.0,
+    "false_fix_pct_among_correct": 69.231,
+    "fix_recall_on_wrong_pct": 85.714,
+    "prompt_tokens": {"min": 6641, "median": 8173.5, "p95": 11160.85, "max": 12138},
+    "finish_reason_length": 0
+  },
+  "preflight": {"cpu_tests_passed": 186, "mock_rows": 100, "mock_errors": 0},
+  "source_unchanged_during_run": true,
+  "inference_read_gold": false,
+  "remote_cleanup": {"coder": "stopped", "verifier": "stopped", "session_key": "absent"},
+  "acceptance": {
+    "technical_pipeline": "pass",
+    "verifier_discrimination_improved": "fail",
+    "reason": "Wrong finals decreased, but ok precision fell to 80% and false-fix among correct candidates rose to 69.231%."
+  },
+  "caveat": "Same 100-question development/regression set; regenerated candidates and shared GPU mean this is not a controlled causal ablation."
+}

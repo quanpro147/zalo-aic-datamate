@@ -1,0 +1,15 @@
+.....D:\viettle-sql-agent\khoa\datamate\verified_tools.py:101: UserWarning: Could not infer format, so each element will be parsed individually, falling back to `dateutil`. To ensure parsing is consistent and as-expected, please specify a format.
+  values = pd.to_datetime(series, errors='coerce')
+...........................F.
+======================================================================
+FAIL: test_static_check_reports_every_problem_with_signature (test_context_tools_probe.ToolCallContractTests)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "D:\viettle-sql-agent\khoa\tests\test_context_tools_probe.py", line 335, in test_static_check_reports_every_problem_with_signature
+    self.assertIn(part, error)
+AssertionError: 'negative_balance must be one of' not found in "line 1: tools.debt: unknown arguments status_col, pay_col; filter DataFrames before the call; missing required arguments payment_key; negative_balance: must be one of ('keep', 'clip_zero'); rule: must copy at least 12 consecutive characters verbatim from runtime RULEBOOK/README. Exact signature: tools.debt(headers, payments, *, order_key, order_date, total, payment_order, payment_key, payment_date, amount, cutoff, negative_balance, rule). Exact signature: tools.debt(headers, payments, *, order_key, order_date, total, payment_order, payment_key, payment_date, amount, cutoff, negative_balance, rule)"
+
+----------------------------------------------------------------------
+Ran 34 tests in 3.542s
+
+FAILED (failures=1)

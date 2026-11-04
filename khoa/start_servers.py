@@ -99,6 +99,8 @@ def server_command(role, model, port, fraction, args):
     kv_gib=getattr(args,role+'_kv_gib',None)
     if kv_gib and getattr(args,'kv_flag',None):
         command+=[args.kv_flag,str(int(kv_gib*1024**3))]
+    # Separates <think> from content so strict JSON schemas apply only to the final answer.
+    if getattr(args,'reasoning_parser','qwen3'): command+=['--reasoning-parser',getattr(args,'reasoning_parser','qwen3')]
     if args.quantization: command+=['--quantization',args.quantization]
     if args.enforce_eager: command+=['--enforce-eager']
     return command
@@ -202,10 +204,12 @@ def main():
     p.add_argument('--skip_vram_monitor',action='store_true',help='Diagnostic only: disable measured coder VRAM guard')
     p.add_argument('--coder_kv_gib',type=float,help='Absolute KV cache per coder server (GiB); default from profile')
     p.add_argument('--verifier_kv_gib',type=float,help='Absolute KV cache per verifier server (GiB); default from profile')
-    p.add_argument('--device_limit_gib',type=float,help='Each model must fit within this many GiB (target card); default 30.5 for 32GB')
+    p.add_argument('--device_limit_gib',type=float,help='Each model must fit within this many GiB (target card); default 30 for 32GB (2 GiB reserve)')
     p.add_argument('--allow_fraction_fallback',action='store_true',
                    help='Allow launching when vLLM lacks --kv-cache-memory-bytes (footprint then depends on card size)')
     p.add_argument('--coder_process_limit_gib',type=float,default=None,help='Measured process-family guard; default = device_limit_gib')
+    p.add_argument('--reasoning_parser',default='qwen3',help="vLLM reasoning parser (Qwen3.5 model card: qwen3); '' disables")
+    p.add_argument('--no_thinking',action='store_true',help='Warm up with thinking disabled (must match run.py)')
     a=p.parse_args(); a.log_dir.mkdir(parents=True,exist_ok=True)
     layout=gpu_layout(); launched=[]
     a.kv_flag=kv_cache_flag()
@@ -338,7 +342,7 @@ def main():
                 raise RuntimeError('VRAM monitor did not start; inspect vram_monitor.log')
         if not a.skip_warmup:
             from warmup_servers import warmup_servers
-            report=warmup_servers(a.log_dir/'warmup.json',a.warmup_concurrency,a.warmup_prompt_chars)
+            report=warmup_servers(a.log_dir/'warmup.json',a.warmup_concurrency,a.warmup_prompt_chars,thinking=not a.no_thinking)
             for gpu in sorted({x[0] for x in layout}):
                 record_snapshot(a.log_dir/'gpu_memory.jsonl','after_chat_warmup','both',gpu_memory_snapshot(gpu))
             print(f'Real chat warmup passed: {len(report["calls"])} calls in {report["seconds"]:.1f}s',flush=True)
