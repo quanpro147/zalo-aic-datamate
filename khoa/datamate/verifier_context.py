@@ -12,6 +12,7 @@ import pandas as pd
 from . import helpers
 from .cleaning import col_key, key_text
 from .data_context import key_stats
+from .tool_specs import registry_manifest
 
 
 VERIFIER_SYSTEM = '''You audit ONE already-executed solution to a Vietnamese data question.
@@ -27,7 +28,15 @@ Use the exact requested output type; a phrase inside a negative condition does n
 When reporting an error, identify a code line plus applicable rule/data evidence IDs where available.
 Missing evidence alone is not proof of an error. State uncertainty honestly; confidence is not ground truth.
 No demonstrated error: ok with no invented issues. Material error: fix with at most two short actionable issues.
-Return only the existing JSON schema: verdict ok/fix, issues (<=2, <=200 characters each), confidence 0..1.'''
+An ok verdict must have an empty issues list. Judge the CURRENT executed candidate;
+do not reject a corrected program merely because an earlier version was wrong.
+Identify a concrete wrong condition or operation before rejecting. Do not demand a
+different algorithm when the executed computation implements the same runtime rules.
+Write the issues assessment before the verdict; empty if no material error is demonstrated.
+When compute_plan is present, inspect every step claim against concrete evidence IDs: T<n>
+for checked primitive audits, E<n> for independent CPU facts, H<n> for helper traces and
+L<n> for code lines. Return claim_checks in plan order. Never cite an ID absent from the packet.
+Return only the JSON schema: verdict ok/fix, issues, confidence and claim_checks when planned.'''
 
 VERIFIER_TASK = ('Audit the numbered candidate against the original request and runtime evidence. '
     'Check requested periods, filters, grain/cardinality, units and output form; do not require irrelevant checks. '
@@ -222,17 +231,24 @@ def verifier_packet(question, classification, hints, profiler, rulebook, payload
             try:signature=str(inspect.signature(value))
             except (ValueError,TypeError):signature=''
             helper_contracts.append({'helper':name,'signature':signature,'doc':inspect.getdoc(value) or ''})
+    tool_audits=[{'evidence_id':f'T{i}',**item} for i,item in enumerate(execution.get('tool_audit',[]),1)]
+    helper_traces=[{'evidence_id':f'H{i}',**item} for i,item in enumerate(execution.get('helper_trace',[]),1)]
     return {'request':{'question':question['question'],'as_of_date':question['as_of_date'],
                        'time_hints':hints,'output_hint':{'value':classification.get('answer_type_hint'),
                        'authority':'advisory parser hint; original wording governs'}},
             'runtime_rules':rules,'omitted_unrelated_rule_sections':omitted,
             'runtime_readme':profiler.meta.get('readme',''),'catalog':catalog,'focused_schema':schemas,
+            'business_manifest':{'version':profiler.manifest.get('version'),
+                                 'manifest_sha256':profiler.manifest.get('manifest_sha256'),
+                                 'warning':profiler.manifest.get('warning')},
+            'compute_plan':payload.get('compute_plan'),'primitive_registry':registry_manifest(),
+            'evidence_bundle':execution.get('evidence_bundle',{'status':'unavailable'}),
             'helper_contracts':helper_contracts,
             'numbered_code':'\n'.join(f'L{i}: {line}' for i,line in enumerate(code.splitlines(),1)),
             'execution':{'answer':execution.get('answer'),'stdout':execution.get('stdout',''),
-                         'error':execution.get('error'),'tool_audit':execution.get('tool_audit',[]),
+                         'error':execution.get('error'),'tool_audit':tool_audits,
                          'tool_audit_omitted':execution.get('tool_audit_omitted',0),
                          'independent_evidence':execution.get('independent_evidence',{'status':'unavailable'}),
-                         'helper_trace':execution.get('helper_trace',[])},
+                         'helper_trace':helper_traces},
             'probe_observations':payload.get('probe_observations'),
             'coverage_note':'Whole candidate code retained. Catalog includes dependencies code may have omitted. No reference answer is supplied.'}

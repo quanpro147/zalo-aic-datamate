@@ -1,0 +1,7 @@
+{
+  "status": "completed",
+  "wall_seconds": 534.859,
+  "questions_written": 100,
+  "concurrency": 6,
+  "model_max_inflight": 6
+}

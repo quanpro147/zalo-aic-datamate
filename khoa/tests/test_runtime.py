@@ -230,7 +230,7 @@ class ServiceTests(unittest.TestCase):
                 self.assertTrue((output.parent/'run_failure.json').exists())
                 log=json.loads((output.parent/'logs/q0.json').read_text(encoding='utf-8'))
                 self.assertTrue(log['infrastructure_error'])
-                self.assertEqual(len(requests_seen),3)  # probe, code, then fatal verifier failure
+                self.assertEqual(len(requests_seen),4)  # probe, plan, code, then fatal verifier failure
                 self.assertEqual(requests_seen[-1],'/verifier/v1/chat/completions')
         finally:
             server.shutdown(); server.server_close(); thread.join(timeout=3)

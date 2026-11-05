@@ -1,0 +1,248 @@
+b0 abstain 0.0s
+b1 abstain 0.0s
+a0 number 0.0s
+b0 abstain 0.0s
+a0 number 0.0s
+a1 abstain 0.0s
+a2 number 0.0s
+DEBT {'cutoff': '2026-01-31', 'orders': 2, 'payment_rows': 3, 'positive_orders': 2, 'total_debt': 140.0}
+ORDER_COUNT {'rows': 3, 'distinct_orders': 2}
+Reuse project environment: C:\Users\ASUS\AppData\Local\Temp\tmp_z4obhux\env
+Downloading Qwen/Qwen3.5-9B@revision-1 from Hugging Face -> C:\Users\ASUS\AppData\Local\Temp\tmpstblmtoz\coder
+  0.0 GiB in 0s (0 MB/s)
+Model already on SSD: Qwen/Qwen3.5-9B@revision-1 -> C:\Users\ASUS\AppData\Local\Temp\tmpstblmtoz\coder
+Downloading Qwen/Qwen3.5-9B@latest-sha from Hugging Face -> C:\Users\ASUS\AppData\Local\Temp\tmpstblmtoz\coder
+  0.0 GiB in 0s (0 MB/s)
+test_fix_requires_successful_review_of_repair (test_code_router.RoutingBudgetTests) ... ok
+test_issue_limits_are_enforced_locally (test_code_router.RoutingBudgetTests) ... ok
+test_no_answer_after_second_attempt_is_no_result (test_code_router.RoutingBudgetTests) ... ok
+test_ok_on_first_answer_uses_one_code_and_one_verify (test_code_router.RoutingBudgetTests) ... ok
+test_runtime_error_then_rejected_answer_is_no_result (test_code_router.RoutingBudgetTests) ... ok
+test_unusable_verifier_output_is_not_retried_and_gives_no_result (test_code_router.RoutingBudgetTests) ... ok
+test_valid_json_with_length_finish_reason_is_unreviewed (test_code_router.RoutingBudgetTests) ... ok
+test_count_events_distinct_composite_and_ambiguous_grain_rejected (test_context_tools_probe.CheckedToolsTests) ... ok
+test_credit_policy_explicit_not_implicitly_clipped (test_context_tools_probe.CheckedToolsTests) ... ok
+test_dated_payments_aggregate_before_join_and_include_last_day (test_context_tools_probe.CheckedToolsTests) ... ok
+test_duplicate_headers_or_payment_ids_rejected (test_context_tools_probe.CheckedToolsTests) ... ok
+test_empty_data_does_not_invent_rows (test_context_tools_probe.CheckedToolsTests) ... ok
+test_invalid_amount_or_date_is_not_zero (test_context_tools_probe.CheckedToolsTests) ... D:\viettle-sql-agent\khoa\datamate\verified_tools.py:191: UserWarning: Could not infer format, so each element will be parsed individually, falling back to `dateutil`. To ensure parsing is consistent and as-expected, please specify a format.
+  values = pd.to_datetime(series, errors='coerce')
+ok
+test_lot_balance_not_product_stock_proxy_and_reconciles (test_context_tools_probe.CheckedToolsTests) ... ok
+test_merge_rejects_multiplication_and_partial_coverage (test_context_tools_probe.CheckedToolsTests) ... ok
+test_missing_column_is_audited_and_unsigned_debt_keeps_credit (test_context_tools_probe.CheckedToolsTests) ... ok
+test_new_lot_and_duplicate_event_validation (test_context_tools_probe.CheckedToolsTests) ... ok
+test_renamed_columns_permuted_rows_same_ledger (test_context_tools_probe.CheckedToolsTests) ... ok
+test_rule_provenance_required (test_context_tools_probe.CheckedToolsTests) ... ok
+test_infrastructure_failure_not_suppressed (test_context_tools_probe.ProbeRoutingTests) ... ok
+test_invalid_probe_falls_back_without_spending_code_attempt (test_context_tools_probe.ProbeRoutingTests) ... ok
+test_no_checks_no_execution (test_context_tools_probe.ProbeRoutingTests) ... ok
+test_probe_execution_timeout_falls_back (test_context_tools_probe.ProbeRoutingTests) ... ok
+test_probe_once_then_two_code_attempts_each_reviewed (test_context_tools_probe.ProbeRoutingTests) ... ok
+test_whole_question_deadline_still_applies (test_context_tools_probe.ProbeRoutingTests) ... ok
+test_find_values_is_literal_and_bounded (test_context_tools_probe.ProbeTests) ... ok
+test_join_and_date_bounds_use_real_rows (test_context_tools_probe.ProbeTests) ... ok
+test_no_mutation_and_output_bound (test_context_tools_probe.ProbeTests) ... ok
+test_probe_budget_non_thinking (test_context_tools_probe.ProbeTests) ... ok
+test_rejects_unknown_actions_names_extra_fields_limits_and_sql (test_context_tools_probe.ProbeTests) ... ok
+test_schema_and_validator_share_per_op_contract (test_context_tools_probe.ProbeTests) ... ok
+test_agent_probe_then_checked_debt_in_real_cpu_processes (test_context_tools_probe.SandboxToolTests) ... ok
+test_tool_audit_survives_stdout_tail_and_caught_failure_blocks_answer (test_context_tools_probe.SandboxToolTests) ... ok
+test_bounded_context_retains_full_catalog_and_cache (test_context_tools_probe.StructuralTests) ... ok
+test_composite_grain_and_nulls (test_context_tools_probe.StructuralTests) ... ok
+test_join_multiplicity_coverage_and_null_exclusion (test_context_tools_probe.StructuralTests) ... ok
+test_renamed_keys_probe_and_row_order_invariance (test_context_tools_probe.StructuralTests) ... ok
+test_agent_does_not_execute_misbound_tool_call_and_feeds_back_signature (test_context_tools_probe.ToolCallContractTests) ... ok
+test_runtime_bad_kwargs_are_contract_failures_listing_all_problems (test_context_tools_probe.ToolCallContractTests) ... ok
+test_static_check_reports_every_problem_with_signature (test_context_tools_probe.ToolCallContractTests) ... ok
+test_string_keys_and_quoted_rule_are_accepted_without_splitting_names (test_context_tools_probe.ToolCallContractTests) ... ok
+test_failed_tool_is_explicit_feedback_for_second_code_attempt (test_debt_binding.BindingRoutingTests) ... ok
+test_fix_requires_a_second_evidence_review (test_debt_binding.BindingRoutingTests) ... ok
+test_generic_plan_reaches_checked_primitive_and_evidence_verify (test_debt_binding.BindingRoutingTests) ... ok
+test_invalid_plan_does_not_consume_a_code_attempt (test_debt_binding.BindingRoutingTests) ... ok
+test_plan_is_bounded_and_non_thinking (test_debt_binding.BindingRoutingTests) ... ok
+test_truncated_plan_falls_back_and_deadline_stops_before_model_call (test_debt_binding.BindingRoutingTests) ... ok
+test_warmup_covers_generic_plan_schema_before_dataset (test_debt_binding.BindingRoutingTests) ... ok
+test_ambiguous_group_and_missing_receipt_key_rejected (test_debt_binding.DebtDispatchTests) ... ok
+test_count_positive_invoice_rows_and_group_by_identity (test_debt_binding.DebtDispatchTests) ... ok
+test_not_debt_or_no_dated_journal_is_not_eligible (test_debt_binding.DebtDispatchTests) ... ok
+test_reference_ids_are_stable_and_decline_ignores_filler (test_debt_binding.DebtDispatchTests) ... ok
+test_twenty_renamed_permuted_synthetic_shops_match_independent_oracle (test_debt_binding.DebtDispatchTests) ... ok
+test_unknown_columns_rules_operators_and_reductions_are_not_silently_repaired (test_debt_binding.DebtDispatchTests) ... ok
+test_valid_filter_no_rows_is_zero_and_date_endpoints_need_not_occur (test_debt_binding.DebtDispatchTests) ... ok
+test_candidate_labels_use_execution_not_final_and_request_excludes_labels (test_debt_binding.OfflineVerifierTests) ... ok
+test_new_predictions_do_not_reuse_historical_repair_success (test_debt_binding.OfflineVerifierTests) ... ok
+test_bool_date_missing_columns_duplicate_columns_and_policies_rejected (test_debt_binding.RegistryTests) ... ok
+test_normalization_and_collected_errors (test_debt_binding.RegistryTests) ... ok
+test_shared_registry_handles_added_fake_tool_without_other_edits (test_debt_binding.RegistryTests) ... ok
+test_spec_signatures_match_all_real_methods (test_debt_binding.RegistryTests) ... ok
+test_static_checks_defer_dynamic_args_and_report_all_known_errors (test_debt_binding.RegistryTests) ... ok
+test_type_matrix_and_binding_wire_schema (test_debt_binding.RegistryTests) ... ok
+test_candidate_comparison_uses_numeric_and_table_output_semantics (test_fast_path.FastPathTests) ... ok
+test_differing_intents_require_intent_verifier (test_fast_path.FastPathTests) ... ok
+test_disagreement_with_unaligned_intents_abstains_even_if_selector_would_pick_code (test_fast_path.FastPathTests) ... ok
+test_examples_and_schema_have_intents_without_answer_or_ids (test_fast_path.FastPathTests) ... ok
+test_failed_corroboration_does_not_erase_fast (test_fast_path.FastPathTests) ... ok
+test_hard_fast_and_code_match_or_selector_none_keeps_fast (test_fast_path.FastPathTests) ... ok
+test_matching_intents_take_fast_without_code_or_verifier (test_fast_path.FastPathTests) ... ok
+test_metric_exception_falls_back (test_fast_path.FastPathTests) ... ok
+test_none_and_not_applicable_fall_back_to_code (test_fast_path.FastPathTests) ... ok
+test_normalization_dropping_a_number_is_rejected (test_fast_path.FastPathTests) ... ok
+test_normalized_question_feeds_rules_parser_when_original_fails (test_fast_path.FastPathTests) ... ok
+test_notebook_smoke_accepts_fast_without_execution_and_rejects_empty (test_fast_path.FastPathTests) ... ok
+test_suspicious_zero_needs_independent_confirmation_and_false_is_not_zero (test_fast_path.FastPathTests) ... ok
+test_unreviewed_code_cannot_override_mismatching_metric (test_fast_path.FastPathTests) ... ok
+test_unsupported_inventory_never_uses_intent (test_fast_path.FastPathTests) ... ok
+test_ordered_output_cannot_lose_periods_or_change_year (test_generalization.PeriodContractTests) ... ok
+test_period_priority_does_not_reorder_comparisons (test_generalization.PeriodContractTests) ... ok
+test_shared_year_and_month_order_across_independent_variants (test_generalization.PeriodContractTests) ... ok
+test_a_mapping_failure_does_not_prove_source_absence (test_generalization.RepresentationTests) ... ok
+test_composite_product_source_does_not_pass_item_audit (test_generalization.RepresentationTests) ... ok
+test_distinct_business_measures_do_not_become_revenue (test_generalization.RepresentationTests) ... ok
+test_independent_sales_oracles_survive_schema_and_identity_changes (test_generalization.RepresentationTests) ... ok
+test_named_group_shift_and_size_cannot_disappear (test_generalization.RepresentationTests) ... ok
+test_structural_filters_and_output_contracts_are_not_silently_ignored (test_generalization.RepresentationTests) ... ok
+test_unsupported_is_valid_decline_not_a_forced_financial_metric (test_generalization.RepresentationTests) ... ok
+test_ok_cannot_simultaneously_report_a_material_error (test_generalization.ReviewContractTests) ... ok
+test_rejected_candidate_issues_are_allowed (test_generalization.ReviewContractTests) ... ok
+test_selected_candidate_cannot_have_unresolved_issues (test_generalization.ReviewContractTests) ... ok
+test_wire_schemas_do_not_reintroduce_unsupported_unique_items (test_generalization.ReviewContractTests) ... ok
+test_first_code_is_fast_repair_reasons_and_final_repair_is_reviewed (test_generalization.ReviewedRepairTests) ... ok
+test_first_generation_timeout_keeps_the_repair_opportunity (test_generalization.ReviewedRepairTests) ... ok
+test_rejected_repair_is_not_released (test_generalization.ReviewedRepairTests) ... ok
+test_compatibility_imports_keep_question_date_and_exact_objects (test_generalization.RuntimeNamespaceTests) ... ok
+test_date_literal_repair_preserves_numeric_and_business_comparisons (test_generalization.RuntimeNamespaceTests) ... ok
+test_nonexistent_date_api_is_caught_before_execution (test_generalization.RuntimeNamespaceTests) ... ok
+test_calendar_comparison_is_looked_up_each_year_not_shifted (test_grounding.GroundingTests) ... ok
+test_product_alias_customer_and_split_use_runtime_codes (test_grounding.GroundingTests) ... ok
+test_reordering_and_runtime_identity_renaming_preserve_totals (test_grounding.GroundingTests) ... ok
+test_shift_api_values_are_canonical_and_unknown_shifts_are_rejected (test_grounding.GroundingTests) ... ok
+test_unique_staff_name_and_code_resolve_identically_without_mutation (test_grounding.GroundingTests) ... ok
+test_unknown_and_ambiguous_entities_are_rejected_not_silently_zero (test_grounding.GroundingTests) ... ok
+test_unrecognized_schema_has_no_audited_sales_path (test_grounding.GroundingTests) ... ok
+test_unused_known_staff_is_not_confused_with_unknown_name (test_grounding.GroundingTests) ... ok
+test_agent_does_not_execute_prose_and_uses_repair_turn (test_next_fixes.CodeExtractionTests) ... ok
+test_never_returns_unparseable_prose (test_next_fixes.CodeExtractionTests) ... ok
+test_uses_last_fenced_block (test_next_fixes.CodeExtractionTests) ... ok
+test_uses_longest_parseable_suffix_after_prose_or_open_fence (test_next_fixes.CodeExtractionTests) ... ok
+test_helpers_tables_tools_modules_and_direct_table_global (test_next_fixes.SandboxCompatibilityTests) ... ok
+test_accepts_compat_imports_and_real_table_variable (test_next_fixes.StaticCodeTests) ... ok
+test_reports_all_common_namespace_and_answer_errors (test_next_fixes.StaticCodeTests) ... ok
+test_global_deadline_emits_abstain (test_pipeline.CLITests) ... ok
+test_incremental_output_resume_partial_tail_and_input_guard (test_pipeline.CLITests) ... ok
+test_dedupe_transaction_id (test_pipeline.DataTests) ... ok
+test_months_relative_and_leap (test_pipeline.DataTests) ... ok
+test_profile_mentions (test_pipeline.DataTests) ... ok
+test_prompt_examples_execute_with_order_rules (test_pipeline.DataTests) ... ok
+test_bundle_keeps_diagnostics_source_and_inputs_without_weights (test_pipeline.DebugBundleTests) ... ok
+test_notebook_logs_failure_and_top_level_exports_in_finally (test_pipeline.DebugBundleTests) ... ok
+test_fix_only_after_verifier_requests_it (test_pipeline.RoutingTests) ... ok
+test_hard_question_uses_single_verified_code_path (test_pipeline.RoutingTests) ... ok
+test_mock_never_pretends_accuracy (test_pipeline.RoutingTests) ... ok
+test_no_second_candidate_for_easy_verified_question (test_pipeline.RoutingTests) ... ok
+test_isolation_error_and_kill_timeout (test_pipeline.SandboxTests) ... ok
+test_pa_missing_abstain_wrong (test_pipeline.ScoringTests) ... ok
+test_strict_types_alias_and_rounding (test_pipeline.ScoringTests) ... ok
+test_tables_order_columns_alias_and_multiset (test_pipeline.ScoringTests) ... ok
+test_effective_fraction_uses_actual_free_memory (test_pipeline.ServerConfigurationTests) ... ok
+test_engine_measured_reservation_failure_is_parsed (test_pipeline.ServerConfigurationTests) ... ok
+test_launcher_retries_only_measured_early_reservation_failure (test_pipeline.ServerConfigurationTests) ... ok
+test_memory_pools_leave_cache_room_and_headroom (test_pipeline.ServerConfigurationTests) ... ok
+test_old_failure_does_not_trigger_retry_of_different_current_error (test_pipeline.ServerConfigurationTests) ... ok
+test_startup_error_reports_kv_root_cause (test_pipeline.ServerConfigurationTests) ... ok
+test_text_only_command_and_prefill_cap (test_pipeline.ServerConfigurationTests) ... ok
+test_registry_is_one_versioned_source_of_truth (test_planning_assets.ComputePlanTests) ... ok
+test_small_primitives_compose_and_each_emit_versioned_evidence (test_planning_assets.ComputePlanTests) ... ok
+test_typed_dependencies_and_real_columns_are_enforced (test_planning_assets.ComputePlanTests) ... ok
+test_versioned_primitive_audit_and_claim_evidence (test_planning_assets.ComputePlanTests) ... ok
+test_business_analysis_runs_once_and_is_reused (test_planning_assets.ManifestTests) ... ok
+test_orders_canonicalizes_and_writes_receipt (test_prepare_submission.PrepareSubmissionTests) ... ok
+test_rejects_missing_duplicate_extra_and_nan (test_prepare_submission.PrepareSubmissionTests) ... ok
+test_rejects_wrong_expected_question_count (test_prepare_submission.PrepareSubmissionTests) ... ok
+test_gpu_memory_uses_host_descendants_not_unrelated_tenants (test_remote_service.RemoteTests) ... ok
+test_profiles_leave_two_gib_headroom (test_remote_service.RemoteTests) ... ok
+test_streamed_service_is_generic_and_request_logging_disabled (test_remote_service.RemoteTests) ... ok
+test_code_call_timeout_after_fast_declines (test_runner_isolation.AgentNeverReturnsNone) ... ok
+test_context_execution_review_failures (test_runner_isolation.AgentNeverReturnsNone) ... ok
+test_invalid_executed_answer_becomes_logged_abstain (test_runner_isolation.AgentNeverReturnsNone) ... ok
+test_model_failure_stays_infrastructure_error (test_runner_isolation.AgentNeverReturnsNone) ... ok
+test_business_init_failure_is_labelled_and_isolated (test_runner_isolation.RunnerIsolation) ... ok
+test_middle_failure_keeps_neighbours_and_other_business (test_runner_isolation.RunnerIsolation) ... ok
+test_a10080_profile_and_explicit_overrides (test_runtime.ProfileTests) ... ok
+test_high_ram_is_not_enough_to_select_80gb_profile (test_runtime.ProfileTests) ... ok
+test_role_batch_sizes_make_it_into_server_commands (test_runtime.ProfileTests) ... ok
+test_agent_marks_infrastructure_failure_separately (test_runtime.ServiceTests) ... ok
+test_context_overflow_shrinks_output_budget_once (test_runtime.ServiceTests) ... ok
+test_failed_warmup_preserves_stage_and_truncated_reasoning (test_runtime.ServiceTests) ... ok
+test_http500_opens_circuit_and_prevents_further_requests (test_runtime.ServiceTests) ... ok
+test_only_code_and_verify_think_other_stages_stay_greedy (test_runtime.ServiceTests) ... ok
+test_remote_aliases_cover_schema_prompt_and_restore_executable_literals (test_runtime.ServiceTests) ... ok
+test_runner_stops_with_error_instead_of_100_abstains (test_runtime.ServiceTests) ... ok
+test_server_command_enables_reasoning_parser_by_default (test_runtime.ServiceTests) ... ok
+test_session_bearer_header_is_optional_and_never_uses_environment_proxy (test_runtime.ServiceTests) ... ok
+test_short_plan_token_budget_and_usage_are_recorded (test_runtime.ServiceTests) ... ok
+test_strip_thinking_handles_prompt_side_open_tag_and_unfinished_block (test_runtime.ServiceTests) ... ok
+test_thinking_mode_adds_reasoning_budget_sampling_and_keeps_reasoning (test_runtime.ServiceTests) ... ok
+test_warmup_catches_chat_failure_even_when_health_passes (test_runtime.ServiceTests) ... ok
+test_channel_store_is_counter_and_customer_tier_is_group (test_semantic_metrics.GeneralRuleTests) ... ok
+test_month_range_expands_and_yes_no_trend (test_semantic_metrics.GeneralRuleTests) ... ok
+test_out_of_scope_topics_fall_back_to_code (test_semantic_metrics.GeneralRuleTests) ... ok
+test_staff_name_resolves_to_code_and_unknown_staff_falls_back (test_semantic_metrics.GeneralRuleTests) ... ok
+test_tet_last_year_and_negated_prescription (test_semantic_metrics.GeneralRuleTests) ... ok
+test_current_month_and_ytd_do_not_shrink_to_today (test_semantic_metrics.MetricAndIntentTests) ... ok
+test_explicit_tet_this_year_uses_calendar_even_before_tet (test_semantic_metrics.MetricAndIntentTests) ... ok
+test_month_comparison_uses_requested_month_not_asof (test_semantic_metrics.MetricAndIntentTests) ... ok
+test_percent_in_product_name_is_not_percent_output (test_semantic_metrics.MetricAndIntentTests) ... ok
+test_quarter_shorthand_previous_week_and_no_plan (test_semantic_metrics.MetricAndIntentTests) ... ok
+test_ranking_tie_uses_code_and_list_stays_list (test_semantic_metrics.MetricAndIntentTests) ... ok
+test_two_hundred_orders_threshold_is_not_ranking_k (test_semantic_metrics.MetricAndIntentTests) ... ok
+test_unknown_runtime_rule_falls_back_but_unrelated_change_does_not (test_semantic_metrics.MetricAndIntentTests) ... ok
+test_unmapped_role_falls_back_but_outside_coverage_is_unanswerable (test_semantic_metrics.MetricAndIntentTests) ... ok
+test_blank_continuations_are_filled_without_crossing_sheet (test_semantic_metrics.SemanticTests) ... ok
+test_customer_code_is_identity_even_when_name_is_absent (test_semantic_metrics.SemanticTests) ... ok
+test_header_goods_total_audit_and_numeric_order_ids (test_semantic_metrics.SemanticTests) ... D:\viettle-sql-agent\khoa\datamate\semantic.py:177: FutureWarning: Downcasting object dtype arrays on .fillna, .ffill, .bfill is deprecated and will change in a future version. Call result.infer_objects(copy=False) instead. To opt-in to the future behavior, set `pd.set_option('future.no_silent_downcasting', True)`
+  df[col]=ids.groupby([df[c] for c in source],dropna=False).ffill() if source else ids.ffill()
+D:\viettle-sql-agent\khoa\datamate\semantic.py:177: FutureWarning: Downcasting object dtype arrays on .fillna, .ffill, .bfill is deprecated and will change in a future version. Call result.infer_objects(copy=False) instead. To opt-in to the future behavior, set `pd.set_option('future.no_silent_downcasting', True)`
+  df[col]=ids.groupby([df[c] for c in source],dropna=False).ffill() if source else ids.ffill()
+ok
+test_header_lines_revenue_count_cancel_and_rounding (test_semantic_metrics.SemanticTests) ... ok
+test_missing_ids_are_not_fabricated_as_order_counts (test_semantic_metrics.SemanticTests) ... ok
+test_quantity_units_do_not_use_money_abbreviations (test_semantic_metrics.SemanticTests) ... ok
+test_unknown_status_and_bad_join_disable_views (test_semantic_metrics.SemanticTests) ... ok
+test_whole_order_returns_from_negative_line (test_semantic_metrics.SemanticTests) ... ok
+test_coder_absolute_pool_cap_on_80gb_and_32gb (test_setup_and_contracts.BusinessAndMemoryTests) ... ok
+test_debt_preaggregates_payments_and_filters_cutoff_status_cod (test_setup_and_contracts.BusinessAndMemoryTests) ... ok
+test_distinct_order_count_and_checked_join (test_setup_and_contracts.BusinessAndMemoryTests) ... ok
+test_old_monitor_ready_marker_cannot_validate_new_process (test_setup_and_contracts.BusinessAndMemoryTests) ... ok
+test_client_sends_strict_stage_schema (test_setup_and_contracts.ContractTests) ... ok
+test_final_answer_is_not_accepted_as_review (test_setup_and_contracts.ContractTests) ... ok
+test_unclosed_python_fence_and_unanswerable_adapter (test_setup_and_contracts.ContractTests) ... ok
+test_verify_runs_once_and_bad_format_gives_no_result (test_setup_and_contracts.ContractTests) ... ok
+test_cache_archive_roundtrip_and_path_safety (test_setup_and_contracts.SetupTests) ... ok
+test_environment_install_is_targeted_to_venv_and_reused (test_setup_and_contracts.SetupTests) ... ok
+test_model_fetched_from_hub_once_per_revision (test_setup_and_contracts.SetupTests) ... ok
+test_notebooks_parse_and_project_commands_use_project_python (test_setup_and_contracts.SetupTests) ... ok
+test_40gb_selects_colocated_profile_with_6_workers (test_single_gpu_fit.A10040Tests) ... ok
+test_measured_budget_fits_one_a100_40gb (test_single_gpu_fit.A10040Tests) ... ok
+test_pool_caps_leave_room_for_verifier (test_single_gpu_fit.A10040Tests) ... ok
+test_command_uses_absolute_kv_bytes (test_single_gpu_fit.FitTests) ... ok
+test_old_run_would_not_fit_and_new_budget_does (test_single_gpu_fit.FitTests) ... ok
+test_same_budget_on_a100_and_32gb (test_single_gpu_fit.FitTests) ... ok
+test_static_fit_from_checkpoint_size (test_single_gpu_fit.FitTests) ... ok
+test_incomplete_selector_is_not_accepted (test_single_gpu_fit.SalvageTests) ... ok
+test_truncated_fix_is_salvaged (test_single_gpu_fit.SalvageTests) ... ok
+test_truncated_ok_is_never_accepted (test_single_gpu_fit.SalvageTests) ... ok
+test_venv_bin_on_path_and_flashinfer_sampler_off (test_single_gpu_fit.ServerEnvTests) ... ok
+test_aliases_loc_sql_and_dynamic_access_are_not_executed (test_verifier_context.EvidenceTests) ... ok
+test_bounded_output_and_huge_tables_are_not_sampled (test_verifier_context.EvidenceTests) ... ok
+test_helper_traces_report_actual_kept_statuses_and_do_not_change_results (test_verifier_context.EvidenceTests) ... ok
+test_period_counts_include_full_last_day_and_composite_groups (test_verifier_context.EvidenceTests) ... ok
+test_sandbox_evidence_is_measured_before_generated_mutation (test_verifier_context.EvidenceTests) ... ok
+test_actual_agent_uses_dedicated_verify_context_and_same_policy_budget (test_verifier_context.PacketTests) ... ok
+test_unknown_rulebook_and_explicit_dependencies_are_preserved (test_verifier_context.PacketTests) ... ok
+test_whole_code_and_common_rule_exceptions_survive_without_coder_instructions (test_verifier_context.PacketTests) ... ok
+
+----------------------------------------------------------------------
+Ran 222 tests in 27.054s
+
+OK

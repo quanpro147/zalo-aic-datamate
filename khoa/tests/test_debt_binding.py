@@ -16,7 +16,8 @@ sys.path.insert(0,str(KHOA));sys.path.insert(0,str(KHOA/'validation'));sys.path.
 from synthetic_shops import shop
 from datamate.tool_specs import TOOL_SPECS, ToolSpec, Param, bind_call, binding_fields, prompt_specs, ToolContractError, normalize
 from datamate.verified_tools import VerifiedTools, checked, static_tool_errors
-from datamate.debt_binding import eligibility, validate_binding, dispatch, decline, reference_catalog
+from datamate.debt_binding import eligibility, validate_binding, dispatch, decline, reference_catalog, execution_code
+from datamate.compute_plan import PLAN_VERSION
 from datamate.profiler import Profiler
 from datamate.agent import Agent
 from datamate.sandbox import _run_child
@@ -43,6 +44,9 @@ class RegistryTests(unittest.TestCase):
         schema=jsonschema.Draft202012Validator(BIND_SCHEMA)
         self.assertFalse(list(schema.iter_errors(f['plan'])))
         self.assertFalse(list(schema.iter_errors(decline('unsupported'))))
+        # vLLM guided decoding rejects this otherwise-valid JSON Schema keyword.
+        # Runtime validation still rejects duplicate evidence IDs.
+        self.assertNotIn('uniqueItems',json.dumps(BIND_SCHEMA))
 
     def test_spec_signatures_match_all_real_methods(self):
         for name,spec in TOOL_SPECS.items():
@@ -140,12 +144,13 @@ class DebtDispatchTests(unittest.TestCase):
         self.assertEqual(self.execute(f)[0],f['expected'])
 
     def test_unknown_columns_rules_operators_and_reductions_are_not_silently_repaired(self):
-        for change in ('column','rule','op','reduce','claim'):
+        for change in ('column','rule','op','reduce','claim','duplicate_evidence'):
             f=shop()
             if change=='column': f['plan']['params']['total']='missing'
             elif change=='rule': f['plan']['params']['rule']='R999'
             elif change=='op': f['plan']['filters'][0]['op']='python'
             elif change=='claim': f['plan']['evidence'][0]='R999'
+            elif change=='duplicate_evidence': f['plan']['evidence']=[f['plan']['evidence'][0]]*2
             else: f['plan']['reduce']['op']='arbitrary_code'
             with self.subTest(change=change),self.assertRaises(ToolContractError): self.validate(f)
 
@@ -174,7 +179,7 @@ class DebtDispatchTests(unittest.TestCase):
 
 
 class BindingRoutingTests(unittest.TestCase):
-    def test_warmup_covers_bind_schema_and_thinking_before_dataset(self):
+    def test_warmup_covers_generic_plan_schema_before_dataset(self):
         class LLM:
             def check_ready(self): return True
             def last_call_info(self): return {'reasoning':'synthetic mock trace'}
@@ -185,7 +190,8 @@ class BindingRoutingTests(unittest.TestCase):
             report=warmup_servers(Path(folder)/'warmup.json',6,100,llm=LLM())
         self.assertEqual(report['status'],'passed')
         self.assertEqual(len(report['calls']),10)
-        self.assertIn('bind',{c['stage'] for c in report['calls']})
+        self.assertIn('plan',{c['stage'] for c in report['calls']})
+
     def solve(self,mode='ok',duplicate=False):
         f=shop(3)
         if duplicate:
@@ -200,66 +206,87 @@ class BindingRoutingTests(unittest.TestCase):
             def complete(self,role,system,prompt,stage='',timeout=120):
                 self.stages.append(stage)
                 if stage=='probe': return '{"checks":[]}'
-                if stage=='bind':
-                    if mode=='decline': return json.dumps(decline('unsupported question semantics'))
+                if stage=='plan':
                     if mode=='invalid': return '{}'
-                    return json.dumps(f['plan'],ensure_ascii=False)
-                if stage=='code': return "answer('number',0)"
-                return json.dumps({'verdict':'fix' if mode=='fix' else 'ok','issues':[],'confidence':0.9})
+                    p=f['plan']; headers=p['inputs']['headers']; payments=p['inputs']['payments']
+                    return json.dumps({'version':PLAN_VERSION,'objective':'Compute dated receivables',
+                        'inputs':[{'alias':'headers','table':headers,'grain':[p['params']['order_key']]},
+                                  {'alias':'payments','table':payments,'grain':p['params']['payment_key']}],
+                        'filters':[],'joins':[],
+                        'steps':[{'id':'S1','op':'checked_tool','inputs':['headers','payments'],'output':'balances',
+                                  'columns':[p['params']['total'],p['params']['amount']],
+                                  'primitive':'debt','claim':'Build one reconciled balance per invoice'},
+                                 {'id':'S2','op':'aggregate','inputs':['balances'],'output':'total','columns':['_balance'],
+                                  'primitive':None,'claim':'Sum the requested positive balances'}],
+                        'output':{'type':'number','source':'total'},'uncertainties':[]},ensure_ascii=False)
+                if stage=='code':
+                    return execution_code(f['plan'],f['question']['question']) if mode!='fallback' else "answer('number',0)"
+                packet=json.loads(prompt.rsplit('\n',1)[-1])
+                has_plan=packet.get('compute_plan') is not None
+                if mode=='fix' and self.stages.count('verify')==1:
+                    checks=[{'step_id':'S1','status':'contradicted','evidence_refs':['L1'],'issue':'Wrong test filter'},
+                            {'step_id':'S2','status':'unverified','evidence_refs':['L1'],'issue':None}] if has_plan else []
+                    return json.dumps({'verdict':'fix','issues':['Wrong test filter'],'confidence':0.2,'claim_checks':checks})
+                checks=[{'step_id':'S1','status':'supported','evidence_refs':['T1'],'issue':None},
+                        {'step_id':'S2','status':'supported','evidence_refs':['L1'],'issue':None}] if has_plan else []
+                return json.dumps({'verdict':'ok','issues':[],'confidence':0.9,'claim_checks':checks})
         llm=LLM();box=Box()
         agent=Agent(llm,Profiler(f['tables'],f['meta']),box,f['rulebook'],pd.DataFrame())
         answer,log=agent.solve(f['question'])
         return f,answer,log,llm,box
 
-    def test_actual_sandbox_dispatch_reaches_verify_with_audit(self):
+    def test_generic_plan_reaches_checked_primitive_and_evidence_verify(self):
         f,answer,log,llm,box=self.solve()
         self.assertEqual(answer,f['expected'],log)
-        self.assertEqual(llm.stages,['probe','bind','verify'])
+        self.assertEqual(llm.stages,['probe','plan','code','verify'])
         self.assertEqual(log['code_attempts'],1)
-        self.assertEqual(log['bind']['status'],'dispatched')
+        self.assertEqual(log['compute_plan']['status'],'validated')
         self.assertEqual(box.calls,1)
         execute=next(e for e in log['events'] if e['stage']=='execute')
         self.assertEqual(execute['tool_audit'][0]['tool'],'debt')
+        self.assertEqual(execute['tool_audit'][0]['primitive_id'],'debt@1.1.0')
+        self.assertEqual(execute['evidence_bundle']['claims'][0]['status'],'supported')
 
-    def test_declined_or_invalid_binding_leaves_exactly_one_code_attempt(self):
-        for mode in ('decline','invalid'):
-            f,answer,log,llm,box=self.solve(mode)
-            self.assertEqual(llm.stages,['probe','bind','code','verify'],log)
-            self.assertEqual(log['code_attempts'],2)
-            self.assertEqual(box.calls,1)
-            self.assertEqual(answer['answer'],0)
+    def test_invalid_plan_does_not_consume_a_code_attempt(self):
+        _,answer,log,llm,box=self.solve('invalid')
+        self.assertEqual(llm.stages,['probe','plan','code','verify'],log)
+        self.assertEqual(log['code_attempts'],1)
+        self.assertEqual(log['compute_plan']['status'],'unavailable')
+        self.assertEqual(box.calls,1)
+        self.assertEqual(answer['answer'],40)
 
-    def test_fix_keeps_existing_one_review_policy(self):
+    def test_fix_requires_a_second_evidence_review(self):
         _,answer,log,llm,_=self.solve('fix')
-        self.assertEqual(llm.stages,['probe','bind','verify','code'])
-        self.assertEqual(answer['answer'],0)
-        self.assertEqual(log['code_candidates'][0]['review']['verdict'],'repaired')
+        self.assertEqual(llm.stages,['probe','plan','code','verify','code','verify'])
+        self.assertEqual(answer['type'],'number')
+        self.assertEqual(len(log['code_candidates']),1)
 
-    def test_failed_tool_cannot_be_bypassed_with_raw_arithmetic(self):
+    def test_failed_tool_is_explicit_feedback_for_second_code_attempt(self):
         _,answer,log,llm,_=self.solve(duplicate=True)
         self.assertEqual(answer['type'],'abstain',log)
-        self.assertEqual(log['bind']['status'],'tool_failed')
-        self.assertEqual(llm.stages,['probe','bind','code'])
-        self.assertIn('requires a passed debt tool audit',log['events'][-1]['error'])
+        self.assertEqual(llm.stages,['probe','plan','code','code'])
+        executes=[e for e in log['events'] if e['stage']=='execute']
+        self.assertEqual(executes[0]['tool_audit'][0]['status'],'failed')
+        self.assertIn('Nonunique grain',executes[1]['error'])
 
-    def test_bind_uses_code_thinking_and_token_budget(self):
-        self.assertEqual(stage_max_tokens('bind','coder',True),stage_max_tokens('code','coder',True))
-        self.assertTrue(stage_thinks('bind',True))
+    def test_plan_is_bounded_and_non_thinking(self):
+        self.assertEqual(stage_max_tokens('plan','coder',True),1536)
+        self.assertFalse(stage_thinks('plan',True))
 
-    def test_truncated_binding_falls_back_and_deadline_stops_before_model_call(self):
+    def test_truncated_plan_falls_back_and_deadline_stops_before_model_call(self):
         f=shop(); llm=Mock();llm.complete.return_value='{}'
         llm.last_call_info.return_value={'finish_reason':'length'}
         agent=Agent(llm,Profiler(f['tables'],f['meta']),Mock(),f['rulebook'],pd.DataFrame(),time_budget=0)
         result,log=agent.solve(f['question'])
         self.assertEqual(result['type'],'abstain');self.assertFalse(llm.complete.called)
-        # Nonzero budget: probe plan and binding truncate, then exactly one code attempt.
+        # Nonzero budget: probe and plan truncate, then code still has its full attempt budget.
         agent.time_budget=300
         llm.complete.side_effect=['{}','{}',"answer('number',1)",'{"verdict":"ok","issues":[],"confidence":0.9}']
         agent.sandbox.run.return_value={'answer':{'type':'number','answer':1},'error':None}
         _,log=agent.solve(f['question'])
-        self.assertEqual(log['bind']['status'],'invalid')
-        self.assertIn('truncated',log['bind']['error'])
-        self.assertEqual(log['code_attempts'],2)
+        self.assertEqual(log['compute_plan']['status'],'unavailable')
+        self.assertIn('truncated',log['compute_plan']['reason'])
+        self.assertEqual(log['code_attempts'],1)
 
 
 class OfflineVerifierTests(unittest.TestCase):

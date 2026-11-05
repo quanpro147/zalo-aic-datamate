@@ -16,7 +16,9 @@ ALIASES={'dthu':'doanh thu','hnay':'hom nay','hqua':'hom qua','bua qua':'hom qua
          'trc':'truoc','trawm':'tram','nhaats':'nhat','nhaapj':'nhap','mawtj':'mat','hangf':'hang',
          'tuwf':'tu','leen':'len','nhaf':'nha','cuwar':'cua','bij':'bi','khachf':'khach','nhieeu':'nhieu'}
 UNSUPPORTED=(r'cong no|con no|khach no|khoan no|tuoi no|tra no|thu no|ton kho|con lai|con may|cuoi ngay|gia ban|don gia|gia nhap|nhap hang|nhap vao|nhap tru|so nhap|nhap .*binh quan|phieu nhap|gia binh quan|lai gop|lai rong|loi nhuan|tang gia|truoc va sau|gia tu|lo thuoc|het han|dot giao|chua giao|phieu bao hanh|von|lai nhat|loi nhat'
-             r'|con thieu|thieu tien|trong kho|ton cuoi|nha cung cap|ncc|van dang ban|khong ban ra|ko ban ra|khong ban duoc|huy vi|ly do|(?:o|khach|tai) duong')
+             r'|con thieu|thieu tien|trong kho|ton cuoi|nha cung cap|ncc|van dang ban|khong ban ra|ko ban ra|khong ban duoc|huy vi|ly do|(?:o|khach|tai) duong'
+             r'|thu (?:mua )?may cu|khach phai tra|voucher|dung diem|tien bot|tra truoc|no them|tra bot|ban chiu'
+             r'|trung thanh|sop nhat|doi y|cham chi|bao hanh|may moi|may cu|lai suat|hoa hong')
 NEGATION=r'(?:khong|ko|k|hok|hong|hk|kh|khg|kg|chang|chua)'
 
 

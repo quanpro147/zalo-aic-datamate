@@ -120,7 +120,7 @@ class PacketTests(unittest.TestCase):
         self.assertNotIn('ILLUSTRATIVE VERIFIED CODE PATTERNS',verify[2])
         event=next(e for e in log['events'] if e['stage']=='verify')
         self.assertEqual(event['verifier_request']['prompt'],verify[2])
-        self.assertEqual([c[0] for c in llm.calls],['probe','code','verify'])
+        self.assertEqual([c[0] for c in llm.calls],['probe','plan','code','verify'])
 
 
 if __name__=='__main__':unittest.main()

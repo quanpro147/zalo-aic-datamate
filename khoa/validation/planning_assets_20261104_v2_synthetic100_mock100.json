@@ -1,0 +1,10 @@
+{
+  "questions": 100,
+  "logs": 100,
+  "errors": 0,
+  "probe_events": 100,
+  "structure_contexts": 100,
+  "wall_seconds": 21.156,
+  "backend": "mock",
+  "note": "Synthetic input only. Mock requests no probe checks and forces abstain; no quality score."
+}

@@ -47,9 +47,13 @@ class AgentNeverReturnsNone(unittest.TestCase):
 
     def test_code_call_timeout_after_fast_declines(self):
         result, log = agent(ScriptedLLM({'code': TimeoutError('synthetic code timeout')})).solve(self.question)
-        self.check_failed(result, log, 'code')
-        self.assertEqual(log['error_phase'], 'code')
-        self.assertIn('synthetic code timeout', log['error'])
+        self.assertEqual(result['type'],'abstain')
+        self.assertEqual(log['code_attempts'],2)
+        self.assertEqual(len(log['generation_errors']),2)
+        for failure in log['generation_errors']:
+            self.assertEqual(failure['stage'],'code')
+            self.assertIn('Traceback',failure['traceback'])
+            self.assertIn('synthetic code timeout',failure['error'])
 
     def test_context_execution_review_failures(self):
         profiler = mock.Mock(tables={'t': pd.DataFrame()})

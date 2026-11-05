@@ -56,7 +56,12 @@ def main():
     parser.add_argument('--total_budget', type=float, default=19800)
     parser.add_argument('--time_budget', type=float, default=300)
     parser.add_argument('--smoke_limit', type=int, default=3)
+    parser.add_argument('--diagnostic_answers', action='store_true',
+                        help='Allow answers.jsonl to coexist for offline scoring; run.py still never reads it')
+    parser.add_argument('--repair_policy', choices=['verify', 'accept', 'fallback'], default='verify')
+    parser.add_argument('--first_code_thinking', action='store_true')
     args = parser.parse_args()
+    agent_args = ['--repair_policy', args.repair_policy] + (['--first_code_thinking'] if args.first_code_thinking else [])
 
     root = Path(__file__).resolve().parent
     args.run_dir.mkdir(parents=True, exist_ok=True)
@@ -68,8 +73,10 @@ def main():
     question_count = sum(bool(line.strip()) for line in questions.read_text(encoding='utf-8-sig').splitlines())
     if question_count != args.expected_questions:
         raise ValueError(f'Expected {args.expected_questions} questions, found {question_count}')
-    if (args.split_dir / 'answers.jsonl').exists():
+    if (args.split_dir / 'answers.jsonl').exists() and not args.diagnostic_answers:
         raise ValueError('Public workflow refuses a split containing answers.jsonl')
+    if args.diagnostic_answers and not (args.split_dir / 'answers.jsonl').exists():
+        raise ValueError('--diagnostic_answers requires answers.jsonl')
 
     snapshot = {
         'client_date': '2026-11-04',
@@ -80,7 +87,9 @@ def main():
         'split_dir': str(args.split_dir.resolve()),
         'data_dir': str(args.data_dir.resolve()),
         'inference_reads_gold': False,
+        'diagnostic_answers_present':bool(args.diagnostic_answers),
         'source_sha256': source_hashes(root),
+        'agent_config': {'repair_policy': args.repair_policy, 'first_code_thinking': args.first_code_thinking},
     }
     snapshot_path = args.run_dir / 'public_run_snapshot.json'
     if snapshot_path.exists():
@@ -123,7 +132,7 @@ def main():
                             '--data_dir', str(args.data_dir), '--out', str(smoke),
                             '--concurrency', str(min(profile['workers'], args.smoke_limit)),
                             '--model_max_inflight', str(profile['workers']), '--limit', str(args.smoke_limit),
-                            '--time_budget', str(args.time_budget), '--total_budget', '900'],
+                            '--time_budget', str(args.time_budget), '--total_budget', '900', *agent_args],
                            args.run_dir / 'smoke.log')
                 smoke_logs = [json.loads(path.read_text(encoding='utf-8'))
                               for path in (args.run_dir / 'smoke' / 'logs').glob('*.json')]
@@ -133,7 +142,7 @@ def main():
                        '--data_dir', str(args.data_dir), '--out', str(working),
                        '--concurrency', str(profile['workers']),
                        '--model_max_inflight', str(profile['workers']),
-                       '--time_budget', str(args.time_budget), '--total_budget', str(args.total_budget)]
+                       '--time_budget', str(args.time_budget), '--total_budget', str(args.total_budget), *agent_args]
             if working.exists():
                 command.append('--resume')
             run_logged(command, args.run_dir / 'inference.log')

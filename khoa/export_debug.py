@@ -23,6 +23,18 @@ def command_output(command):
         return {'error':str(exc)}
 
 
+def parsed_verify_reviews(logs):
+    """Extract every verifier response, including candidates later rejected/repaired."""
+    reviews=[]
+    for log in logs:
+        for event in log.get('events',[]):
+            if event.get('stage')!='verify' or not isinstance(event.get('response'),str): continue
+            try: value=json.loads(event['response'])
+            except ValueError: continue
+            if isinstance(value,dict): reviews.append(value)
+    return reviews
+
+
 def export_bundle(run_dir, split_dir=None, server_logs=None, model_dirs=(), collect_environment=True):
     run_dir=Path(run_dir).resolve(); run_dir.mkdir(parents=True,exist_ok=True)
     source=Path(__file__).resolve().parent
@@ -59,6 +71,26 @@ def export_bundle(run_dir, split_dir=None, server_logs=None, model_dirs=(), coll
              'model_call_errors':dict(Counter(e['error'] for x in logs for e in x.get('events',[]) if e.get('error') and e.get('role'))),
              'seconds_total':sum(x.get('seconds',0) for x in logs),'broken_logs':broken,
              'note':'Question seconds overlap across workers; this is not wall-clock duration.'}
+    summary['paths']=dict(Counter(x.get('path','missing') for x in logs))
+    summary['intent_rejections']=dict(Counter(error for x in logs for errors in x.get('intent_validation',{}).values() for error in errors))
+    summary['accepted_code_attempts']=dict(Counter(str(c.get('attempt','unknown')) for x in logs for c in x.get('code_candidates',[])))
+    summary['generation_timeouts']=sum(len(x.get('generation_errors',[])) for x in logs)
+    summary['compute_plans']=dict(Counter((x.get('compute_plan') or {}).get('status','missing') for x in logs))
+    summary['primitive_calls']=dict(Counter(
+        f"{audit.get('primitive_id') or audit.get('tool','unknown')}:{audit.get('status','unknown')}"
+        for x in logs for event in x.get('events',[]) if event.get('stage')=='execute'
+        for audit in event.get('tool_audit',[])))
+    summary['evidence_claims']=dict(Counter(
+        claim.get('status','missing') for x in logs for event in x.get('events',[])
+        if event.get('stage')=='execute' for claim in (event.get('evidence_bundle') or {}).get('claims',[])))
+    reviews=parsed_verify_reviews(logs)
+    summary['verifier_claim_checks']=dict(Counter(
+        check.get('status','missing') for review in reviews for check in review.get('claim_checks',[])))
+    summary['verifier_verdicts']=dict(Counter(review.get('verdict','missing') for review in reviews))
+    summary['plan_notes']={
+        'validated_plans':summary['compute_plans'].get('validated',0),
+        'unavailable_plans':summary['compute_plans'].get('unavailable',0),
+        'warning':'These are coverage/contract counters, not correctness or accuracy metrics.'}
     stages={}
     for log in logs:
         for event in log.get('events',[]):
@@ -87,7 +119,7 @@ def export_bundle(run_dir, split_dir=None, server_logs=None, model_dirs=(), coll
             if path.suffix.lower() in {'.json','.jsonl','.log','.txt','.md'}: add(path,'run/'+relative.as_posix())
         for path in sorted(source.rglob('*')):
             relative=path.relative_to(source)
-            if any(part.startswith('.') or part in {'results','server_logs','__pycache__'} for part in relative.parts): continue
+            if any(part.startswith('.') or part.startswith('drive_upload') or part in {'results','server_logs','__pycache__'} for part in relative.parts): continue
             if path.suffix.lower() in {'.py','.sh','.md','.txt','.ipynb'}: add(path,'source/'+relative.as_posix())
         if split_dir:
             for name in ['questions.jsonl','rulebook.md','calendar.csv']:

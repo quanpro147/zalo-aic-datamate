@@ -178,6 +178,11 @@ class Periods:
         self.as_of = to_date(as_of)
         self.cal = calendar_df
 
+    # Explicit compatibility methods, all delegated to the documented date API.
+    # P is a per-question instance, never a global module singleton.
+    to_date = staticmethod(to_date)
+    period = staticmethod(Period)
+
     # ngày
     def today(self):
         return Period(self.as_of, self.as_of, "hôm nay")

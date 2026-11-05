@@ -13,7 +13,7 @@ import pandas as pd
 
 from .cleaning import col_key, key_text, status_kind
 
-VERSION = 'profile-2'
+VERSION = 'profile-4-manifest1'
 
 
 def clean_json(value):
@@ -28,20 +28,20 @@ class Profiler:
         if path.exists():
             try:
                 with path.open('rb') as f:
-                    profile,index = pickle.load(f)
+                    profile,index,manifest,structure = pickle.load(f)
                 obj=cls.__new__(cls); obj.tables=tables; obj.meta=meta; obj.profile=profile; obj.index=index
-                obj._structure_lock=threading.Lock(); obj._structure=None
+                obj.manifest=manifest; obj._structure_lock=threading.Lock(); obj._structure=structure
                 return obj
             except (OSError,ValueError,pickle.UnpicklingError,EOFError): pass
         obj=cls(tables,meta)
         temp=path.with_suffix('.tmp'+str(os.getpid()))
-        with temp.open('wb') as f: pickle.dump((obj.profile,obj.index),f,protocol=pickle.HIGHEST_PROTOCOL)
+        with temp.open('wb') as f: pickle.dump((obj.profile,obj.index,obj.manifest,obj._structure),f,protocol=pickle.HIGHEST_PROTOCOL)
         os.replace(temp,path)
         return obj
 
     def __init__(self, tables, meta):
         self.tables, self.meta = tables, meta
-        self._structure_lock=threading.Lock(); self._structure=None
+        self._structure_lock=threading.Lock()
         self.index = []
         self.profile = {'version': VERSION, 'notes': meta.get('notes', []),
                         'readme': meta.get('readme', '')[:6000], 'tables': {}}
@@ -53,7 +53,7 @@ class Profiler:
             for col in df.columns:
                 s = df[col]
                 kind = meta.get('kinds', {}).get(name, {}).get(col, str(s.dtype))
-                item = {'kind': kind, 'missing': int(s.isna().sum()), 'distinct': int(s.nunique())}
+                item = {'kind': kind, 'dtype':str(s.dtype), 'missing': int(s.isna().sum()), 'distinct': int(s.nunique())}
                 if pd.api.types.is_datetime64_any_dtype(s):
                     item.update(min=str(s.min()), max=str(s.max()))
                 elif not pd.api.types.is_numeric_dtype(s) and not str(col).startswith('_'):
@@ -66,6 +66,12 @@ class Profiler:
                         self.index.extend((key_text(v), v, name, str(col)) for v in values if len(key_text(v)) >= 3)
                 info['columns'][str(col)] = item
             self.profile['tables'][name] = info
+        # Full-row bounded structural analysis is deliberately paid once per business,
+        # then cached and reused by every question for that business.
+        from .data_context import structural_context
+        from .business_manifest import build_manifest
+        self._structure=structural_context(self.tables)
+        self.manifest=build_manifest(self.tables,self.meta,self._structure)
 
     def find_mentions(self, question, limit=25):
         q = key_text(question)
@@ -138,7 +144,9 @@ class Profiler:
                     item.pop('distinct',None)
                     item.pop('missing',None)
             profile['context_note']='Large schema: samples omitted; all table/column/type and date bounds retained. Inspect data in executable code.'
-        result={'profile': profile, 'mentions': mentions}
+        from .business_manifest import manifest_for_question
+        result={'profile': profile, 'mentions': mentions,
+                'business_manifest':manifest_for_question(self.manifest,mentions)}
         if include_structure:
             result['data_structure']=self.structure()
         return result

@@ -25,7 +25,9 @@ BIND_SCHEMA=object_schema({'tool':{'type':'string','enum':['debt','none']},
     'inputs':{'anyOf':[FIELDS['inputs'],{'type':'null'}]},
     'params':{'anyOf':[WIRE_PARAMS,{'type':'null'}]},
     'filters':{'type':'array','items':FILTER,'maxItems':8},
-    'evidence':{'anyOf':[{'type':'array','items':REFERENCE_ID,'maxItems':8,'uniqueItems':True},{'type':'null'}]},
+    # vLLM's guided-decoding grammar does not implement JSON Schema uniqueItems.
+    # Distinctness remains enforced by validate_binding() after decoding.
+    'evidence':{'anyOf':[{'type':'array','items':REFERENCE_ID,'maxItems':8},{'type':'null'}]},
     'reduce':{'anyOf':[REDUCE,{'type':'null'}]},
     'output_type':{'type':'string','enum':['number','table']},
     'reason':{'type':'string','maxLength':300}})

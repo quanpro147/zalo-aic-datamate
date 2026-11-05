@@ -261,7 +261,8 @@ class ProbeRoutingTests(unittest.TestCase):
                 payload=json.loads(prompt.rsplit('\n',1)[-1]); self.calls.append((stage,payload,prompt,timeout))
                 if stage=='probe': return json.dumps(plans)
                 if stage=='code': return "answer('number',12)"
-                return json.dumps({'verdict':'fix' if reject else 'ok','issues':[], 'confidence':0.9})
+                first_review=sum(c[0]=='verify' for c in self.calls)==1
+                return json.dumps({'verdict':'fix' if reject and first_review else 'ok','issues':[], 'confidence':0.9})
         llm=LLM(); box=Mock()
         def run(code,as_of,timeout):
             if 'inspect_data(' in code:
@@ -272,10 +273,10 @@ class ProbeRoutingTests(unittest.TestCase):
 
     def solve(self,agent): return agent.solve({'question':'inspect ledger','as_of_date':'2026-01-03'})
 
-    def test_probe_once_then_two_code_attempts_one_review(self):
+    def test_probe_once_then_two_code_attempts_each_reviewed(self):
         agent,llm,box=self.make_agent(reject=True)
         result,log=self.solve(agent)
-        self.assertEqual([c[0] for c in llm.calls],['probe','code','verify','code'])
+        self.assertEqual([c[0] for c in llm.calls],['probe','plan','code','verify','code','verify'])
         self.assertEqual(log['code_attempts'],2)
         self.assertEqual(log['probe']['status'],'completed')
         self.assertEqual(box.run.call_args_list[0].kwargs['timeout'],5)
@@ -397,8 +398,8 @@ class SandboxToolTests(unittest.TestCase):
         result,log=agent.solve({'question':'inspect ledger','as_of_date':'2026-01-03'})
         self.assertEqual(result,{'type':'number','answer':70},log)
         self.assertEqual(log['probe']['status'],'completed')
-        self.assertEqual([e['stage'] for e in log['events']],['probe','probe_execute','code','execute','verify'])
-        self.assertEqual(log['events'][3]['tool_audit'][0]['tool'],'debt')
+        self.assertEqual([e['stage'] for e in log['events']],['probe','probe_execute','plan','code','execute','verify'])
+        self.assertEqual(log['events'][4]['tool_audit'][0]['tool'],'debt')
 
     def test_tool_audit_survives_stdout_tail_and_caught_failure_blocks_answer(self):
         tables={'t':pd.DataFrame({'event':['a','a'],'day':['2026-01-01']*2})}

@@ -3,4 +3,7 @@
 __pycache__/
 results/
 server_logs/
+drive_upload/
+drive_upload_*/
 remote/.state/
+m0_baseline/

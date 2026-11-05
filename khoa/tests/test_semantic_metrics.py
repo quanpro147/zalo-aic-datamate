@@ -82,7 +82,7 @@ class SemanticTests(unittest.TestCase):
         v=build_views({'sales':sales},{})
         period={'start':'2026-01-01','end':'2026-01-31'}
         self.assertEqual(run(Intent('revenue',period),v,Periods('2026-01-31'),RULES)['answer'],20)
-        self.assertEqual(run(Intent('order_count',period),v,Periods('2026-01-31'),RULES)['type'],'unanswerable')
+        self.assertIsInstance(run(Intent('order_count',period),v,Periods('2026-01-31'),RULES),NotApplicable)
 
     def test_whole_order_returns_from_negative_line(self):
         sales=pd.DataFrame({'order_id':['A','A','B'],'order date':pd.to_datetime(['2026-01-02']*3),
@@ -137,9 +137,9 @@ class MetricAndIntentTests(unittest.TestCase):
         self.assertIsInstance(run(i,v,Periods('2026-01-31'),changed),NotApplicable)
         self.assertNotIsInstance(run(i,v,Periods('2026-01-31'),RULES+'\nUnrelated instruction.'),NotApplicable)
 
-    def test_missing_role_and_outside_coverage_are_unanswerable(self):
+    def test_unmapped_role_falls_back_but_outside_coverage_is_unanswerable(self):
         v=fixture();p={'start':'2026-01-01','end':'2026-01-31'}
-        self.assertEqual(run(Intent('revenue',p,filters={'staff':'S1'}),v,Periods('2026-01-31'),RULES)['type'],'unanswerable')
+        self.assertIsInstance(run(Intent('revenue',p,filters={'staff':'S1'}),v,Periods('2026-01-31'),RULES),NotApplicable)
         self.assertEqual(run(Intent('revenue',{'start':'2020-01-01','end':'2020-01-31'}),v,Periods('2026-01-31'),RULES)['type'],'unanswerable')
 
     def test_ranking_tie_uses_code_and_list_stays_list(self):

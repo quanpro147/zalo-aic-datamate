@@ -1,5 +1,9 @@
 # Pipeline hiện tại và phần dự kiến sửa
 
+> **Cập nhật source hiện hành 2026-11-04:** đọc [PLANNING_ASSETS.md](PLANNING_ASSETS.md). Mỗi business tạo `business-manifest/1` đúng một lần và cache. Code path là bounded probe → `compute-plan/1` tổng quát (không còn debt-only binder) → tối đa hai code attempts → versioned primitive audit + independent CPU evidence → verifier 4B kiểm từng claim bằng evidence ID → repair bắt buộc review lại. Acceptance CPU/mock: 223/223 và mock100 0 lỗi; chưa có GPU/model PA mới.
+
+> **Hiện hành 2026-11-04, sau public PA0.286:** intent có `unsupported`, guard kiểm khả năng biểu diễn/filters/nhiều kỳ; selector có `rules_issues`/`llm_issues` và không được chọn candidate còn lỗi. Mapping chưa audit không tự thành unanswerable. Code đầu non-thinking, repair bật reasoning; mọi output code được review, tối đa 2 code + 2 verify/300 giây. CPU receipt và giới hạn: [GENERALIZATION_RELEASE.md](GENERALIZATION_RELEASE.md). Các banner run H200/NEXT_FIXES phía dưới là lịch sử; không phải score của source mới.
+
 > **Source sau NEXT_FIXES 2026-11-04:** trước sandbox, code được parse/static-check imports, undefined globals, top-level return, answer signature và checked-tool calls. Sandbox hỗ trợ import helpers/tables/tools cùng table globals. Code response chỉ chạy fenced block cuối hoặc suffix parseable; prose/malformed được đưa sang repair. Debt bind dùng R###/M###/Q### thay quote. Verifier policy, 2 code attempts/1 verify và GPU profile không đổi. CPU/replay: 197 tests đạt, 0 residual runtime import/name trên 14 lỗi cũ, 0 static block trên execution cũ từng có answer. [Chi tiết](analysis/next_fixes_cpu_20261104.md).
 
 > **Đo mới nhất 2026-11-04:** dedicated verifier context + CPU evidence đã chạy H200 full100: **75/3/22, PA0.72**, 0 lỗi. Tuy final wrong giảm, 4B false-fix tăng lên **69.231%** và `ok` precision còn **80%**; chưa được coi là verifier đã tốt hơn. Prompt verify median **8173.5 token**. [Báo cáo](analysis/h200_verifier_context100_20261104.md).
@@ -28,7 +32,8 @@ classify + time hints + catalog/context + semantic summary
   +-- FAST: normalize -> rules intent + 9B intent -> grounding              |
        |                                                                  |
        +-- hai intent tương đương -> chọn                                 |
-       +-- lệch/thiếu một bên -> 4B intent_verify rules/llm/none             |
+       +-- guard loại intent thiếu điều kiện/kỳ/kiểu                       |
+       +-- lệch/thiếu một bên -> 4B intent_verify + lỗi từng candidate      |
        +-- none hoặc metric NotApplicable/lỗi ----------------------------+
        |                                                                  |
        +-- metric có answer                                                |
@@ -39,8 +44,8 @@ classify + time hints + catalog/context + semantic summary
                   structural key/grain/join context
                   -> một lượt 9B probe -> validate -> dispatcher local
                   -> 9B code -> sandbox + tool_audit
-                  -> nếu có answer: tối đa một lượt 4B verify
-                  -> nếu cần, sửa trong số lượt code còn lại
+                  -> nếu có answer: 4B verify
+                  -> nếu cần, sửa trong số lượt code còn lại -> verify lại
                   -> chọn kết quả / abstain
 ```
 
@@ -49,6 +54,8 @@ classify + time hints + catalog/context + semantic summary
 Chỉ vào khi có views sales đủ audit, metric family và category phù hợp. 9B `normalize` viết lại ngôn ngữ, giữ số/tên/mã; bản lỗi, rỗng, bị cắt hay mất số bị bỏ. Parser luật đọc câu gốc, chỉ thử câu rewrite nếu câu gốc không ra; 9B intent vẫn đọc câu gốc độc lập.
 
 Intent có metric, period/compare_to, filters, operation/rank/unit/output... Grounding dùng entities/runtime views để quy tên/mã duy nhất, canonical shift và calendar; unknown/ambiguous bị loại. Hai intent bằng nhau thì chọn; nếu lệch thì 4B chọn rules/llm/none. Không cho 9B intent biết đáp án hay intent của parser luật.
+
+Trước selection, `intent_guard.intent_errors` kiểm câu gốc và rewrite: số kỳ/năm/thứ tự đã ghi rõ, output list, group/size/shift, denominator và các operation chưa được thư viện biểu diễn. Candidate không đạt bị loại; metric unsupported chuyển code. Selector ghi lỗi riêng từng candidate, không được chọn candidate null/còn lỗi. Parse nhiều tháng giữ thứ tự văn bản và năm dùng chung. Đây là các contract phát hiện được, không chứng minh đã hiểu mọi câu tiếng Việt.
 
 `metrics.run` tính bằng hàm tất định; rule runtime khác bản được hỗ trợ, thiếu vai trò hoặc điều kiện chưa hiện thực thì NotApplicable, chuyển code. Không tự bỏ filter để trả zero.
 
@@ -74,15 +81,15 @@ Cả plan chạy trong killable sandbox tối đa 5 giây local, báo cáo <=600
 
 ### Code và verify
 
-Mặc định tối đa **2 lượt code + 1 verify trong 300 giây/câu**, không có independent candidate/voting hay plan/plan_verify. Runtime error cũng tiêu code attempt.
+Mặc định tối đa **2 lượt code + 2 verify trong 300 giây/câu**, không có independent candidate/voting hay plan/plan_verify. Runtime error cũng tiêu code attempt.
 
-1. 9B code có thinking, base output 3072 + reasoning cap 4096 = tổng 7168 token. Code dùng tables/pd/np/sql, Periods/helpers và namespace tools; không dựng dữ liệu thật từ sample.
+1. 9B code đầu không thinking, tối đa 3072 output tokens. Repair bật reasoning cap4096 (2048 khi thời gian còn <150 giây), cộng3072 token code. Code dùng tables/pd/np/sql, Periods/helpers và tools; không dựng dữ liệu thật từ sample. `--no_thinking` vẫn vô hiệu thinking toàn bộ.
 2. Sandbox chạy <=20 giây: Linux worker giữ bảng và fork fresh child mỗi attempt; Windows spawn mỗi attempt, state mutation không lây qua câu/lượt.
 3. Không có answer hoặc execution error → sửa nếu còn lượt code.
-4. Answer đầu tiên → 4B verify đúng một lời gọi, thinking cap 2048 + base output 384 = tổng 2432. System riêng chỉ audit; packet có toàn code đánh số dòng, rules/runtime context, independent CPU facts đo trước mutation, helper trace, execution/audit/probe. ok và confidence >0.5 thì nhận; confidence không phải xác suất đúng. Run mới có 40 review, false-fix 69.231%; evidence không tự bảo đảm verdict đúng.
-5. fix → sửa code nếu còn lượt; lần sửa có answer sau verify được nhận **không verify lại**. Nếu lần một runtime error, lần hai mới có answer thì vẫn cần verify; bị fix/hỏng lúc hết lượt thì abstain. Review hỏng/bị cắt không được salvage thành ok.
+4. Mỗi answer code → 4B verify một lời gọi, thinking cap512 + output384 =896 token. Packet riêng có code đánh số dòng, rules/runtime context, independent CPU facts, helper trace, execution/audit/probe. Chỉ nhận ok với issues rỗng, confidence >0.5; confidence không phải xác suất đúng.
+5. fix → sửa nếu còn lượt code, rồi **verify bản sửa**. Bị fix/hỏng lúc hết lượt thì abstain. Không có nhánh tự nhận repaired/unverified. Review bị cắt/timeout không được salvage thành ok.
 
-Repaired chưa verify lại là rủi ro hiện hành, không tự thay policy hoặc thêm vòng review trong P0/P1.
+Caps từng model request: normalize15s, intent25s, intent_verify20s, probe20s, bind45s (không thinking), verify45s, code đầu100s, code repair150s; luôn chặn bởi deadline còn lại. Timeout sinh code có traceback riêng trong generation_errors và cho dùng lượt sửa còn lại. Chuẩn hóa rất hẹp literal ISO trong phép so `.dt.date` sang date object; code thực chạy và audit thay đổi được lưu. Không đổi số học/filter nghiệp vụ. Sandbox hỗ trợ P/runtime imports cùng objects per-question; P.to_date/P.period là wrapper của helper thật.
 
 ### Checked tools: library đã có, dispatch còn thiếu
 

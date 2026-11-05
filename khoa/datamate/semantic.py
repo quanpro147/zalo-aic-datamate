@@ -188,6 +188,15 @@ def _build(tables, meta):
     views = Views(report={'version':VERSION,'build':BUILD,'roles':{},'mapping':{},'warnings':[]})
     report = views.report
     readme = meta.get('readme','')
+    # Composite product cells need a domain parser before item-level arithmetic.
+    # Overall sales totals may still be usable; never silently treat a bundled
+    # main item plus additions as a single canonical product for filtered metrics.
+    composite=bool(re.search(r'topping|thanh phan|components',key_text(readme))) and any(
+        df[col].astype(str).str.contains(r'\s\+\s',regex=True).any()
+        for df in tables.values() for col in df.select_dtypes(include=['object','string']).columns
+        if _key(col) in {_key(a) for a in ALIASES['product_name'].split('|')})
+    role_components={'ok':not composite,'reason':'Composite product cells require explicit decomposition' if composite else ''}
+    report['roles']['product_components']=role_components
     maps = {name:_mapping(df,readme) for name,df in tables.items()}
     def role(name, ok, reason='', **checks):
         report['roles'][name] = {'ok':bool(ok),'reason':reason,**checks}

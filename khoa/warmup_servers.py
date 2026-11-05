@@ -8,9 +8,10 @@ from datamate.llm import LocalLLM, ModelServerError, json_response, code_respons
 from datamate.contracts import validate_review
 from datamate.metrics import Intent
 from datamate.probes import validate_plan
-from datamate.debt_binding import decline, validate_binding
+from datamate.compute_plan import PLAN_VERSION, validate_compute_plan
+import pandas as pd
 
-CODER_STAGES=('intent','normalize','code','probe','bind')
+CODER_STAGES=('intent','normalize','code','probe','plan')
 VERIFIER_STAGES=('verify','intent_verify','select')
 
 
@@ -31,9 +32,14 @@ def warmup_servers(report_path, concurrency=8, prompt_chars=12000, timeout=180, 
                           'normalize':{'question':'Doanh thu tháng 1/2026 là bao nhiêu?'},
                           'probe':{'checks':[{'op':'date_bounds','table':'sales','columns':['order date'],'right_table':None,
                                               'right_columns':[],'value':None,'limit':1}]},
-                          'bind':decline('Synthetic warmup has no invoice/payment journals'),
+                          'plan':{'version':PLAN_VERSION,'objective':'Sum synthetic sales amount',
+                                  'inputs':[{'alias':'sales','table':'sales','grain':['order id']}],
+                                  'filters':[],'joins':[],
+                                  'steps':[{'id':'S1','op':'aggregate','inputs':['sales'],'output':'total',
+                                            'columns':['amount'],'primitive':None,'claim':'Sum amount once per order'}],
+                                  'output':{'type':'number','source':'total'},'uncertainties':[]},
                           'verify':{'verdict':'ok','issues':[],'confidence':1},
-                          'intent_verify':{'choice':'rules','issues':[]},'select':{'choice':'A','issues':[]}}.get(stage)
+                          'intent_verify':{'choice':'rules','issues':[],'rules_issues':[],'llm_issues':[]},'select':{'choice':'A','issues':[]}}.get(stage)
                 instruction=("Return exactly this Python for the smoke test: answer('number', 1)" if stage=='code'
                              else 'Return exactly this JSON for the schema smoke test: '+json.dumps(expected,ensure_ascii=False))
                 text=llm.complete(role,'This is a synthetic service smoke test, not a dataset question.',context+f'\nRequest {index}. '+instruction,
@@ -46,10 +52,8 @@ def warmup_servers(report_path, concurrency=8, prompt_chars=12000, timeout=180, 
                     if not json_response(text).get('question'): raise ValueError('Empty normalization')
                 elif stage=='probe':
                     if not validate_plan(json_response(text))['checks']: raise ValueError('Probe warmup returned no checks')
-                elif stage=='bind':
-                    plan=json_response(text)
-                    if plan.get('tool')!='none' or validate_binding(plan,{},'','','','2026-01-31') is not None:
-                        raise ValueError('Binding warmup must decline the synthetic non-ledger context')
+                elif stage=='plan':
+                    validate_compute_plan(json_response(text),{'sales':pd.DataFrame(columns=['order id','amount'])})
                 elif 'answer(' not in code_response(text): raise ValueError('Code warmup returned no answer() call')
                 return {'role':role,'stage':stage,'seconds':round(time.monotonic()-begin,3),'response':text,
                         'llm_info':getattr(llm,'last_call_info',lambda:None)()}
@@ -60,7 +64,10 @@ def warmup_servers(report_path, concurrency=8, prompt_chars=12000, timeout=180, 
         if count>=6: count=max(count,2*len(CODER_STAGES))
         with ThreadPoolExecutor(max_workers=concurrency) as pool:
             calls=[future.result() for future in as_completed([pool.submit(request,i) for i in range(count)])]
-        if any('error' in call for call in calls): raise ModelServerError('Real chat warmup failed; inspect warmup.json and server logs')
+        failures=[call for call in calls if 'error' in call]
+        if failures:
+            details='; '.join(f"{c['role']}/{c['stage']}: {c['error'][:300]}" for c in failures)
+            raise ModelServerError('Real chat warmup failed: '+details+'; inspect warmup.json and server logs')
         if thinking:
             # A missing reasoning parser lets the JSON grammar start at token one, silently disabling thinking.
             thinking_calls=[call for call in calls if call.get('stage') in THINKING_STAGES]

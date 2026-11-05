@@ -1,0 +1,18 @@
+{
+  "split": "D:\\viettle-sql-agent\\khoa\\drive_upload_sample100_v2\\khoa\\samples100_v2",
+  "data_dir": "D:\\viettle-sql-agent\\khoa\\drive_upload_sample100_v2\\khoa\\sample100_v2_data",
+  "backend": "mock",
+  "concurrency": 6,
+  "model_max_inflight": 6,
+  "thinking": false,
+  "coder_url": "http://127.0.0.1:8000/v1",
+  "verifier_url": "http://127.0.0.1:8001/v1",
+  "max_retries": 1,
+  "time_budget": 300.0,
+  "total_budget": 7200.0,
+  "inputs": {
+    "questions.jsonl": "6bb61e2cd6b7b75f37642b94909a6acdd07da1111980e72dfb09b07855a8bbc6",
+    "rulebook.md": "740267bccba29df70f745bc39968bbec5b3e62dada2c858c45314f3ec723d113",
+    "calendar.csv": "c2579905e8b4eb152a4833b05f1f72de3e3d2c517b5d610d7664aeeb2d6a75b3"
+  }
+}

@@ -40,7 +40,7 @@ def classify(question):
     if re.search('thang nao|ngay nao', q): typ = 'date'
     if re.search('nao.*nhat|nhat.*la gi|la gi|thu may|gio nao', q) or 'top_k' in tags or 'staff' in tags:
         typ = 'string'
-    if re.search('top\s*[2-9]|top\s*\d{2}|liet ke|danh sach', q): typ = 'list'
+    if re.search(r'top\s*[2-9]|top\s*\d{2}|liet ke|danh sach', q): typ = 'list'
     if ('debt' in tags and re.search('top|danh sach|liet ke', q)) or re.search('kem.*so tien', q): typ = 'table'
     if re.search('thung.*le|nguyen.*le|tang lien tuc', q): typ = 'list' if 'tang lien tuc' not in q else 'boolean'
     if re.search(r'(?:top\s*|\b)[2-9]\s+(?:mat hang|san pham|sp|mon|hang)\b',q): typ='list'
@@ -59,11 +59,34 @@ def parse_time_expr(question, as_of, calendar=None):
     q = re.sub(r'\btrc\b','truoc',strip_accents(question).lower())
     p = Periods(as_of, calendar)
     result, occupied = [], []
+    # Resolve coordinated month phrases before single dates. A trailing year applies
+    # to the whole list; retain textual order rather than regex-priority order.
+    month_item = r'(?:(?:thang|th|t)\s*)?\d{1,2}(?:\s*[/\-]\s*(?:20\d{2}|\d{2}))?'
+    month_list = (r'\b(?:thang|th|t)\s*\d{1,2}(?:\s*[/\-]\s*(?:20\d{2}|\d{2}))?'
+                  r'(?:\s*(?:,|va|&)\s*'+month_item+r')+(?:\s+(?:nam\s+)?20\d{2})?')
+    for match in re.finditer(month_list,q):
+        shared=re.search(r'(?:nam\s+|\s)(20\d{2})$',match.group())
+        text=match.group()[:shared.start()] if shared else match.group()
+        items=list(re.finditer(r'(?:(?:thang|th|t)\s*)?(\d{1,2})(?:\s*[/\-]\s*(20\d{2}|\d{2}))?',text))
+        years=[int(m[2]) for m in items if m[2]]
+        common=int(shared[1]) if shared else years[0] if len(set(years))==1 else None
+        pending=[]
+        try:
+            for item in items:
+                # A standalone four-digit year at the end is not another month.
+                if not 1<=int(item[1])<=12: raise ValueError('Invalid month list')
+                period=p.month(int(item[1]),int(item[2]) if item[2] else common)
+                pending.append({'expression':item.group(),'start':str(period.start.date()),'end':str(period.end.date()),
+                                '_offset':match.start()+item.start()})
+        except (ValueError,TypeError):
+            continue
+        result.extend(pending);occupied.append(match.span())
     def add(match, period):
         if any(match.start() < b and match.end() > a for a, b in occupied): return
-        result.append({'expression': match.group(), 'start': str(period.start.date()), 'end': str(period.end.date())})
+        result.append({'expression': match.group(), 'start': str(period.start.date()), 'end': str(period.end.date()),'_offset':match.start()})
         occupied.append(match.span())
     patterns = [
+        (r'\b20\d{2}-\d{2}-\d{2}\b',lambda m:p.day(m.group())),
         (r'\b(?:ngay\s*)?(\d{1,2})[/-](\d{1,2})[/-](\d{4}|\d{2})\b', lambda m: p.day(f'{2000+int(m[3]) if len(m[3])==2 else int(m[3])}-{int(m[2]):02}-{int(m[1]):02}')),
         (r'\bquy\s*([1-4])(?:\s*[/ -]\s*(?:nam\s*)?(20\d{2}|\d{2}))?', lambda m: p.quarter(int(m[1]), int(m[2]) if m[2] else None)),
         (r'\b(?:(?:thang|th|t)\s*)?(\d{1,2})\s*[/\-]\s*(20\d{2}|\d{2})\b', lambda m: p.month(int(m[1]), int(m[2]))),
@@ -83,5 +106,6 @@ def parse_time_expr(question, as_of, calendar=None):
                  'quy nay': p.this_quarter, 'tu dau nam': p.ytd}
     for text, fn in relatives.items():
         for m in re.finditer(r'\b'+text+r'\b', q): add(m, fn())
+    result.sort(key=lambda item:item.pop('_offset'))
     return {'periods': result, 'advisory': True,
             'note': 'Intent/coder phải ghép khoảng từ/đến, kỳ so sánh và mốc dư nợ/tồn; không mặc định tháng này khi thiếu mốc.'}

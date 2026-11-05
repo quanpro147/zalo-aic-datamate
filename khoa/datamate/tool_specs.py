@@ -31,6 +31,8 @@ class ToolSpec:
     positional: tuple
     example: str
     equal_lengths: tuple = ()
+    version: str = '1.0.0'
+    guarantees: tuple = ()
 
     def signature(self):
         return inspect.Signature([inspect.Parameter(name,
@@ -44,29 +46,60 @@ CS = lambda frame, minimum=1, also=(): Param('columns', frame=frame, minimum=min
 DATE = Param('date')
 RULE = Param('rule')
 TOOL_SPECS = {
+    'select_period': ToolSpec({'rows':F(), 'date_col':C('rows'), 'start':DATE, 'end':DATE}, ('rows',),
+        "tools.select_period(rows, date_col='created_at', start='2026-01-01', end=AS_OF)",
+        version='1.0.0', guarantees=('valid_dates','inclusive_calendar_interval','reported_row_selection')),
+    'distinct_count': ToolSpec({'rows':F(), 'key':CS('rows')}, ('rows',),
+        "tools.distinct_count(rows, key=['order_id'])", version='1.0.0',
+        guarantees=('nonnull_explicit_grain','distinct_tuple_count')),
+    'safe_sum': ToolSpec({'rows':F(), 'column':C('rows')}, ('rows',),
+        "tools.safe_sum(rows, column='amount')", version='1.0.0',
+        guarantees=('finite_complete_numeric_input','audited_sum')),
+    'group_sum': ToolSpec({'rows':F(), 'group_by':CS('rows'), 'column':C('rows')}, ('rows',),
+        "tools.group_sum(rows, group_by=['customer_id'], column='amount')", version='1.0.0',
+        guarantees=('nonnull_explicit_group_grain','finite_complete_numeric_input','sum_reconciliation')),
     'merge': ToolSpec({'left':F(), 'right':F(), 'left_on':CS('left'), 'right_on':CS('right'),
         'validate':Param('policy',choices=('1:1','m:1','1:m')),
         'require_left_coverage':Param('bool',default=True)}, ('left','right'),
         "tools.merge(details, catalog, left_on=['item_code'], right_on=['sku'], validate='m:1')",
-        equal_lengths=(('left_on','right_on'),)),
+        equal_lengths=(('left_on','right_on'),), version='1.1.0',
+        guarantees=('explicit_non_many_to_many_cardinality','null_key_rejection','optional_left_coverage')),
     'debt': ToolSpec({'headers':F(), 'payments':F(), 'order_key':C('headers'), 'order_date':C('headers'),
         'total':C('headers'), 'payment_order':C('payments'), 'payment_key':CS('payments'),
         'payment_date':C('payments'), 'amount':C('payments'), 'cutoff':DATE,
         'negative_balance':Param('policy',choices=('keep','clip_zero')), 'rule':RULE}, ('headers','payments'),
         "tools.debt(headers, receipts, order_key='invoice_code', order_date='issued', total='gross', "
         "payment_order='invoice_ref', payment_key=['receipt_code'], payment_date='received', amount='paid', "
-        "cutoff=AS_OF, negative_balance='keep', rule=runtime_rule_quote)"),
+        "cutoff=AS_OF, negative_balance='keep', rule=runtime_rule_quote)", version='1.1.0',
+        guarantees=('unique_header_grain','unique_payment_grain','inclusive_cutoff','ledger_reconciliation')),
     'lot_balance': ToolSpec({'opening':F(), 'movements':F(), 'grain':CS('opening',2,('movements',)),
         'opening_qty':C('opening'), 'movement_qty':C('movements'), 'movement_date':C('movements'),
         'movement_key':CS('movements'), 'opening_as_of':DATE, 'cutoff':DATE, 'rule':RULE,
         'missing_opening':Param('policy',choices=('reject','zero'),default='reject')}, ('opening','movements'),
         "tools.lot_balance(snapshot, moves, grain=['item','lot'], opening_qty='qty', movement_qty='signed_qty', "
-        "movement_date='day', movement_key=['move_id'], opening_as_of='2026-01-01', cutoff=AS_OF, rule=runtime_rule_quote)"),
+        "movement_date='day', movement_key=['move_id'], opening_as_of='2026-01-01', cutoff=AS_OF, rule=runtime_rule_quote)",
+        version='1.0.0', guarantees=('composite_lot_grain','unique_movements','inclusive_cutoff','quantity_reconciliation')),
     'count_events': ToolSpec({'rows':F(), 'event_key':CS('rows'), 'date_col':C('rows'),
         'start':DATE, 'end':DATE, 'rule':RULE}, ('rows',),
         "tools.count_events(details, event_key=['shipment_code'], date_col='delivered', "
-        "start='2026-01-01', end=AS_OF, rule=runtime_rule_quote)"),
+        "start='2026-01-01', end=AS_OF, rule=runtime_rule_quote)", version='1.0.0',
+        guarantees=('explicit_event_grain','one_date_per_event','inclusive_interval','distinct_event_count')),
 }
+
+
+REGISTRY_VERSION='verified-primitives/1'
+
+
+def registry_manifest(names=None):
+    """Stable machine-readable catalogue shared by planner, code prompt and verifier."""
+    result={}
+    for name in names or TOOL_SPECS:
+        spec=TOOL_SPECS[name]
+        result[name]={'primitive_id':f'{name}@{spec.version}','version':spec.version,
+                      'signature':tool_signature(name),'guarantees':list(spec.guarantees),
+                      'example':spec.example}
+    return {'registry_version':REGISTRY_VERSION,'primitives':result,
+            'warning':'Guarantees hold only after a passed runtime audit; they do not establish business semantics.'}
 
 
 def tool_signature(name):
@@ -159,5 +192,6 @@ def binding_fields(name):
 
 
 def prompt_specs(names=None):
-    return '\n'.join(tool_signature(n)+'\nSynthetic call pattern (replace variables with runtime data): '+TOOL_SPECS[n].example
+    return '\n'.join(f"Primitive {n}@{TOOL_SPECS[n].version}; guarantees: {', '.join(TOOL_SPECS[n].guarantees) or 'contract only'}\n"+
+                     tool_signature(n)+'\nSynthetic call pattern (replace variables with runtime data): '+TOOL_SPECS[n].example
                      for n in (names or TOOL_SPECS))

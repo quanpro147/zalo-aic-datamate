@@ -22,6 +22,7 @@ import pandas as pd
 from . import helpers
 from .loader import load_business
 from .verified_tools import VerifiedTools
+from .tool_specs import TOOL_SPECS
 from .probes import execute_probes
 from .debt_binding import dispatch as dispatch_debt
 from .verifier_context import measure_evidence, traced_helpers
@@ -64,14 +65,19 @@ def _execute(conn, code, tables, meta, calendar, as_of, rulebook, evidence_hints
         helper_module=types.ModuleType('helpers')
         helper_module.__all__=list(helpers.__all__)
         for name in helpers.__all__: setattr(helper_module,name,namespace[name])
+        helper_module.P=namespace['P']
+        helper_module.__all__.append('P')
         table_module=types.ModuleType('tables')
         table_module.tables=tables
         for name,frame in tables.items():
             if name.isidentifier(): setattr(table_module,name,frame)
         tool_module=types.ModuleType('tools')
-        for name in ('merge','debt','lot_balance','count_events'):
+        for name in (*TOOL_SPECS,'registry'):
             setattr(tool_module,name,getattr(tools,name))
-        compat={'helpers':helper_module,'tables':table_module,'tools':tool_module}
+        runtime_module=types.ModuleType('runtime')
+        runtime_module.__all__=list(namespace)
+        for name,value in namespace.items(): setattr(runtime_module,name,value)
+        compat={'helpers':helper_module,'tables':table_module,'tools':tool_module,'runtime':runtime_module}
         previous={name:sys.modules.get(name) for name in compat}
         sys.modules.update(compat)
         try:

@@ -1,0 +1,17 @@
+{
+  "created_utc": "2026-11-04T15:23:03.405664+00:00",
+  "questions": 100,
+  "predictions": 100,
+  "missing": 0,
+  "extra": 0,
+  "types": {
+    "abstain": 100
+  },
+  "questions_sha256": "6bb61e2cd6b7b75f37642b94909a6acdd07da1111980e72dfb09b07855a8bbc6",
+  "working_predictions_sha256": "3a89061df8a37b94796c41a50c5a980c920df56c04d69dc9c8bd11270e6c15a9",
+  "submission_sha256": "c479f42a997464b4e0c39c6edf3b4231a78c3f02a525924051be365e830f603c",
+  "submission_file": "canonical_submission.jsonl",
+  "encoding": "UTF-8 without BOM",
+  "one_json_object_per_line": true,
+  "gold_read": false
+}

@@ -38,6 +38,9 @@ def main():
     p.add_argument('--total_budget',type=float,default=19800,help='Whole inference budget in seconds, including data loading')
     p.add_argument('--model_max_inflight',type=int,default=6,help='Maximum simultaneous requests across both models')
     p.add_argument('--no_thinking',action='store_true',help='Disable Qwen thinking at every stage (default: on)')
+    p.add_argument('--repair_policy',choices=['verify','accept','fallback'],default='verify',
+                   help='verify: a repair needs its own 4B ok (v7); accept: executed repair accepted after one verify; fallback: accept + keep the reviewed answer if the repair does not run')
+    p.add_argument('--first_code_thinking',action='store_true',help='Enable thinking on the first code attempt too')
     args=p.parse_args()
     started=time.monotonic()
     deadline=started+args.total_budget
@@ -108,7 +111,8 @@ def main():
                 views=build_views(tables,meta)
                 profiler=Profiler.cached(business_path,tables,meta)
                 sandbox=Sandbox(business_path,calendar,rulebook)
-                agent=Agent(llm,profiler,sandbox,rulebook,calendar,args.max_retries,args.time_budget,views=views)
+                agent=Agent(llm,profiler,sandbox,rulebook,calendar,args.max_retries,args.time_budget,views=views,
+                            repair_policy=args.repair_policy,first_code_thinking=args.first_code_thinking)
             except ModelServerError as exc:
                 stop.set(); yield batch[0],STOP,{**failure(batch[0],'business_init',exc,begin),'infrastructure_error':True}
                 return

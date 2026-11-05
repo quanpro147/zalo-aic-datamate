@@ -35,7 +35,7 @@ class FixedLLM:
         if stage=='intent':
             return json.dumps(self.intent.to_dict())
         if stage=='intent_verify':
-            return json.dumps({'choice':self.choice,'issues':[]})
+            return json.dumps({'choice':self.choice,'issues':[],'rules_issues':[],'llm_issues':[]})
         if stage in ('code','candidate_b'):
             return "answer('number',"+str(self.code_answer)+")"
         if stage=='verify':

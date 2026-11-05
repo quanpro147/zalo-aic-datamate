@@ -12,8 +12,8 @@ class ModelServerError(RuntimeError):
     """Shared inference service is unavailable; stop the batch, preserve progress."""
 
 
-STAGE_TOKENS = {'verify':384,'select':256,'code':3072,'candidate_b':3072,'warmup':16,'intent':256,'intent_verify':256,
-                'schema_map':1024,'normalize':192,'probe':512,'bind':3072}
+STAGE_TOKENS = {'verify':896,'select':256,'code':3072,'candidate_b':3072,'warmup':16,'intent':512,'intent_verify':512,
+                'schema_map':1024,'normalize':192,'probe':512,'plan':1536,'bind':3072}
 # Reasoning only where it pays: 9B writing code and the 4B verifying it. Language/intent/selection
 # stages stay non-thinking and greedy so they remain fast and deterministic.
 THINKING_STAGES = {'code','candidate_b','verify','bind'}
@@ -133,7 +133,7 @@ class LocalLLM:
     def last_call_info(self):
         return getattr(self._local,'call_info',None)
 
-    def complete(self, role, system, prompt, stage='', timeout=120):
+    def complete(self, role, system, prompt, stage='', timeout=120, thinking=None, reasoning_budget=None):
         import time
         if self.failed.is_set(): raise ModelServerError(self.failure_reason)
         started=time.monotonic()
@@ -142,16 +142,18 @@ class LocalLLM:
             if self.failed.is_set(): raise ModelServerError(self.failure_reason)
             left=timeout-(time.monotonic()-started)
             if left<=0: raise requests.Timeout('Model request queue exhausted time budget')
-            thinks=stage_thinks(stage,self.thinking)
+            enabled=self.thinking if thinking is None else self.thinking and thinking
+            thinks=stage_thinks(stage,enabled)
+            budget=THINKING_TOKENS.get(stage,0) if reasoning_budget is None else max(0,min(int(reasoning_budget),THINKING_TOKENS.get(stage,0)))
             payload={
                 'model': role, 'messages': [{'role': 'system', 'content': system+'\n'+contract_instruction(stage)}, {'role': 'user', 'content': prompt}],
-                'temperature': 0, 'seed': 0, 'max_tokens': stage_max_tokens(stage, role, self.thinking),
+                'temperature': 0, 'seed': 0, 'max_tokens': STAGE_TOKENS.get(stage,4096 if role=='coder' else 1400)+(budget if thinks else 0),
                 'chat_template_kwargs': {'enable_thinking': thinks}}
             if thinks:
                 payload.update(THINKING_SAMPLING)
                 # Reserve the base allowance for the final answer. A larger max_tokens alone
                 # does not stop reasoning from consuming the entire response.
-                payload['thinking_token_budget']=THINKING_TOKENS[stage]
+                payload['thinking_token_budget']=budget
             if stage in SCHEMAS:
                 payload['response_format']={'type':'json_schema','json_schema':{'name':stage,'strict':True,'schema':SCHEMAS[stage]}}
             aliases={}
@@ -167,7 +169,7 @@ class LocalLLM:
                     raise requests.HTTPError(f'HTTP 400: prompt leaves {clamped} output tokens: {response.text[:500]}',response=response)
                 payload['max_tokens']=clamped
                 if thinks:
-                    payload['thinking_token_budget']=min(THINKING_TOKENS[stage],max(0,clamped-STAGE_TOKENS[stage]))
+                    payload['thinking_token_budget']=min(budget,max(0,clamped-STAGE_TOKENS[stage]))
                 left=timeout-(time.monotonic()-started)
                 if left<=0: raise requests.Timeout('Model request exhausted time budget')
                 response = self.session().post(self.urls[role] + '/chat/completions', json=payload, timeout=max(0.1,left))
@@ -199,6 +201,7 @@ class MockLLM:
         if stage=='bind':
             from .debt_binding import decline
             return json.dumps(decline('mock backend: no semantic binding'))
+        if stage=='plan': return '{}'
         if stage=='probe': return '{"checks":[]}'
         if stage=='intent':
             from .intent_rules import parse_intent_rules
@@ -211,7 +214,7 @@ class MockLLM:
             # Identity rewrite: the mock never claims language understanding.
             try: return json.dumps({'question':json.loads(prompt.rsplit('\n',1)[-1])['question']},ensure_ascii=False)
             except (ValueError,KeyError): return '{}'
-        if stage=='intent_verify':return '{"choice":"rules","issues":[]}'
+        if stage=='intent_verify':return '{"choice":"rules","issues":[],"rules_issues":[],"llm_issues":[]}'
         if stage == 'verify': return '{"verdict":"ok","issues":[],"confidence":0.99}'
         if stage == 'select': return '{"choice":"none","issues":["mock backend"]}'
         if stage in ('code', 'candidate_b'):

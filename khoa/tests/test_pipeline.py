@@ -126,7 +126,8 @@ class RoutingTests(unittest.TestCase):
         llm=ScriptedLLM(); result,log=self.solve('doanh thu tháng này',llm)
         self.assertEqual(result['answer'],12,log)
         self.assertNotIn('candidate_b',llm.stages)
-        self.assertFalse({'plan','plan_verify'} & set(llm.stages))
+        self.assertIn('plan',llm.stages)
+        self.assertNotIn('plan_verify',llm.stages)
 
     def test_fix_only_after_verifier_requests_it(self):
         llm=ScriptedLLM(reject=True); result,log=self.solve('doanh thu tháng này',llm)
@@ -135,7 +136,7 @@ class RoutingTests(unittest.TestCase):
 
     def test_hard_question_uses_single_verified_code_path(self):
         llm=ScriptedLLM(); result,log=self.solve('tổng công nợ đến hôm nay',llm)
-        self.assertEqual(llm.stages,['code','verify'])
+        self.assertEqual(llm.stages,['plan','code','verify'])
         self.assertEqual(result['answer'],12,log)
 
     def test_mock_never_pretends_accuracy(self):

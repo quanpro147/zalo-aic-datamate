@@ -17,7 +17,7 @@ from . import helpers
 from .data_context import key_stats, join_stats
 
 
-from .tool_specs import (TOOL_SPECS, ToolContractError, UNKNOWN, bind_call, tool_signature)
+from .tool_specs import (TOOL_SPECS, ToolContractError, UNKNOWN, bind_call, tool_signature, registry_manifest)
 
 TOOL_NAMES = TOOL_SPECS.keys()
 
@@ -55,8 +55,11 @@ def static_tool_errors(code, table_names=()):
         elif isinstance(node,ast.ImportFrom):
             modules=[node.module] if node.module else []
             if node.level==0 and node.module=='helpers':
-                missing=[a.name for a in node.names if a.name!='*' and a.name not in helpers.__all__]
+                missing=[a.name for a in node.names if a.name!='*' and a.name not in set(helpers.__all__)|{'P'}]
                 if missing: errors.append(f'line {node.lineno}: helpers has no names {missing}; valid: {sorted(helpers.__all__)}')
+            if node.level==0 and node.module=='runtime':
+                missing=[a.name for a in node.names if a.name!='*' and a.name not in allowed]
+                if missing: errors.append(f'line {node.lineno}: runtime has no names {missing}')
             if node.level==0 and node.module=='tables':
                 missing=[a.name for a in node.names if a.name!='*' and a.name not in valid_tables and a.name!='tables']
                 if missing: errors.append(f'line {node.lineno}: tables has no names {missing}; valid tables: {sorted(valid_tables)}')
@@ -66,7 +69,7 @@ def static_tool_errors(code, table_names=()):
         else:
             continue
         for module in modules:
-            if not module or module.split('.')[0] in {'helpers','tables','tools'}: continue
+            if not module or module.split('.')[0] in {'helpers','tables','tools','runtime'}: continue
             try: found=importlib.util.find_spec(module)
             except (ImportError,AttributeError,ValueError): found=None
             if found is None: errors.append(f'line {node.lineno}: import module {module!r} is unavailable')
@@ -97,6 +100,9 @@ def static_tool_errors(code, table_names=()):
     except SyntaxError:
         pass
     for node in ast.walk(tree):
+        if isinstance(node,ast.Call) and isinstance(node.func,ast.Attribute) and isinstance(node.func.value,ast.Name) and node.func.value.id=='P':
+            if not hasattr(helpers.Periods,node.func.attr):
+                errors.append(f'line {node.lineno}: P.{node.func.attr} is unavailable; use Period(start,end), P.month(month,year), or P.range(start,end)')
         if (isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute)
                 and isinstance(node.func.value, ast.Name) and node.func.value.id == 'tools'):
             star = any(isinstance(a, ast.Starred) for a in node.args) or any(k.arg is None for k in node.keywords)
@@ -128,7 +134,15 @@ def checked(method):
         before=len(self.audit)
         try:
             bound=bind_call(method.__name__,args,kwargs,runtime_text=self.runtime_text)
-            return method(self,**bound)
+            result=method(self,**bound)
+            spec=TOOL_SPECS.get(method.__name__)
+            if spec is not None:
+                for item in self.audit[before:]:
+                    if item.get('status')=='passed' and item.get('tool')==method.__name__:
+                        item.setdefault('primitive_id',f'{method.__name__}@{spec.version}')
+                        item.setdefault('primitive_version',spec.version)
+                        item.setdefault('guarantees',list(spec.guarantees))
+            return result
         except Exception as exc:
             for item in self.audit[before:]:
                 if item.get('status')=='failed': item.setdefault('tool',method.__name__)
@@ -150,6 +164,10 @@ class VerifiedTools:
         if not condition:
             self.audit.append({'status': 'failed', 'error': message})
             raise ToolContractError(message)
+
+    def registry(self):
+        """Return contracts only; this never reads or mutates business data."""
+        return registry_manifest()
 
     def _key(self, df, columns, unique=False):
         try:
@@ -179,6 +197,47 @@ class VerifiedTools:
         day = pd.Timestamp(value)
         self._require(not pd.isna(day) and day.tz is None, 'Invalid or timezone-aware cutoff')
         return day.normalize()
+
+    @checked
+    def select_period(self, rows, *, date_col, start, end):
+        """Select an inclusive calendar interval after rejecting invalid dates."""
+        dates=self._dates(rows[date_col]); first,last=self._day(start),self._day(end)
+        self._require(first<=last,'Invalid inclusive interval')
+        mask=(dates>=first)&(dates<=last); result=rows.loc[mask].copy()
+        self.audit.append({'tool':'select_period','status':'passed','input_rows':len(rows),
+            'selected_rows':int(mask.sum()),'date_col':date_col,
+            'start_day':str(first.date()),'end_inclusive_day':str(last.date())})
+        return result
+
+    @checked
+    def distinct_count(self, rows, *, key):
+        """Count distinct tuples at an explicit, non-null grain."""
+        self._key(rows,key)
+        value=len(rows[list(key)].drop_duplicates())
+        self.audit.append({'tool':'distinct_count','status':'passed','input_rows':len(rows),
+                           'key':list(key),'distinct_count':value})
+        return value
+
+    @checked
+    def safe_sum(self, rows, *, column):
+        """Sum a complete finite numeric column and record the input row count."""
+        values=self._numbers(rows[column]); value=float(values.sum())
+        self.audit.append({'tool':'safe_sum','status':'passed','input_rows':len(rows),
+                           'column':column,'sum':value})
+        return value
+
+    @checked
+    def group_sum(self, rows, *, group_by, column):
+        """Group and reconcile a complete finite numeric measure."""
+        self._key(rows,group_by); values=self._numbers(rows[column])
+        frame=rows[list(group_by)].copy(); frame['_value']=values.to_numpy()
+        result=frame.groupby(list(group_by),as_index=False,sort=False,dropna=False)['_value'].sum()
+        expected=float(values.sum()); actual=float(result['_value'].sum())
+        self._require(math.isclose(actual,expected,rel_tol=1e-10,abs_tol=1e-8),'Grouped sum reconciliation failed')
+        self.audit.append({'tool':'group_sum','status':'passed','input_rows':len(rows),
+                           'group_by':list(group_by),'column':column,'groups':len(result),
+                           'input_total':expected,'output_total':actual})
+        return result
 
     @checked
     def merge(self, left, right, *, left_on, right_on, validate, require_left_coverage=True):

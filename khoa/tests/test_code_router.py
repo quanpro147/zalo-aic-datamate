@@ -44,35 +44,34 @@ class RoutingBudgetTests(unittest.TestCase):
     def test_ok_on_first_answer_uses_one_code_and_one_verify(self):
         result, log, calls = self.solve([])
         self.assertEqual(result, {'type':'number','answer':12})
-        self.assertEqual(self.stages(calls), ['code','verify'])
+        self.assertEqual(self.stages(calls), ['plan','code','verify'])
 
-    def test_fix_allows_one_repair_accepted_without_second_verify(self):
+    def test_fix_requires_successful_review_of_repair(self):
         fix = '{"verdict":"fix","issues":["Wrong filter"],"confidence":0.2}'
-        result, log, calls = self.solve([fix, fix])
-        self.assertEqual(self.stages(calls), ['code','verify','code'])
+        result, log, calls = self.solve([fix])
+        self.assertEqual(self.stages(calls), ['plan','code','verify','code','verify'])
         self.assertEqual(result, {'type':'number','answer':12})
-        self.assertEqual(log['code_candidates'][0]['review']['verdict'], 'repaired')
-        self.assertEqual(calls[2][1]['feedback']['review']['issues'], ['Wrong filter'])
+        self.assertEqual(log['code_candidates'][0]['review']['verdict'], 'ok')
+        self.assertEqual(calls[3][1]['feedback']['review']['issues'], ['Wrong filter'])
         for stage, payload in calls:
-            self.assertNotIn(stage, ('plan','plan_verify','candidate_b','select'))
-            self.assertNotIn('plan', payload)
+            self.assertNotIn(stage, ('plan_verify','candidate_b','select'))
 
     def test_no_answer_after_second_attempt_is_no_result(self):
         result, log, calls = self.solve([], errors=2)
         self.assertEqual(result['type'], 'abstain')
-        self.assertEqual(self.stages(calls), ['code','code'])
+        self.assertEqual(self.stages(calls), ['plan','code','code'])
         self.assertEqual(log['code_fallback'], 'No result after code attempts')
 
     def test_runtime_error_then_rejected_answer_is_no_result(self):
         fix = '{"verdict":"fix","issues":["Wrong filter"],"confidence":0.2}'
         result, log, calls = self.solve([fix], errors=1)
-        self.assertEqual(self.stages(calls), ['code','code','verify'])
+        self.assertEqual(self.stages(calls), ['plan','code','code','verify'])
         self.assertEqual(result['type'], 'abstain')
 
     def test_unusable_verifier_output_is_not_retried_and_gives_no_result(self):
         cut = '{"verdict":"fix","issues":["unfinished'
         result, log, calls = self.solve([cut, cut])
-        self.assertEqual(self.stages(calls), ['code','verify'])
+        self.assertEqual(self.stages(calls), ['plan','code','verify'])
         self.assertEqual(result['type'], 'abstain')
         self.assertEqual(log['code_fallback'], 'Verifier output unusable')
 

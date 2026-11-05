@@ -8,7 +8,7 @@ from .cleaning import key_text, person_key
 from .rule_variants import check_rules
 from .semantic import channel_kind
 
-METRICS = ('revenue','order_count','cancel_count','cancel_rate','avg_order','qty_sold',
+METRICS = ('unsupported','revenue','order_count','cancel_count','cancel_rate','avg_order','qty_sold',
            'top_products','top_customers','top_staff','best_day','best_month','best_hour',
            'days_over','orders_over','customers_over','products_over')
 OPERATIONS = ('total','share','growth','difference','trend','list')
@@ -60,6 +60,14 @@ class Intent:
             raise ValueError('Invalid intent filters')
         if any(not isinstance(x,str) for x in intent.filters.values()):
             raise ValueError('Filter values must be strings')
+        if intent.filters.get('status') not in (None,'all'):
+            raise ValueError('Status subset is unsupported; use a dedicated metric or code')
+        if intent.filters.get('missing') not in (None,'address','gender','group','customer_group','staff','channel','pay_kind','order_ts','prescription','active_ingredient'):
+            raise ValueError('Unknown source role')
+        if intent.filters.get('prescription') not in (None,'yes','no'):
+            raise ValueError('Prescription must be yes/no')
+        if intent.filters.get('weekday') is not None and intent.filters['weekday'] not in tuple(map(str,range(7))):
+            raise ValueError('Weekday must be 0..6')
         for period in [intent.period,intent.compare_to]+intent.periods:
             if period is None:
                 continue
@@ -76,6 +84,22 @@ class Intent:
             raise ValueError('Invalid threshold')
         if not isinstance(intent.splits,list) or any(not isinstance(x,dict) or set(x)-set(FILTERS) or any(not isinstance(v,str) for v in x.values()) for x in intent.splits):
             raise ValueError('Invalid split filters')
+        if intent.splits and (intent.operation!='list' or len(intent.splits)!=len(intent.periods)):
+            raise ValueError('Each split needs exactly one period in a list operation')
+        for split in intent.splits:
+            # Apply the same value contracts to every branch, not just base filters.
+            if split.get('status') not in (None,'all'):
+                raise ValueError('Status subset is unsupported in split filters')
+            if split.get('missing') not in (None,'address','gender','group','customer_group','staff','channel','pay_kind','order_ts','prescription','active_ingredient'):
+                raise ValueError('Unknown source role in split filters')
+            if split.get('prescription') not in (None,'yes','no'):
+                raise ValueError('Prescription must be yes/no in split filters')
+            if split.get('weekday') is not None and split['weekday'] not in tuple(map(str,range(7))):
+                raise ValueError('Weekday must be 0..6 in split filters')
+        if intent.operation=='list' and not intent.periods:
+            raise ValueError('A list operation requires explicit ordered periods')
+        if intent.operation=='share' and not intent.filters:
+            raise ValueError('Share requires an explicit supported numerator subset')
         if intent.threshold_op not in ('ge','gt','le','lt','eq'):
             raise ValueError('Invalid threshold operator')
         return intent
@@ -255,12 +279,18 @@ def run(intent,views,P,rules):
         intent=Intent.from_dict(intent.to_dict() if isinstance(intent,Intent) else intent)
     except (ValueError,TypeError,KeyError) as exc:
         return NotApplicable(str(exc))
+    if intent.metric=='unsupported':
+        return NotApplicable('Intent explicitly declines the metric library')
     ok,reason=check_rules(rules,intent)
     if not ok:
         return NotApplicable(reason)
     for role in ('orders','lines'):
         if not views.valid(role):
             return NotApplicable('Semantic audit failed: '+role)
+    if not views.report.get('roles',{}).get('product_components',{'ok':True})['ok']:
+        if intent.metric in ('qty_sold','top_products','products_over') or any(
+                set(f)&{'product','group','size'} for f in [intent.filters]+intent.splits):
+            return NotApplicable('Item-level metrics require decomposition of composite source cells')
     required={'staff':'staff','channel':'channel','pay_method':'pay_kind','customer':'customers',
               'customer_group':'customer_group','group':'group','gender':'gender','shift':'order_ts','prescription':'prescription',
               'active_ingredient':'active_ingredient','missing':intent.filters.get('missing')}
@@ -274,7 +304,11 @@ def run(intent,views,P,rules):
         required['__time']='order_ts'
     for key,role in required.items():
         if (key.startswith('__') or intent.filters.get(key) or any(split.get(key) for split in intent.splits)) and not views.valid(role):
-            return _answer('unanswerable',reason='Data does not record required role: '+str(role))
+            # A failed mapping/audit is not proof that the original source lacks data.
+            # Only an explicit source absence established by the builder can conclude that.
+            if views.report.get('roles',{}).get(role,{}).get('source_state')=='absent':
+                return _answer('unanswerable',reason='Data does not record required role: '+str(role))
+            return NotApplicable('Required source role is not audited: '+str(role))
     if intent.filters.get('missing'):
         return NotApplicable('Requested extra attribute is present but not implemented')
     if (intent.metric in ('qty_sold','top_products') and intent.rank_by=='quantity') and not views.valid('qty'):

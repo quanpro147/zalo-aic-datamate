@@ -1,5 +1,9 @@
 # Chạy public eval 1000 câu trên Colab Pro A100 40 GB
 
+> **Source hiện hành 2026-11-04:** dùng package `drive_upload_v7/khoa`, để `RESUME_RUN_NAME=''` vì manifest/plan/verifier contracts đã đổi. Source gồm `business-manifest/1`, `compute-plan/1`, registry primitive có version và verifier claim checks; xem [PLANNING_ASSETS.md](PLANNING_ASSETS.md). Không dùng lại `drive_upload_v3` hoặc resume run trước thay đổi này. GPU profile A100/model/KV/workers/context vẫn giữ nguyên.
+
+> **Bản sau PA0.286:** [GENERALIZATION_RELEASE.md](GENERALIZATION_RELEASE.md). Phải tạo run mới (`RESUME_RUN_NAME=''`) vì source/schema/policy đã đổi; không resume output cũ. GPU profile/model/cache và định dạng file nộp giữ nguyên. Điểm mới chỉ biết sau khi người dùng chạy Colab và portal chấm.
+
 Cập nhật 2026-11-04. Đây là luồng hiện hành thay cho H200. Notebook cần chạy là `khoa/colab_run.ipynb`; nó chỉ inference trên `data_raw/public_test`, không đọc gold và không gọi `evaluate.py`.
 
 ## Kết quả tạo ra
@@ -73,7 +77,7 @@ Nếu source hoặc cấu hình đã đổi, workflow từ chối resume; phải
 | Trần mỗi model | dưới 30 GiB |
 | Câu | 300 giây |
 | Toàn inference | 19800 giây (5,5 giờ) |
-| Code / verify | tối đa 2 / 1 |
+| Code / verify | tối đa 2 / 2; repair cũng cần review |
 
 Khi hết ngân sách toàn cục, runner ghi `abstain` cho phần còn lại để file vẫn đủ 1000 câu. Cấu hình này phản ánh giới hạn mỗi model trên máy chấm 2 × 32 GB; không tăng KV chỉ vì A100 có 40 GB.
 
@@ -105,6 +109,6 @@ Nếu lỗi service/runtime, dùng resume cùng thư mục. Nếu lỗi source/c
 
 ## Phạm vi thay đổi
 
-Source public1000 hiện đã gồm NEXT_FIXES 1–3: sandbox shim/static checks, safe code extraction và debt binding reference IDs. Verifier policy, model/sampling, số lượt và cấu hình GPU không đổi. Đây mới là CPU/replay acceptance; public1000 là GPU/model run đầu tiên của source này, nên chưa có PA hoặc bằng chứng debt dispatch thật.
+Đoạn NEXT_FIXES/debt binder này là lịch sử của source public1000 cũ. Source hiện hành đã thay binder bằng compute plan tổng quát và evidence verifier; vẫn chưa có PA/model run mới, vì vậy CPU/mock acceptance không được diễn giải thành accuracy.
 
 Kiểm local: **197/197 unit tests đạt**; synthetic mock100 0 lỗi; mock runner/finalizer ghi đủ 1000/1000 ID, missing/extra 0. Mock dùng abstain và không đo chất lượng. Receipts: [NEXT_FIXES](validation/next_fixes_acceptance.json), [public workflow](validation/public1000_acceptance.json).
