@@ -10,6 +10,11 @@ CLAIM_CHECK={'type':'object','properties':{
     'issue':{'type':['string','null'],'maxLength':200},
 },'required':['step_id','status','evidence_refs','issue'],'additionalProperties':False}
 SCHEMAS = {
+    'chase_plan': {'type':'object','properties':{
+        'steps':{'type':'array','items':{'type':'string'},'maxItems':6},
+        'checks':{'type':'array','items':{'type':'string'},'maxItems':4},
+        'example':{'type':'string'}},
+        'required':['steps','checks','example'],'additionalProperties':False},
     'bind': BIND_SCHEMA,
     'plan': COMPUTE_PLAN_SCHEMA,
     'probe': PROBE_SCHEMA,
@@ -25,6 +30,8 @@ SCHEMAS = {
 
 
 def contract_instruction(stage):
+    if stage=='chase_plan':
+        return 'Return the requested JSON plan only. Use runtime schema and rulebook. Never output a final answer or executable code.'
     if stage=='bind':
         return 'Return ONLY the debt binding JSON schema, no Python/SQL or numeric answer. Use only IDs from reference_catalog. Choose tool=none when runtime evidence or requested reduction is unsupported; filler fields are ignored for a decline. This replaces the first code attempt.'
     if stage=='probe':

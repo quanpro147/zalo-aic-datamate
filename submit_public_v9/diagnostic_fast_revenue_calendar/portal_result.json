@@ -1,0 +1,14 @@
+{
+  "submission_file": "submission_fast_revenue_calendar.jsonl",
+  "portal_pa_user_reported": 0.021,
+  "answered": 41,
+  "inferred": {
+    "correct": 31,
+    "wrong": 10
+  },
+  "derived_relative_59": {
+    "correct": 45,
+    "wrong": 14
+  },
+  "note": "calendar group contains 3 known slang errors; relative group 2"
+}

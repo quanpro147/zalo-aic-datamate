@@ -19,6 +19,17 @@ import pandas as pd
 
 
 class ProfileTests(unittest.TestCase):
+    def test_g4_profile_fits_96gb_and_rejects_smaller_cards(self):
+        args=Namespace(profile='g4',max_num_batched_tokens=None)
+        profile=resolve_settings(args,97887)
+        self.assertEqual((profile['workers'],args.max_num_seqs,args.max_model_len),(12,12,32768))
+        self.assertEqual((args.coder_max_num_batched_tokens,args.verifier_max_num_batched_tokens),(8192,4096))
+        # weights+non-torch (18.95/10.17) + activation (2.08/1.29) + KV must stay inside each pool cap and the card.
+        coder=18.95+2.08+args.coder_kv_gib; verifier=10.17+1.29+args.verifier_kv_gib
+        self.assertLess(coder,profile['coder_pool_gib']); self.assertLess(verifier,profile['verifier_pool_gib'])
+        self.assertLess(coder+verifier,args.colocated_limit_gib)
+        with self.assertRaises(ValueError): resolve_settings(Namespace(profile='g4',max_num_batched_tokens=None),81920)
+
     def test_a10080_profile_and_explicit_overrides(self):
         args=Namespace(profile='a10080',max_num_batched_tokens=None)
         profile=resolve_settings(args,81920)
@@ -109,6 +120,22 @@ class ServiceTests(unittest.TestCase):
         self.assertEqual((payload['temperature'],payload['top_k'],payload['seed']),(0.6,20,0))
         self.assertEqual(llm.last_call_info()['reasoning'],'look at orders')
 
+    def test_complete_n_requests_and_records_independent_choices(self):
+        llm=LocalLLM(thinking=True); session=mock.Mock()
+        response=mock.Mock(status_code=200)
+        response.json.return_value={'choices':[
+            {'index':0,'message':{'content':"answer('number',1)"},'finish_reason':'stop'},
+            {'index':1,'message':{'content':"answer('number',2)"},'finish_reason':'length'}],
+            'usage':{'completion_tokens':20}}
+        session.post.return_value=response
+        with mock.patch.object(llm,'session',return_value=session):
+            result=llm.complete_n('coder','system','question',2,stage='code',thinking=False,
+                                  temperature=.7,top_p=.95,seed=123)
+        self.assertEqual(result,["answer('number',1)","answer('number',2)"])
+        payload=session.post.call_args.kwargs['json']
+        self.assertEqual((payload['n'],payload['temperature'],payload['top_p'],payload['seed']),(2,.7,.95,123))
+        self.assertEqual([x['finish_reason'] for x in llm.last_call_infos()],['stop','length'])
+
     def test_only_code_and_verify_think_other_stages_stay_greedy(self):
         llm=LocalLLM(thinking=True); session=mock.Mock()
         response=mock.Mock(status_code=200)
@@ -180,6 +207,30 @@ class ServiceTests(unittest.TestCase):
             report=json.loads(path.read_text())
             self.assertEqual(report['status'],'failed')
             self.assertEqual(len(report['calls']),2)
+
+    def test_code_vote_warmup_skips_unused_plan_and_code_verifier(self):
+        from datamate.metrics import Intent
+        class VoteWarmupLLM:
+            def __init__(self): self.stages=[]
+            def check_ready(self): return True
+            def complete(self,role,system,prompt,stage='',timeout=120):
+                self.stages.append(stage)
+                if stage=='code': return "answer('number',1)"
+                if stage=='intent': return json.dumps(Intent('revenue',{'start':'2026-01-01','end':'2026-01-31'}).to_dict())
+                if stage=='normalize': return json.dumps({'question':'Doanh thu tháng 1/2026 là bao nhiêu?'})
+                if stage=='probe': return json.dumps({'checks':[{'op':'date_bounds','table':'sales','columns':['order date'],
+                    'right_table':None,'right_columns':[],'value':None,'limit':1}]})
+                if stage=='intent_verify': return json.dumps({'choice':'rules','issues':[],
+                    'rules_issues':[],'llm_issues':[]})
+                raise AssertionError(stage)
+            def last_call_info(self): return None
+        llm=VoteWarmupLLM()
+        with tempfile.TemporaryDirectory() as directory:
+            report=warmup_servers(Path(directory)/'warmup.json',concurrency=6,prompt_chars=100,
+                                  llm=llm,thinking=False,code_vote=True)
+        self.assertEqual(report['status'],'passed')
+        self.assertFalse({'plan','verify','select'} & set(llm.stages))
+        self.assertTrue({'code','intent_verify'} <= set(llm.stages))
 
     def test_failed_warmup_preserves_stage_and_truncated_reasoning(self):
         class EmptyThinking:

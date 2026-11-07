@@ -49,7 +49,8 @@ def summarize(run_dir: Path, gold: dict, questions: list) -> dict:
         log = logs.get(qid, {})
         path = log.get('path', 'missing_log')
         paths[(path, outcome[qid])] += 1
-        seconds.append(log.get('seconds') or 0)
+        if isinstance(log.get('seconds'),(int,float)):
+            seconds.append(log['seconds'])
         for event in log.get('events', []):
             if event.get('stage') == 'verify':
                 verify['calls'] += 1
@@ -78,13 +79,18 @@ def summarize(run_dir: Path, gold: dict, questions: list) -> dict:
         'code_raw_first_answer': dict(raw_a), 'code_accepted_from': dict(final_attempt),
         'verify': dict(verify), 'code_fallback': dict(fallback.most_common()),
         'seconds_per_question': {'p50': percentile(seconds, .5), 'p95': percentile(seconds, .95),
-                                 'max': max(seconds) if seconds else None},
+                                 'max': max(seconds) if seconds else None,
+                                 'observed_logs':len(seconds)},
         'run_status': {k: status.get(k) for k in ('elapsed_seconds', 'inference_seconds', 'status') if k in status},
         'outcomes': outcome,
     }
 
 
 def main():
+    # Windows terminals often inherit cp1252; comparison files always remain UTF-8.
+    if hasattr(sys.stdout,'reconfigure'):
+        try: sys.stdout.reconfigure(encoding='utf-8',errors='replace')
+        except (LookupError,ValueError): pass
     parser = argparse.ArgumentParser()
     parser.add_argument('--split_dir', required=True, type=Path)
     parser.add_argument('--out', required=True, type=Path)

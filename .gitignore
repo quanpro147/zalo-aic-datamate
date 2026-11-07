@@ -1,1 +1,8 @@
 data_raw/
+__pycache__/
+.pytest_cache/
+*.py[cod]
+.cache_local/
+.cache_sample*/
+drive_upload/
+drive_upload_*/

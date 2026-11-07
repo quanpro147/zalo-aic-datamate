@@ -37,6 +37,21 @@ PROFILES = {
         'colocated_limit_gib': 78.0,
         **MODEL_BUDGET,
     },
+    # Colab G4 = 1 x RTX PRO 6000 Blackwell 96GB (sm_120, như 5090). Chỉ để chạy chẩn đoán nhanh:
+    # 12 worker thay vì 6, KV 16/6 GiB (peak đo ở 8 worker: 3.7/1.3 GiB) nên không preempt, prefill
+    # chunk 8192/4096 (activation 9B đo 2.08 GiB ở 8192). Ước lượng ~37.5 + ~17.5 GiB << 95.6 GiB.
+    # Không đại diện footprint 32GB của máy chấm (device_limit 48): dùng a10040/conservative cho việc đó.
+    'g4': {
+        'coder_gpu_memory': .55, 'verifier_gpu_memory': .30,
+        'coder_pool_gib': 48.0, 'verifier_pool_gib': 26.0,
+        'startup_reserve_mib': 1024, 'runtime_reserve_mib': 6144,
+        'colocated_limit_gib': 92.0,
+        **MODEL_BUDGET,
+        'coder_kv_gib': 16.0, 'verifier_kv_gib': 6.0,
+        'device_limit_gib': 48.0,
+        'coder_max_num_batched_tokens': 8192, 'verifier_max_num_batched_tokens': 4096,
+        'workers': 12, 'max_num_seqs': 12, 'warmup_concurrency': 12,
+    },
     # Máy chấm 2 x 32GB: mỗi model một card.
     'conservative': {
         'coder_gpu_memory': .60, 'verifier_gpu_memory': .32,
@@ -47,7 +62,7 @@ PROFILES = {
     },
 }
 
-MIN_TOTAL_MIB = {'a10080': 70000, 'a10040': 38000, 'conservative': 0}
+MIN_TOTAL_MIB = {'g4': 90000, 'a10080': 70000, 'a10040': 38000, 'conservative': 0}
 
 
 def profile_for_memory(total_mib):

@@ -90,6 +90,8 @@ ALIASES['pay_kind']+='|phuong thuc'
 ALIASES['channel']+='|nguon don|nguon ban|loai ban'
 # Customer tier columns ("Hạng") only count inside a customer catalogue; "hang" elsewhere means goods.
 TIER_COLUMNS=('hang','hang khach','hang thanh vien','hang kh')
+# key_text of quantity-less bill adjustment rows (generic shop wording, not a store list).
+ADJUSTMENT_ROW=r'^(?:voucher|ma giam|giam gia|chiet khau|khuyen mai|dung \d+ diem|tru diem|doi diem|phi ship|phi giao|phi van chuyen|ship|vat|thue(?: gtgt)?)\b'
 NAME_COLUMNS=('ten','ho ten','ho va ten','ten goi','ten nhan vien','ten nv','name','staff name')
 
 @dataclass
@@ -98,6 +100,7 @@ class Views:
     lines: pd.DataFrame = field(default_factory=pd.DataFrame)
     products: pd.DataFrame = field(default_factory=pd.DataFrame)
     payments: pd.DataFrame = field(default_factory=pd.DataFrame)
+    adjustments: pd.DataFrame = field(default_factory=pd.DataFrame)
     returns: pd.DataFrame = field(default_factory=pd.DataFrame)
     customers: pd.DataFrame = field(default_factory=pd.DataFrame)
     report: dict = field(default_factory=dict)
@@ -180,8 +183,22 @@ def _continuations(df,mapping,flat=False):
                 'customer_group','staff','channel','pay_kind','header_goods_total')
         cols=list(dict.fromkeys(mapping[f] for f in fields if f in mapping and mapping[f]!=col))
         if cols:
-            df[cols]=df.groupby(col,dropna=False)[cols].ffill()
+            df[cols]=df.groupby(source+[col],dropna=False)[cols].ffill()
     return df.drop_duplicates(subset=[c for c in df if not str(c).startswith('_')]).reset_index(drop=True)
+
+
+def clean_sales_rows(df, readme=''):
+    """Restore continuation fields on a flat sales table; reject other table shapes.
+
+    File/sheet boundaries are respected when filling IDs. This uses the same audited
+    normalization as semantic views, while preserving the original column names.
+    """
+    mapping=_mapping(df,readme)
+    if not all(key in mapping for key in ('order_id','order_date','product_name')):
+        raise ValueError('clean_sales_rows needs a flat sales table with order ID, date and product')
+    if not any(key in mapping for key in ('qty','line_amount')):
+        raise ValueError('clean_sales_rows needs a sales quantity or line amount column')
+    return _continuations(_drop_totals(df,mapping),mapping,flat=True)
 
 
 def _build(tables, meta):
@@ -298,6 +315,14 @@ def _build(tables, meta):
     lines.loc[absent,'product_code'] = lines.loc[absent,'product_name'].map(key_text)
     for c in ('qty','qty_base','line_amount','unit_price','cost_unit'):
         lines[c] = pd.to_numeric(lines[c],errors='coerce')
+    # Bill-level adjustment rows written between goods lines (voucher, loyalty points, shipping
+    # fee, whole-bill discount) carry no quantity. They are not goods: revenue excludes bill
+    # discounts and shipping (rulebook "Doanh thu một đơn"). A service fee stays a revenue line.
+    if 'qty' in lm:
+        adjustment = (lines['qty'].isna() | lines['qty'].eq(0)) & lines['product_name'].map(key_text).str.contains(ADJUSTMENT_ROW,regex=True)
+        views.adjustments = lines.loc[adjustment,['order_id','product_name','line_amount']].reset_index(drop=True)
+        lines = lines.loc[~adjustment].reset_index(drop=True)
+        report['adjustment_rows'] = int(adjustment.sum())
     if products.empty:
         products = lines[['product_code','product_name','unit']].drop_duplicates('product_code').rename(columns={'product_code':'code','product_name':'name','unit':'base_unit'})
         products['group'] = ''

@@ -106,9 +106,15 @@ class Intent:
 
 
 def equivalent(a,b):
+    import unicodedata
+    def unit_key(value):
+        if value is None: return None
+        text=unicodedata.normalize('NFD',str(value).casefold().replace('đ','d'))
+        return ''.join(c for c in text if unicodedata.category(c)!='Mn').strip()
     def canonical(value):
         data=value.to_dict()
         if data['metric']!='qty_sold': data['unit']=None
+        else: data['unit']=unit_key(data.get('unit'))
         if not data['metric'].startswith('top_') and not data['metric'].startswith('best_'):
             data['rank_by']=None;data['k']=1
         return data

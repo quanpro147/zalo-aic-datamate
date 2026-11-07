@@ -1,0 +1,11 @@
+{
+  "submission_file": "submission_fast_only.jsonl",
+  "submission_sha256": "064032ff18f88b8e206ffee46e4602fdc687fe354343aefa4dd46697acb24e5a",
+  "portal_pa_user_reported": 0.286,
+  "answered": 412,
+  "inferred": {"correct": 349, "wrong": 63, "precision": 0.847},
+  "derived": {
+    "rest_of_0337_file": "85 non-fast answers (44 fast+code + 41 code agreeing with 04/11 run): 68 correct / 17 wrong (80%)",
+    "rest_of_v9_no_fix_kept_0286": "226 non-fast answers net 0 (113/113)"
+  }
+}

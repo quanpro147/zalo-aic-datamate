@@ -1,5 +1,7 @@
 # Review kế hoạch `PLAN_9B_4B_CODE_PATH_REVIEW.md` — Claude, 2026-11-05
 
+> **Cập nhật 2026-11-05:** M0 và M0b đã chạy; v8 (verifier không chặn) + M1 (code làm trọng tài khi intent không đồng thuận) + zero_guard đã vào source. Thứ tự và việc tiếp theo hiện hành ở [PLAN_V8_PUBLIC.md](PLAN_V8_PUBLIC.md) mục 7; giai đoạn/ngày bên dưới vẫn đúng về khung (Docker 5090 trước ~12/11, fine-tune verifier ưu tiên 1 vì 4B `fix` không phân biệt được đúng/sai).
+
 Kết luận ngắn: **phân tích kỹ thuật trong kế hoạch phần lớn đúng, nhưng thứ tự ưu tiên sai so với bằng chứng và thời gian còn lại.** Còn 11 ngày tới hạn Docker 16/11; repo chưa có Dockerfile, chưa chạy trên 2×5090. Hai release (generalization + v7 planning assets) đã chồng lên nhau mà **chưa có điểm model nào**. Không nên xây thêm kiến trúc (requirements 4B, provenance đầy đủ, typed executor) trước khi đo v7.
 
 ## 1. Findings theo mức độ

@@ -187,7 +187,7 @@ def stop_process(proc):
 def main():
     p=argparse.ArgumentParser(); p.add_argument('--coder_model',default='Qwen/Qwen3.5-9B')
     p.add_argument('--verifier_model',default='Qwen/Qwen3.5-4B'); p.add_argument('--log_dir',type=Path,default=Path('khoa/server_logs'))
-    p.add_argument('--profile',choices=['auto','a10080','a10040','conservative'],default='auto')
+    p.add_argument('--profile',choices=['auto','g4','a10080','a10040','conservative'],default='auto')
     p.add_argument('--quantization',default=None); p.add_argument('--max_model_len',type=int)
     p.add_argument('--startup_timeout',type=int,default=900); p.add_argument('--offline',action='store_true')
     p.add_argument('--max_num_seqs',type=int,help='Maximum active sequences per model server')
@@ -210,8 +210,13 @@ def main():
     p.add_argument('--coder_process_limit_gib',type=float,default=None,help='Measured process-family guard; default = device_limit_gib')
     p.add_argument('--reasoning_parser',default='qwen3',help="vLLM reasoning parser (Qwen3.5 model card: qwen3); '' disables")
     p.add_argument('--no_thinking',action='store_true',help='Warm up with thinking disabled (must match run.py)')
+    p.add_argument('--coder_only',action='store_true',help='Launch only the 9B coder (for --code_vote --no_verifier)')
+    p.add_argument('--code_vote',action='store_true',help='Warm only stages used by the code-vote pipeline')
+    p.add_argument('--chase_vote',action='store_true',help='Warm chase planning and pairwise selector stages')
     a=p.parse_args(); a.log_dir.mkdir(parents=True,exist_ok=True)
     layout=gpu_layout(); launched=[]
+    roles=[('coder',a.coder_model)] if a.coder_only else [('coder',a.coder_model),('verifier',a.verifier_model)]
+    layout=layout[:len(roles)]
     a.kv_flag=kv_cache_flag()
     if not a.kv_flag:
         msg='Installed vLLM does not support --kv-cache-memory-bytes; KV would be sized from a VRAM fraction and the footprint would differ between A100 and the 32GB target.'
@@ -219,14 +224,14 @@ def main():
         print('WARNING: '+msg,flush=True)
     for value in [a.startup_reserve_mib,a.runtime_reserve_mib]:
         if value is not None and value<0: p.error('Memory reserves must be nonnegative')
-    for i,override in enumerate([a.coder_gpu_memory,a.verifier_gpu_memory]):
+    for i,override in enumerate([a.coder_gpu_memory]+([] if a.coder_only else [a.verifier_gpu_memory])):
         if override is not None:
             if not 0<override<1: p.error('GPU memory fractions must be between 0 and 1')
             layout[i]=(layout[i][0],override)
-    if layout[0][0]==layout[1][0] and sum(x[1] for x in layout)>.99+1e-9:
+    if len(layout)>1 and layout[0][0]==layout[1][0] and sum(x[1] for x in layout)>.99+1e-9:
         p.error('Two servers on one GPU must use combined fractions <= 0.99')
     try:
-        for i,(role,model) in enumerate([('coder',a.coder_model),('verifier',a.verifier_model)]):
+        for i,(role,model) in enumerate(roles):
             gpu,target_fraction=layout[i]; port=8000+i
             import socket
             with socket.socket() as sock:
@@ -245,7 +250,7 @@ def main():
                     if a.coder_process_limit_gib is None: a.coder_process_limit_gib=a.device_limit_gib
                     print(f'Profile: {a.effective_profile}; runtime reserve={a.runtime_reserve_mib:.0f} MiB; '
                           f'KV coder/verifier={a.coder_kv_gib}/{a.verifier_kv_gib} GiB; per-model limit={a.device_limit_gib} GiB',flush=True)
-                if attempt==0 and i==0 and layout[0][0]==layout[1][0]:
+                if attempt==0 and i==0 and len(layout)>1 and layout[0][0]==layout[1][0]:
                     fits=[static_fit(r,m,a) for r,m in (('coder',a.coder_model),('verifier',a.verifier_model))]
                     if all(fits):
                         total=round(sum(f['estimate_gib'] for f in fits),2)
@@ -319,13 +324,13 @@ def main():
                         continue
                 raise RuntimeError(failure_message(role,logfile,proc.poll() is None))
             print(f'{role}: http://127.0.0.1:{port}/v1 pid={proc.pid}',flush=True)
-        if layout[0][0]==layout[1][0]:
+        if len(layout)>1 and layout[0][0]==layout[1][0]:
             used={r:json.loads((a.log_dir/(r+'.config.json')).read_text(encoding='utf-8')).get('footprint') or {} for r in ('coder','verifier')}
             total=round(sum(f.get('footprint_gib',0) for f in used.values()),2)
             (a.log_dir/'colocated_footprint.json').write_text(json.dumps({'gpu':layout[0][0],'total_gib':total,
                 'limit_gib':a.colocated_limit_gib,**{r:f.get('footprint_gib') for r,f in used.items()}},indent=2),encoding='utf-8')
             print(f'Both models on GPU {layout[0][0]}: measured total {total} GiB',flush=True)
-        pids={role:proc.pid for role,proc in zip(['coder','verifier'],launched)}
+        pids={role:proc.pid for (role,_),proc in zip(roles,launched)}
         (a.log_dir/'pids.json').write_text(json.dumps(pids),encoding='utf-8')
         if not a.skip_vram_monitor:
             with (a.log_dir/'vram_monitor.log').open('a') as monitor_log:
@@ -342,7 +347,9 @@ def main():
                 raise RuntimeError('VRAM monitor did not start; inspect vram_monitor.log')
         if not a.skip_warmup:
             from warmup_servers import warmup_servers
-            report=warmup_servers(a.log_dir/'warmup.json',a.warmup_concurrency,a.warmup_prompt_chars,thinking=not a.no_thinking)
+            report=warmup_servers(a.log_dir/'warmup.json',a.warmup_concurrency,a.warmup_prompt_chars,
+                                  thinking=not a.no_thinking,coder_only=a.coder_only,code_vote=a.code_vote,
+                                  chase_vote=a.chase_vote)
             for gpu in sorted({x[0] for x in layout}):
                 record_snapshot(a.log_dir/'gpu_memory.jsonl','after_chat_warmup','both',gpu_memory_snapshot(gpu))
             print(f'Real chat warmup passed: {len(report["calls"])} calls in {report["seconds"]:.1f}s',flush=True)

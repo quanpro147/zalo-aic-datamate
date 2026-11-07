@@ -39,8 +39,9 @@ def main():
     args=p.parse_args()
     import pynvml
     pynvml.nvmlInit()
-    roots=json.loads((args.log_dir/'pids.json').read_text())
-    roots={role:roots[role] for role in ('coder','verifier')}
+    recorded=json.loads((args.log_dir/'pids.json').read_text())
+    roots={role:recorded[role] for role in ('coder','verifier') if role in recorded}
+    if not roots: raise RuntimeError('No model PIDs recorded')
     devices={role:pynvml.nvmlDeviceGetHandleByIndex(int(json.loads((args.log_dir/(role+'.config.json')).read_text())['gpu'])) for role in roots}
     peaks={role:0 for role in roots}
     limits={'coder':args.coder_limit_gib,'verifier':args.verifier_limit_gib}

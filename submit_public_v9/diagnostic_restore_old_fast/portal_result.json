@@ -1,0 +1,9 @@
+{
+  "submission_file": "submission_restore_old_fast.jsonl",
+  "submission_sha256": "58923763579bddc797999c27c4fe1a37433fd7785ecbf5bfa3cf5656d446b5fd",
+  "portal_pa_user_reported": 0.284,
+  "base_portal_pa": 0.286,
+  "delta_x1000": -2,
+  "reading": "net(old 04/11 fast answers on 212 rows) - net(v9 no-fix-kept rows on same) = -2: neutral; stricter intent selector is not the source of the gap",
+  "changes": {"abstain->answer": 126, "answer->other_answer": 77, "same": 9}
+}

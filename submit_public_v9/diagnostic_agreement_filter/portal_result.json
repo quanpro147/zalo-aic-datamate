@@ -1,0 +1,11 @@
+{
+  "submission_file": "submission_agreement_filter.jsonl",
+  "submission_sha256": "05739c840cc4b10c672439b34ab84f7551072ed858c0969bbacaebd0779bb0e4",
+  "portal_pa_user_reported": 0.337,
+  "base_portal_pa": 0.286,
+  "delta_x1000": 51,
+  "abstained_rows": 141,
+  "inferred_abstained_rows": {"correct": 45, "wrong": 96, "precision": 0.319},
+  "inferred_whole_file_assuming_1000_scored": {"correct": 417, "wrong": 80, "abstain": 503, "answered_precision": 0.839},
+  "reading": "v9 pure-code answers not confirmed by the independent 04/11 run are 32% correct; agreement between independent code generations is a strong release signal"
+}

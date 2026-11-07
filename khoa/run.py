@@ -38,13 +38,36 @@ def main():
     p.add_argument('--total_budget',type=float,default=19800,help='Whole inference budget in seconds, including data loading')
     p.add_argument('--model_max_inflight',type=int,default=6,help='Maximum simultaneous requests across both models')
     p.add_argument('--no_thinking',action='store_true',help='Disable Qwen thinking at every stage (default: on)')
-    p.add_argument('--repair_policy',choices=['verify','accept','fallback'],default='verify',
+    p.add_argument('--repair_policy',choices=['verify','accept','fallback'],default='fallback',
                    help='verify: a repair needs its own 4B ok (v7); accept: executed repair accepted after one verify; fallback: accept + keep the reviewed answer if the repair does not run')
     p.add_argument('--first_code_thinking',action='store_true',help='Enable thinking on the first code attempt too')
+    p.add_argument('--fast_disagree',choices=['release','code'],default='code',
+                   help='Rule/LLM intents differ: release the selected intent (v8) or require code corroboration (M1)')
+    p.add_argument('--no_zero_guard',action='store_true',help='Release code-path 0/empty answers without verifier ok')
+    p.add_argument('--code_vote',action='store_true',help='Use independent code generation and execution voting; bypass plan/code verifier')
+    p.add_argument('--code_vote_k',type=int,default=4,help='Independent program slots per code-path question (2..8)')
+    p.add_argument('--code_vote_min',type=int,default=2,help='Votes required for a normal answer')
+    p.add_argument('--code_vote_zero_min',type=int,default=3,help='Votes required for zero/empty answers')
+    p.add_argument('--code_vote_strategy',choices=['sampling','prompt','hybrid','routes','chase'],default='hybrid',
+                   help='routes: Pandas schema-first + SQL query-plan + decomposition; other modes retain v10 ablations')
+    p.add_argument('--code_vote_min_families',type=int,default=1,
+                   help='Distinct route families required in the winning answer cluster')
+    p.add_argument('--no_verifier',action='store_true',help='With --code_vote, skip the 4B for intent disagreement too')
+    p.add_argument('--code_vote_sequential',action='store_true',help='Generate/repair vote slots one by one (default: concurrent)')
+    p.add_argument('--code_vote_repair_cap',type=float,default=90,help='Seconds allowed per vote-slot repair request')
+    p.add_argument('--code_vote_fast_strict',action='store_true',
+                   help='Hard fast answers need a code-vote winner (default: legacy fast release rule)')
     args=p.parse_args()
+    if not 10<=args.code_vote_repair_cap<=300: p.error('--code_vote_repair_cap must be in 10..300')
     started=time.monotonic()
     deadline=started+args.total_budget
     if args.concurrency<1 or args.model_max_inflight<1 or not 0<=args.max_retries<=5: p.error('concurrency/inflight >= 1 and 0 <= max_retries <= 5 required')
+    if not 2<=args.code_vote_k<=8: p.error('--code_vote_k must be in 2..8')
+    if not 1<=args.code_vote_min<=args.code_vote_k or not 1<=args.code_vote_zero_min<=args.code_vote_k:
+        p.error('vote thresholds must be in 1..code_vote_k')
+    if not 1<=args.code_vote_min_families<=args.code_vote_k:
+        p.error('--code_vote_min_families must be in 1..code_vote_k')
+    if args.no_verifier and not args.code_vote: p.error('--no_verifier requires --code_vote')
     split=args.split_dir; data=args.data_dir or split/'data'
     # Deliberately never read answers.jsonl in inference.
     questions=read_jsonl(split/'questions.jsonl')
@@ -63,6 +86,13 @@ def main():
         'thinking':args.backend=='vllm' and not args.no_thinking,
         'coder_url':args.coder_url,'verifier_url':args.verifier_url,
         'max_retries':args.max_retries,'time_budget':args.time_budget,'total_budget':args.total_budget,
+        'agent_config':{'repair_policy':args.repair_policy,'first_code_thinking':args.first_code_thinking,
+            'fast_disagree':args.fast_disagree,'zero_guard':not args.no_zero_guard,
+            'code_vote':args.code_vote,'code_vote_k':args.code_vote_k,'code_vote_min':args.code_vote_min,
+            'code_vote_zero_min':args.code_vote_zero_min,'code_vote_strategy':args.code_vote_strategy,
+            'code_vote_min_families':args.code_vote_min_families,'no_verifier':args.no_verifier,
+            'code_vote_parallel':not args.code_vote_sequential,'code_vote_repair_cap':args.code_vote_repair_cap,
+            'code_vote_fast_strict':args.code_vote_fast_strict},
         'inputs':{name:hashlib.sha256((split/name).read_bytes()).hexdigest()
                   for name in ['questions.jsonl','rulebook.md','calendar.csv']}}
     if args.resume and args.out.exists():
@@ -85,7 +115,8 @@ def main():
     groups=defaultdict(list)
     for q in questions:
         if q['id'] not in done: groups[q['business_id']].append(q)
-    llm=MockLLM() if args.backend=='mock' else LocalLLM(args.coder_url,args.verifier_url,thinking=not args.no_thinking,max_inflight=args.model_max_inflight)
+    llm=MockLLM() if args.backend=='mock' else LocalLLM(args.coder_url,args.verifier_url,thinking=not args.no_thinking,
+                                                        max_inflight=args.model_max_inflight,verifier_enabled=not args.no_verifier)
     stop=threading.Event()
     if args.backend=='vllm':
         try: llm.check_ready()
@@ -112,7 +143,15 @@ def main():
                 profiler=Profiler.cached(business_path,tables,meta)
                 sandbox=Sandbox(business_path,calendar,rulebook)
                 agent=Agent(llm,profiler,sandbox,rulebook,calendar,args.max_retries,args.time_budget,views=views,
-                            repair_policy=args.repair_policy,first_code_thinking=args.first_code_thinking)
+                            repair_policy=args.repair_policy,first_code_thinking=args.first_code_thinking,
+                            fast_disagree=args.fast_disagree,zero_guard=not args.no_zero_guard,
+                            code_vote=args.code_vote,code_vote_k=args.code_vote_k,
+                            code_vote_min=args.code_vote_min,code_vote_zero_min=args.code_vote_zero_min,
+                            code_vote_strategy=args.code_vote_strategy,
+                            code_vote_min_families=args.code_vote_min_families,no_verifier=args.no_verifier,
+                            code_vote_parallel=not args.code_vote_sequential,
+                            code_vote_repair_cap=args.code_vote_repair_cap,
+                            code_vote_fast_strict=args.code_vote_fast_strict)
             except ModelServerError as exc:
                 stop.set(); yield batch[0],STOP,{**failure(batch[0],'business_init',exc,begin),'infrastructure_error':True}
                 return

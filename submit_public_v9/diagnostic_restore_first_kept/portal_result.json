@@ -1,0 +1,33 @@
+{
+  "source": "user-reported portal score; not independently verified",
+  "submission_file": "submission_restore_first_kept.jsonl",
+  "submission_sha256": "4cc66f7aaeee13300bca8f1888909613fabb31d66b35089e878f2ad4372b1dbb",
+  "comparison_pa": 0.286,
+  "variant_pa": 0.270,
+  "delta_pa": -0.016,
+  "inference_assumption": "All 1000 questions scored with PA=(correct-wrong)/1000",
+  "restored_first_attempt_cohort": {
+    "count": 48,
+    "inferred_correct": 16,
+    "inferred_wrong": 32,
+    "inferred_precision": 0.3333333333333333,
+    "net_points": -16
+  },
+  "second_attempt_cohort_by_subtraction": {
+    "count": 84,
+    "inferred_correct": 38,
+    "inferred_wrong": 46,
+    "inferred_precision": 0.4523809523809524,
+    "net_points": -8
+  },
+  "variant_inferred_counts": {
+    "correct": 478,
+    "wrong": 208,
+    "abstain": 314
+  },
+  "limitations": [
+    "Aggregate inference only, no per-question correctness labels",
+    "The second cohort is inferred from the previous 132-answer diagnostic",
+    "No causal conclusion about other online repair policies or other data distributions"
+  ]
+}

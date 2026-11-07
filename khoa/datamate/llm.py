@@ -12,7 +12,7 @@ class ModelServerError(RuntimeError):
     """Shared inference service is unavailable; stop the batch, preserve progress."""
 
 
-STAGE_TOKENS = {'verify':896,'select':256,'code':3072,'candidate_b':3072,'warmup':16,'intent':512,'intent_verify':512,
+STAGE_TOKENS = {'verify':896,'select':256,'chase_plan':512,'code':3072,'candidate_b':3072,'warmup':16,'intent':512,'intent_verify':512,
                 'schema_map':1024,'normalize':192,'probe':512,'plan':1536,'bind':3072}
 # Reasoning only where it pays: 9B writing code and the 4B verifying it. Language/intent/selection
 # stages stay non-thinking and greedy so they remain fast and deterministic.
@@ -93,8 +93,11 @@ def code_response(text):
 
 
 class LocalLLM:
-    def __init__(self, coder_url='http://127.0.0.1:8000/v1', verifier_url='http://127.0.0.1:8001/v1', thinking=True, max_inflight=8):
-        self.urls = {'coder': coder_url.rstrip('/'), 'verifier': verifier_url.rstrip('/')}
+    def __init__(self, coder_url='http://127.0.0.1:8000/v1', verifier_url='http://127.0.0.1:8001/v1', thinking=True, max_inflight=8,
+                 verifier_enabled=True):
+        self.urls = {'coder': coder_url.rstrip('/')}
+        if verifier_enabled:
+            self.urls['verifier'] = verifier_url.rstrip('/')
         self.thinking = thinking
         self.failed = threading.Event()
         self.failure_reason = None
@@ -133,8 +136,33 @@ class LocalLLM:
     def last_call_info(self):
         return getattr(self._local,'call_info',None)
 
+    def last_call_infos(self):
+        return getattr(self._local,'call_infos',None)
+
     def complete(self, role, system, prompt, stage='', timeout=120, thinking=None, reasoning_budget=None):
+        return self._complete(role,system,prompt,stage,timeout,thinking,reasoning_budget,n=1,
+                              temperature=None,top_p=None,seed=0)[0]
+
+    def complete_n(self, role, system, prompt, n, stage='', timeout=120, thinking=None, reasoning_budget=None,
+                   temperature=.7, top_p=.95, seed=0):
+        """Return ``n`` independent OpenAI-compatible choices from one shared-prefix request.
+
+        The caller owns strategy diversity; this method only supplies sampling diversity and
+        records per-choice metadata.  ``complete`` stays byte-for-byte compatible with the
+        previous greedy single-choice request.
+        """
+        if isinstance(n,bool) or not isinstance(n,int) or not 1<=n<=8:
+            raise ValueError('n must be an integer in 1..8')
+        if not 0<temperature<=2 or not 0<top_p<=1:
+            raise ValueError('temperature must be in (0,2] and top_p in (0,1]')
+        return self._complete(role,system,prompt,stage,timeout,thinking,reasoning_budget,n=n,
+                              temperature=temperature,top_p=top_p,seed=seed)
+
+    def _complete(self, role, system, prompt, stage, timeout, thinking, reasoning_budget, n,
+                  temperature, top_p, seed):
         import time
+        if role not in self.urls:
+            raise ValueError(f'{role} model is disabled')
         if self.failed.is_set(): raise ModelServerError(self.failure_reason)
         started=time.monotonic()
         if not self._slots.acquire(timeout=max(.1,timeout)): raise requests.Timeout('Model request queue timeout')
@@ -147,13 +175,18 @@ class LocalLLM:
             budget=THINKING_TOKENS.get(stage,0) if reasoning_budget is None else max(0,min(int(reasoning_budget),THINKING_TOKENS.get(stage,0)))
             payload={
                 'model': role, 'messages': [{'role': 'system', 'content': system+'\n'+contract_instruction(stage)}, {'role': 'user', 'content': prompt}],
-                'temperature': 0, 'seed': 0, 'max_tokens': STAGE_TOKENS.get(stage,4096 if role=='coder' else 1400)+(budget if thinks else 0),
+                'temperature': 0 if temperature is None else temperature, 'seed': seed,
+                'max_tokens': STAGE_TOKENS.get(stage,4096 if role=='coder' else 1400)+(budget if thinks else 0),
                 'chat_template_kwargs': {'enable_thinking': thinks}}
+            if n>1: payload['n']=n
             if thinks:
                 payload.update(THINKING_SAMPLING)
                 # Reserve the base allowance for the final answer. A larger max_tokens alone
                 # does not stop reasoning from consuming the entire response.
                 payload['thinking_token_budget']=budget
+            if temperature is not None:
+                payload['temperature']=temperature
+                payload['top_p']=top_p
             if stage in SCHEMAS:
                 payload['response_format']={'type':'json_schema','json_schema':{'name':stage,'strict':True,'schema':SCHEMAS[stage]}}
             aliases={}
@@ -177,18 +210,28 @@ class LocalLLM:
                 raise self.server_error(role,f'HTTP {response.status_code}: {response.text[:2000]}')
             if response.status_code>=400:
                 raise requests.HTTPError(f'HTTP {response.status_code}: {response.text[:2000]}',response=response)
-            result=response.json(); choice=result['choices'][0]
-            message=choice['message']
-            # vLLM's reasoning parser returns thinking separately ('reasoning' or older 'reasoning_content').
-            reasoning=message.get('reasoning') or message.get('reasoning_content') or ''
-            if aliases:
-                from .transport_privacy import restore_text
-                reasoning=restore_text(reasoning,aliases)
-                message['content']=restore_text(message['content'] or '',aliases)
-            self._local.call_info={'usage':result.get('usage'), 'finish_reason':choice.get('finish_reason'),
-                                   'thinking':thinks, 'reasoning':reasoning, 'max_tokens':payload['max_tokens'],
-                                   'clamped_max_tokens':clamped,'thinking_token_budget':payload.get('thinking_token_budget')}
-            return strip_thinking(message['content'] or '')
+            result=response.json(); choices=result['choices']
+            if len(choices)!=n:
+                raise ValueError(f'Model returned {len(choices)} choices, expected {n}')
+            texts=[]; infos=[]
+            for choice in choices:
+                message=choice['message']
+                # vLLM's reasoning parser returns thinking separately ('reasoning' or older reasoning_content).
+                reasoning=message.get('reasoning') or message.get('reasoning_content') or ''
+                content=message.get('content') or ''
+                if aliases:
+                    from .transport_privacy import restore_text
+                    reasoning=restore_text(reasoning,aliases)
+                    content=restore_text(content,aliases)
+                texts.append(strip_thinking(content))
+                infos.append({'usage':result.get('usage'), 'finish_reason':choice.get('finish_reason'),
+                              'thinking':thinks, 'reasoning':reasoning, 'max_tokens':payload['max_tokens'],
+                              'clamped_max_tokens':clamped,'thinking_token_budget':payload.get('thinking_token_budget'),
+                              'seed':seed,'temperature':payload['temperature'],'top_p':payload.get('top_p'),
+                              'choice_index':choice.get('index')})
+            self._local.call_infos=infos
+            self._local.call_info=infos[0]
+            return texts
         except requests.ConnectionError as exc:
             raise self.server_error(role,exc) from exc
         finally:
@@ -220,3 +263,6 @@ class MockLLM:
         if stage in ('code', 'candidate_b'):
             return "print('MOCK: no inference performed')\nanswer('number', 0)"
         return 'MOCK: inspect schema, resolve time, apply runtime rulebook, compute and validate type.'
+
+    def complete_n(self, role, system, prompt, n, stage='', timeout=120, **options):
+        return [self.complete(role,system,prompt,stage,timeout) for _ in range(n)]

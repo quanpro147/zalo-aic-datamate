@@ -122,6 +122,28 @@ class FastPathTests(unittest.TestCase):
             self.assertEqual(llm.stages.count('code'),1)
             self.assertNotIn('candidate_b',llm.stages)
 
+    def test_v10_hard_fast_answer_is_one_vote_not_a_post_vote_override(self):
+        classification={'category':'revenue','tags':['revenue'],'difficulty':'hard'}
+        llm=FixedLLM(self.intent(),code_answer=999)
+        agent=self.agent(llm,answer=999)
+        agent.code_vote=True; agent.code_vote_k=4; agent.code_vote_min=2; agent.code_vote_zero_min=3
+        agent.code_vote_strategy='hybrid'; agent.code_vote_fast_strict=True
+        with patch('datamate.agent.classify',return_value=classification):
+            result,log=agent.solve(self.question())
+        self.assertEqual(result['answer'],999,log)
+        self.assertEqual(log['code_vote']['clusters'][0]['votes'],4)
+        self.assertIn('fast',log['code_vote']['clusters'][1]['members'])
+
+    def test_v10_default_keeps_legacy_trusted_fast_answer_on_conflict(self):
+        classification={'category':'revenue','tags':['revenue'],'difficulty':'hard'}
+        agent=self.agent(FixedLLM(self.intent(),code_answer=999),answer=999)
+        agent.code_vote=True; agent.code_vote_k=4; agent.code_vote_min=2; agent.code_vote_zero_min=3
+        agent.code_vote_strategy='hybrid'
+        with patch('datamate.agent.classify',return_value=classification):
+            result,log=agent.solve(self.question())
+        self.assertEqual(result,log['fast_answer'],log)
+        self.assertEqual(log['fast_code_choice'],'fast')
+
     def test_disagreement_with_unaligned_intents_abstains_even_if_selector_would_pick_code(self):
         llm=FixedLLM(self.intent('order_count'),choice='llm',code_answer=999,selector='B')
         with patch('datamate.agent.classify',return_value={'category':'revenue','tags':['revenue'],'difficulty':'hard'}):

@@ -34,7 +34,7 @@ def call_problems(name, positional, keywords, has_star=False):
         return [str(exc)]
 
 
-RUNTIME_NAMES={'tables','pd','np','AS_OF','CALENDAR','README','RULEBOOK','P','sql','tools',
+RUNTIME_NAMES={'tables','pd','np','AS_OF','CALENDAR','README','RULEBOOK','P','sql','prepare_sales','tools',
                'inspect_data','dispatch_debt'}
 
 

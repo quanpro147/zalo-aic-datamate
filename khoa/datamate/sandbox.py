@@ -49,6 +49,14 @@ def _execute(conn, code, tables, meta, calendar, as_of, rulebook, evidence_hints
         import duckdb
         db = duckdb.connect(':memory:',config={'threads':int(os.environ.get('DATAMATE_SQL_THREADS','1'))})
         for name, df in tables.items(): db.register(name, df)
+        def prepare_sales(name):
+            """Return normalized flat sales rows and register them as sales_clean for SQL."""
+            if name not in tables: raise KeyError('Unknown input table: '+str(name))
+            if 'sales_clean' in tables: raise ValueError('sales_clean conflicts with an input table')
+            from .semantic import clean_sales_rows
+            cleaned=clean_sales_rows(tables[name],meta.get('readme',''))
+            db.register('sales_clean',cleaned)
+            return cleaned
         namespace = {name: getattr(helpers, name) for name in helpers.__all__}
         traced_helpers(namespace,helper_trace)
         namespace.update(tables=tables, pd=pd, np=np, AS_OF=as_of,
@@ -56,7 +64,7 @@ def _execute(conn, code, tables, meta, calendar, as_of, rulebook, evidence_hints
                          dispatch_debt=lambda plan, question: dispatch_debt(tables,plan,tools,as_of,rulebook,meta.get('readme',''),question),
                          CALENDAR=calendar, P=helpers.Periods(as_of, calendar),
                          README=meta.get('readme', ''), RULEBOOK=rulebook,
-                         sql=lambda q: db.execute(q).fetchdf())
+                         sql=lambda q: db.execute(q).fetchdf(),prepare_sales=prepare_sales)
         # Compatibility for common model-generated forms. These are views of the exact same
         # in-memory objects, not copied data or a second execution API.
         for name,frame in tables.items():
@@ -155,14 +163,21 @@ class Sandbox:
             self.tables, self.meta = load_business(biz_dir)
 
     def run(self, code, as_of, timeout=20, evidence_hints=None):
-        with self.lock:
+        started=time.monotonic()
+        if not self.lock.acquire(timeout=max(.01,timeout)):
+            return {'answer':None,'stdout':'','tool_audit':[],
+                    'error':'Execution timeout while waiting for business sandbox','seconds':round(time.monotonic()-started,3)}
+        try:
+            left=max(.01,timeout-(time.monotonic()-started))
             if self.worker:
-                self.conn.send({'code': code, 'as_of': as_of, 'timeout': timeout,'evidence_hints':evidence_hints})
-                if not self.conn.poll(timeout+5):
+                self.conn.send({'code': code, 'as_of': as_of, 'timeout': left,'evidence_hints':evidence_hints})
+                if not self.conn.poll(left+5):
                     self.close()
                     raise TimeoutError('Sandbox supervisor timeout')
                 return self.conn.recv()
-            return _run_child(code, self.tables, self.meta, self.calendar, as_of, self.rulebook, timeout,evidence_hints)
+            return _run_child(code, self.tables, self.meta, self.calendar, as_of, self.rulebook, left,evidence_hints)
+        finally:
+            self.lock.release()
 
     def close(self):
         if self.worker:

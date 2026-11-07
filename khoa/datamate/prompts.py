@@ -12,6 +12,12 @@ counts, status filters, joins, unit conversion and intermediate totals. Avoid mu
 by joining a header or catalogue that is not unique. Check coverage and README cutoff.
 Execution namespace: tables: dict[str,DataFrame], pd, np, AS_OF, CALENDAR, README, RULEBOOK,
 P=Periods(AS_OF,CALENDAR), sql(query)->DataFrame with table names quoted.
+prepare_sales(table_name)->DataFrame restores blank order ID/date/status and other header
+fields in a flat sales-line table, respecting file/sheet boundaries; it removes export totals
+and exact duplicate rows according to the runtime rule. It also registers the SAME result as
+SQL table "sales_clean". Call prepare_sales('exact input table') before using sql on sales_clean.
+Use it only for flat sales rows with order ID, order date, product and quantity/amount; it raises
+for other layouts. Print row counts and inspect the result; never forward-fill unrelated tables.
 P, tables, tools and pd are already available: do not import them from a real package.
 Compatibility imports from helpers/runtime expose the SAME in-memory objects.
 P.month takes month FIRST, year SECOND. Use Period(start,end) for arbitrary bounds.
@@ -59,6 +65,10 @@ Check these frequent errors explicitly in both plan and executed-code reviews:
 - Order counts use distinct order IDs, never len(line_items).
   Prefer count_orders() for this rule; it emits row and distinct-order evidence.
 - Revenue uses line totals, not invoice grand totals/customer payments/vouchers.
+- For gross/net profit, the cost recorded on a sales line is per SOLD unit: multiply it by
+  the line's quantity in the sold unit, not quantity converted to base units. Check README.
+- In flat sales-line tables, use prepare_sales before filtering dates/statuses, otherwise blank
+  continuation rows disappear. For separate header/line tables join by the actual order ID.
 - Use normalized status_kind/pay_kind; do not whitelist only completed orders.
 - Resolve every explicit filter, including shift/hour, staff and named product.
 - Debt: aggregate dated payments per order BEFORE joining, keep one order row,
@@ -88,6 +98,10 @@ def context_prompt(question, profile, classification, periods):
 
 
 TASKS = {
+    'chase_plan': ('Produce an independent, bounded plan for the stated strategy. Name exact relevant tables/columns, '
+                   'step order, grain, period, filters, units and uncertainties. For an example strategy, invent a tiny '
+                   'hypothetical example with expected behavior, never treat it as input data. For other strategies '
+                   'set example to an empty string. The runtime rulebook has priority.'),
     'plan': ('Create a typed computation plan before code. Reuse business_manifest; do not rediscover the whole business. '
              'Bind only exact tables/columns visible in the manifest/catalog. Grain and join cardinality are hypotheses until '
              'supported by runtime metadata or measurements. Put every requested filter in filters, every join in joins, and '

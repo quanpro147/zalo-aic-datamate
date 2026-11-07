@@ -348,7 +348,12 @@ def infer_and_convert(series: pd.Series, col_name: str, sheet_years=None, min_fr
 # ----------------------------------------------------------------------------
 _CANCEL = ("huy", "cancel", "da huy", "bo don", "khach bo", "void", "khong lay", "khong giao duoc", "giao that bai",
            "that bai", "failed", "fail", "bom hang", "tu choi nhan", "khong nhan hang")
-_RETURN = ("tra hang", "doi tra", "tra lai", "hoan hang", "hoan tra", "return", "refund", "khach tra", "tra ve")
+_RETURN = ("tra hang", "doi tra", "tra lai", "hoan hang", "hoan tra", "return", "refund", "khach tra", "tra ve", "mang tra")
+# "khách trả hết / trả tiền / trả nợ / trả 200k" is a payment, not a goods return.
+_PAYMENT_TRA = re.compile(r"\btra (?:het|tien|truoc|no|du|gop|sau|bot|mot phan)\b|\btra\s+[\d.,]+(?:\s*(?:k|nghin|trieu|d|dong))?\b")
+_GOODS_AFTER_AMOUNT = re.compile(r"\btra\s+[\d.,]+\s*(?:mon|san pham|cai|chai|hop|goi|kg|cay)\b")
+_STRONG_RETURN = ("tra hang", "doi tra", "tra lai", "hoan hang", "hoan tra", "return", "refund", "tra ve", "mang tra")
+_NEGATED_RETURN = re.compile(r"\b(?:khong|chua)\s+(?:co\s+)?(?:mang\s+)?tra\b")
 _SHIP = ("dang giao", "shipping", "delivering", "cho giao", "dang van chuyen", "in transit", "dang ship", "chua giao")
 
 
@@ -357,7 +362,10 @@ def status_kind(v) -> str:
     k = key_text(v)
     if not k:
         return ""
-    if any(w in k for w in _RETURN) or k in ("tra", "returned"):
+    payment_only = (bool(_PAYMENT_TRA.search(k)) and not _GOODS_AFTER_AMOUNT.search(k)
+                    and not any(w in k for w in _STRONG_RETURN))
+    negated_return = bool(_NEGATED_RETURN.search(k))
+    if not payment_only and not negated_return and (any(w in k for w in _RETURN) or k in ("tra", "returned")):
         return "tra"
     if any(w in k for w in _CANCEL) or k in ("cancelled", "canceled"):
         return "huy"

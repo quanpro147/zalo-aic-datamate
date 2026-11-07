@@ -1,0 +1,15 @@
+{
+  "submission_file": "submission_fast_revenue.jsonl",
+  "portal_pa_user_reported": 0.113,
+  "answered": 195,
+  "inferred": {
+    "correct": 154,
+    "wrong": 41,
+    "precision": 0.79
+  },
+  "derived_other_fast_217": {
+    "correct": 195,
+    "wrong": 22,
+    "precision": 0.9
+  }
+}

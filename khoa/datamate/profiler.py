@@ -98,7 +98,7 @@ class Profiler:
                 self._structure=structural_context(self.tables)
             return clean_json(self._structure)
 
-    def structure_for(self, question, max_chars=10000):
+    def structure_for(self, question, max_chars=6500):
         """Compact evidence supplement; the base catalog still contains every table/column."""
         full=self.structure()
         relevant={m['table'] for m in self.find_mentions(question)}
@@ -128,7 +128,7 @@ class Profiler:
             info['sample']=[{c:(v[:160] if isinstance(v,str) else v) for c,v in row.items()} for row in info['sample']]
             for col,item in info['columns'].items():
                 if 'values' in item: item['values']=[v[:160] for v in item['values'][:12]]
-        if len(json.dumps(profile,ensure_ascii=False))>30000:
+        if len(json.dumps(profile,ensure_ascii=False))>22000:
             relevant={x['table'] for x in mentions}
             for table,info in profile['tables'].items():
                 if table not in relevant:
@@ -136,7 +136,7 @@ class Profiler:
                     for item in info['columns'].values():
                         if 'values' in item: item['values']=item['values'][:3]
             profile['context_note']='Verbose samples reduced; full tables remain available to execution.'
-        if len(json.dumps(profile,ensure_ascii=False))>35000:
+        if len(json.dumps(profile,ensure_ascii=False))>26000:
             for info in profile['tables'].values():
                 info['sample']=[]
                 for item in info['columns'].values():

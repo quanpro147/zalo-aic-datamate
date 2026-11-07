@@ -15,21 +15,28 @@ CODER_STAGES=('intent','normalize','code','probe','plan')
 VERIFIER_STAGES=('verify','intent_verify','select')
 
 
-def warmup_servers(report_path, concurrency=8, prompt_chars=12000, timeout=180, llm=None, thinking=True):
-    llm=llm or LocalLLM(max_inflight=concurrency,thinking=thinking)
+def warmup_servers(report_path, concurrency=8, prompt_chars=12000, timeout=180, llm=None, thinking=True,
+                   coder_only=False, code_vote=False, chase_vote=False):
+    llm=llm or LocalLLM(max_inflight=concurrency,thinking=thinking,verifier_enabled=not coder_only)
     started=time.monotonic(); calls=[]
+    coder_stages=tuple(x for x in CODER_STAGES if not code_vote or x!='plan')
+    verifier_stages=('intent_verify',) if code_vote else VERIFIER_STAGES
+    if chase_vote:
+        coder_stages+=('chase_plan',)
+        verifier_stages=('intent_verify','select')
     try:
         llm.check_ready()
         context=('Example sales row: order completed, quantity 2, amount 100000; use only this context.\n' *
                  (prompt_chars//85+2))[:prompt_chars]
         def request(index):
-            role='coder' if index%2==0 else 'verifier'
+            role='coder' if coder_only or index%2==0 else 'verifier'
             begin=time.monotonic(); stage=None; text=''; completed=False
             try:
-                stages=VERIFIER_STAGES if role=='verifier' else CODER_STAGES
-                stage=stages[(index//2)%len(stages)]
+                stages=verifier_stages if role=='verifier' else coder_stages
+                stage=stages[(index if coder_only else index//2)%len(stages)]
                 expected={'intent':Intent('revenue',{'start':'2026-01-01','end':'2026-01-31'}).to_dict(),
                           'normalize':{'question':'Doanh thu tháng 1/2026 là bao nhiêu?'},
+                          'chase_plan':{'steps':['inspect sales'],'checks':['check dates'],'example':''},
                           'probe':{'checks':[{'op':'date_bounds','table':'sales','columns':['order date'],'right_table':None,
                                               'right_columns':[],'value':None,'limit':1}]},
                           'plan':{'version':PLAN_VERSION,'objective':'Sum synthetic sales amount',
@@ -52,6 +59,8 @@ def warmup_servers(report_path, concurrency=8, prompt_chars=12000, timeout=180, 
                     if not json_response(text).get('question'): raise ValueError('Empty normalization')
                 elif stage=='probe':
                     if not validate_plan(json_response(text))['checks']: raise ValueError('Probe warmup returned no checks')
+                elif stage=='chase_plan':
+                    if not json_response(text).get('steps'): raise ValueError('Empty chase plan')
                 elif stage=='plan':
                     validate_compute_plan(json_response(text),{'sales':pd.DataFrame(columns=['order id','amount'])})
                 elif 'answer(' not in code_response(text): raise ValueError('Code warmup returned no answer() call')
@@ -61,7 +70,8 @@ def warmup_servers(report_path, concurrency=8, prompt_chars=12000, timeout=180, 
                 return {'role':role,'stage':stage,'response':text,'llm_info':getattr(llm,'last_call_info',lambda:None)() if completed else None,'seconds':round(time.monotonic()-begin,3),'error':str(exc) + ('; schema backend rejected maxLength: remove maxLength from wire schema only, retain prompt/token/local limits' if 'maxlength' in str(exc).lower() else '')}
         # A full-size smoke covers every strict schema the run will send, including probe anyOf variants.
         count=max(2,concurrency)
-        if count>=6: count=max(count,2*len(CODER_STAGES))
+        if coder_only: count=max(count,len(coder_stages))
+        elif count>=6: count=max(count,2*max(len(coder_stages),len(verifier_stages)))
         with ThreadPoolExecutor(max_workers=concurrency) as pool:
             calls=[future.result() for future in as_completed([pool.submit(request,i) for i in range(count)])]
         failures=[call for call in calls if 'error' in call]

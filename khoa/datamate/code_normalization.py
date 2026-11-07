@@ -54,7 +54,7 @@ def normalize_date_literals(code):
 # Names the sandbox installs as globals. Importing them from a compatibility module is a
 # spelling mistake, not a logic choice, so the import is dropped (an alias becomes a plain
 # assignment). Unknown names are left for the static checker to report.
-RUNTIME_GLOBALS = frozenset({'tables','pd','np','AS_OF','CALENDAR','README','RULEBOOK','P','sql','tools',
+RUNTIME_GLOBALS = frozenset({'tables','pd','np','AS_OF','CALENDAR','README','RULEBOOK','P','sql','prepare_sales','tools',
                              'inspect_data','dispatch_debt'})
 COMPAT_MODULES = frozenset({'helpers','tables','tools','runtime'})
 

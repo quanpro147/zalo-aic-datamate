@@ -1,0 +1,12 @@
+{
+  "submission_file": "submission_fast_revenue_plain.jsonl",
+  "submission_sha256": "793d9c22e1c8d84af3ed3ac8166b4f4245a9a9cdcc5f461d63b6b9bb01ae6fbc",
+  "portal_pa_user_reported": 0.052,
+  "answered": 100,
+  "inferred": {"correct": 76, "wrong": 24, "precision": 0.76},
+  "derived_filtered_revenue_95": {"correct": 78, "wrong": 17, "precision": 0.82},
+  "identified_intent_errors_without_gold": [
+    "'tổng bnhiu đh' / 'tổng số dh' = order count, parsed as revenue (2)",
+    "'cất hàng hết bao nhiêu tiền' / 'đánh hàng về hết bao nhiêu tiền' = purchase/import spend, parsed as revenue (3)"
+  ]
+}

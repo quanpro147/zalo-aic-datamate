@@ -18,7 +18,7 @@ def sha256(path: Path) -> str:
 
 
 def build(source: Path, output_root: Path, include_dirs=(), external_data: Path | None = None,
-          notebook: str = 'colab_sample100_v2.ipynb') -> Path:
+          notebook: str = 'colab_sample100_v2.ipynb', baseline_runs=()) -> Path:
     destination = output_root / 'khoa'
     if destination.exists():
         raise FileExistsError(f'Refusing to overwrite existing staging folder: {destination}')
@@ -45,6 +45,23 @@ def build(source: Path, output_root: Path, include_dirs=(), external_data: Path 
         dst=destination/'sample100_v2_data'
         shutil.copytree(external_data,dst,ignore=shutil.ignore_patterns('__pycache__','*.pyc','*.pyo'))
         copied.extend(path for path in dst.rglob('*') if path.is_file())
+    if baseline_runs:
+        baseline_root=destination/'comparison_baselines'
+        baseline_root.mkdir()
+        for run in baseline_runs:
+            if not run.is_dir() or not (run/'submission.jsonl').is_file():
+                raise FileNotFoundError(f'Incomplete comparison baseline: {run}')
+            dst=baseline_root/run.name
+            dst.mkdir()
+            for name in ('submission.jsonl','run_status.json','public_run_snapshot.json'):
+                src=run/name
+                if src.is_file():
+                    target=dst/name
+                    shutil.copy2(src,target)
+                    copied.append(target)
+            if (run/'logs').is_dir():
+                shutil.copytree(run/'logs',dst/'logs',ignore=shutil.ignore_patterns('__pycache__','*.pyc','*.pyo'))
+                copied.extend(path for path in (dst/'logs').rglob('*.json') if path.is_file())
 
     hashes={str(path.relative_to(destination)).replace('\\','/'):{
         'bytes':path.stat().st_size,'sha256':sha256(path)} for path in sorted(copied)}
@@ -55,7 +72,8 @@ def build(source: Path, output_root: Path, include_dirs=(), external_data: Path 
                    'Minimal Colab public1000 runtime source; copy this khoa folder to MyDrive/ZAIC/khoa.'),
         'files':len(hashes),
         'bytes':sum(item['bytes'] for item in hashes.values()),
-        'included_directories':list(RUNTIME_DIRECTORIES)+list(include_dirs)+(['sample100_v2_data'] if external_data else []),
+        'included_directories':list(RUNTIME_DIRECTORIES)+list(include_dirs)+(['sample100_v2_data'] if external_data else [])+
+                               (['comparison_baselines'] if baseline_runs else []),
         'excluded':'results, validation, analysis, history, remote, tests, unrequested sample sets, caches and bytecode',
         'requires_separately':('MyDrive/ZAIC_assets only' if diagnostic else
                                'MyDrive/ZAIC/data_raw/public_test and MyDrive/ZAIC_assets'),
@@ -83,9 +101,12 @@ if __name__=='__main__':
     parser.add_argument('--include_dir',action='append',default=[])
     parser.add_argument('--external_data',type=Path)
     parser.add_argument('--notebook',default='colab_sample100_v2.ipynb',help='Notebook named in UPLOAD_README for diagnostic packages')
+    parser.add_argument('--baseline_run',type=Path,action='append',default=[],
+                        help='Completed run to bundle for paired sample100_v2 comparison; repeatable')
     args=parser.parse_args()
     result=build(args.source.resolve(),args.output_root.resolve(),args.include_dir,
-                 args.external_data.resolve() if args.external_data else None, args.notebook)
+                 args.external_data.resolve() if args.external_data else None, args.notebook,
+                 [path.resolve() for path in args.baseline_run])
     manifest=json.loads((result/'UPLOAD_MANIFEST.json').read_text(encoding='utf-8'))
     print(json.dumps({'folder':str(result),'files':manifest['files'],
                       'MiB':round(manifest['bytes']/1024**2,3)},ensure_ascii=False,indent=2))

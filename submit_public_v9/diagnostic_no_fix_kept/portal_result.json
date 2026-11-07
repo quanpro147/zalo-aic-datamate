@@ -1,0 +1,27 @@
+{
+  "source": "user-reported portal score; not independently verified",
+  "submission_file": "submission_no_fix_kept.jsonl",
+  "submission_sha256": "3f73643367dedd882f6684473c48d1e7007da329e18c89caf3a0ab67fb9016f7",
+  "base_pa": 0.262,
+  "variant_pa": 0.286,
+  "delta_pa": 0.024,
+  "inference_assumption": "All 1000 questions scored with PA=(correct-wrong)/1000",
+  "removed_cohort": {
+    "count": 132,
+    "inferred_correct": 54,
+    "inferred_wrong": 78,
+    "inferred_precision": 0.4090909090909091,
+    "original_net_points": -24
+  },
+  "variant_inferred_counts": {
+    "correct": 462,
+    "wrong": 176,
+    "abstain": 362,
+    "answered_precision": 0.7241379310344828
+  },
+  "limitations": [
+    "Aggregate inference only, no per-question labels",
+    "Does not separate the 48 attempt-1 retained answers from the 84 attempt-2 retained answers",
+    "Does not measure other code cohorts or the causal effect of an online policy change"
+  ]
+}

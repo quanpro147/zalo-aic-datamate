@@ -1,0 +1,11 @@
+{
+  "submission_file": "submission_fast_revenue_biz_half.jsonl",
+  "submission_sha256": "d7713c57ac01dce1a3a025a89a486441283d5868459c5eace105661b5ce2ad0e",
+  "portal_pa_user_reported": 0.046,
+  "answered": 50,
+  "inferred": {"dev_001_006": {"correct": 48, "wrong": 2}, "dev_007_014": {"correct": 28, "wrong": 22}},
+  "explained_by_fixes_2026_11_06": {
+    "dev_001_006": "2 wrong = 2 shorthand questions (đh, cất hàng); 0 answers change under fixed views",
+    "dev_007_014": "22 wrong = 3 shorthand + 19 answers changed by data fixes (dev_008 debt-payment notes 7, dev_011 'khách mang trả' 3, dev_013 voucher/points/shipping rows 8, dev_014 'khách mang trả' 1)"
+  }
+}

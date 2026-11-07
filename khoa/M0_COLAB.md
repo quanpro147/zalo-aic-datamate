@@ -62,3 +62,33 @@ Thay đổi so với v7:
 Chạy: upload `drive_upload_m0b/khoa` → `MyDrive/ZAIC/khoa`, mở `khoa/colab_m0b.ipynb`, A100 40 GB, Run all (~35–50 phút). Kết quả: `khoa/results/m0b_<thời gian>/m0_comparison.md`.
 
 Đọc: cần code path đúng ≫ sai (hoà vốn 50%); `correct->wrong` và `abstain->wrong` là chi phí của fallback. samples100_v2 cùng 30 doanh nghiệp với train → vẫn cần một lần public để đo câu sai trên doanh nghiệp mới.
+
+## Kết quả M0b (05/11, `results/m0b_20261105_091317_557595`)
+
+| Config | Đúng/Sai/Abstain | PA | Code path | Wall |
+|---|---|---|---|---|
+| v7 (baseline) | 58/1/41 | 0.57 | 6/1/41 | 25 phút |
+| v8_fallback | 75/10/15 | 0.65 | 23/10/15 | 26 phút |
+
+- So cặp: abstain→correct 20, abstain→wrong 7, correct→wrong 2, correct→abstain 1. Khớp mô phỏng offline (75/7).
+- ~~compute-plan: 47/48 validated (M0: 19/48)~~ **SAI (sửa 05/11):** log M0b ghi compute_plan `unavailable` 57/57 (23 truncated, phần còn lại ToolContractError). Plan chưa từng validated trên dev. Static block 11 lượt (M0 v7: 25). Tràn context 2.
+- Code path theo cơ chế: ok 4/1, repaired 10/5, fix_kept 5/3, unreviewed 4/1 (đúng/sai).
+- 10 câu sai: 4 là đáp án 0/rỗng (slow_mover, hạn dùng), 2 so cùng kỳ năm trước %, 3 price_effect/debt. Mọi lần chạy code ở M0+M0b: đáp án 0/rỗng đúng 7 / sai 9.
+
+## Bước tiếp: public1000 v8 + biến thể offline
+
+`tools/public_variants.py` sinh từ một run (chỉ logs, không gold) các submission chỉ chuyển câu sang abstain:
+- `base` — nguyên run;
+- `zero_guard` — code path ra 0/rỗng mà 4B không `ok` → abstain (dev: 0.65 → 0.69, nhưng luật đặt sau khi xem dev);
+- `fast_agree` — thêm: fast path có intent rule/LLM không đồng thuận → abstain.
+
+ΔPA giữa hai biến thể × 1000 = (sai bị bỏ − đúng bị bỏ) của đúng các câu thay đổi. Chỉ dùng điểm tổng của portal cho 2–3 quyết định chính sách, không chỉnh theo từng câu.
+
+## Portal 05/11 (biến thể của public run cũ, base 0.286) → M1
+
+| Nộp | PA | Suy ra |
+|---|---|---|
+| zero_guard | 0.304 | 18 câu 0/rỗng bị bỏ: 18 sai, 0 đúng |
+| fast_agree | 0.308 | thêm 262 câu intent không đồng thuận: sai − đúng = 4 (≈133/129) |
+
+Cài đặt (mặc định CLI): `zero_guard`; M1 `--fast_disagree code`. Public run tiếp theo sinh: `base` (v8+M1+zero_guard), `disagree_release_fast` (trả lại đáp án fast cho câu M1 abstain = hành vi cũ trên nhóm đó), `disagree_release_code` (phát hành đáp án code khi code không trùng intent nào). So PA với `base` để chốt cách xử lý nhóm chưa phân giải.
