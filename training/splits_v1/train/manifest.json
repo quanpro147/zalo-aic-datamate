@@ -1,0 +1,225 @@
+{
+  "business_count": 18,
+  "business_ids": [
+    "biz_101",
+    "biz_105",
+    "biz_106",
+    "biz_107",
+    "biz_108",
+    "biz_111",
+    "biz_114",
+    "biz_116",
+    "biz_118",
+    "biz_120",
+    "biz_121",
+    "biz_122",
+    "biz_124",
+    "biz_125",
+    "biz_127",
+    "biz_128",
+    "biz_129",
+    "biz_130"
+  ],
+  "question_count": 1815,
+  "gold_types": {
+    "boolean": 13,
+    "date": 89,
+    "list": 117,
+    "number": 1116,
+    "percent": 375,
+    "string": 52,
+    "table": 14,
+    "unanswerable": 39
+  },
+  "categories": {
+    "avg_order": 91,
+    "cancel": 158,
+    "customer_rank": 53,
+    "debt": 69,
+    "delivery": 3,
+    "general": 281,
+    "import": 58,
+    "inventory": 24,
+    "order_count": 104,
+    "pharmacy": 61,
+    "price": 31,
+    "price_effect": 46,
+    "profit": 7,
+    "qty_sold": 101,
+    "revenue": 663,
+    "slow_mover": 9,
+    "staff": 12,
+    "top_k": 44
+  },
+  "schema": {
+    "biz_101": {
+      "question_count": 40,
+      "table_file_count": 1,
+      "total_source_bytes": 5361233,
+      "extensions": {
+        ".csv": 1,
+        ".md": 1
+      }
+    },
+    "biz_105": {
+      "question_count": 119,
+      "table_file_count": 6,
+      "total_source_bytes": 7531151,
+      "extensions": {
+        ".md": 1,
+        ".xlsx": 6
+      }
+    },
+    "biz_106": {
+      "question_count": 119,
+      "table_file_count": 10,
+      "total_source_bytes": 13507848,
+      "extensions": {
+        ".md": 1,
+        ".xlsx": 10
+      }
+    },
+    "biz_107": {
+      "question_count": 40,
+      "table_file_count": 1,
+      "total_source_bytes": 1701652,
+      "extensions": {
+        ".md": 1,
+        ".xlsx": 1
+      }
+    },
+    "biz_108": {
+      "question_count": 119,
+      "table_file_count": 7,
+      "total_source_bytes": 6138804,
+      "extensions": {
+        ".md": 1,
+        ".xlsx": 7
+      }
+    },
+    "biz_111": {
+      "question_count": 118,
+      "table_file_count": 5,
+      "total_source_bytes": 11960817,
+      "extensions": {
+        ".csv": 5,
+        ".md": 1
+      }
+    },
+    "biz_114": {
+      "question_count": 40,
+      "table_file_count": 1,
+      "total_source_bytes": 2673347,
+      "extensions": {
+        ".csv": 1,
+        ".md": 1
+      }
+    },
+    "biz_116": {
+      "question_count": 118,
+      "table_file_count": 1,
+      "total_source_bytes": 3470735,
+      "extensions": {
+        ".md": 1,
+        ".xlsx": 1
+      }
+    },
+    "biz_118": {
+      "question_count": 118,
+      "table_file_count": 4,
+      "total_source_bytes": 4040716,
+      "extensions": {
+        ".md": 1,
+        ".xlsx": 4
+      }
+    },
+    "biz_120": {
+      "question_count": 118,
+      "table_file_count": 10,
+      "total_source_bytes": 9415942,
+      "extensions": {
+        ".md": 1,
+        ".xlsx": 10
+      }
+    },
+    "biz_121": {
+      "question_count": 118,
+      "table_file_count": 2,
+      "total_source_bytes": 5529806,
+      "extensions": {
+        ".md": 1,
+        ".xlsx": 2
+      }
+    },
+    "biz_122": {
+      "question_count": 118,
+      "table_file_count": 9,
+      "total_source_bytes": 6946820,
+      "extensions": {
+        ".md": 1,
+        ".xlsx": 9
+      }
+    },
+    "biz_124": {
+      "question_count": 118,
+      "table_file_count": 13,
+      "total_source_bytes": 14050935,
+      "extensions": {
+        ".csv": 1,
+        ".md": 1,
+        ".xlsx": 12
+      }
+    },
+    "biz_125": {
+      "question_count": 40,
+      "table_file_count": 1,
+      "total_source_bytes": 8019810,
+      "extensions": {
+        ".csv": 1,
+        ".md": 1
+      }
+    },
+    "biz_127": {
+      "question_count": 118,
+      "table_file_count": 5,
+      "total_source_bytes": 9855665,
+      "extensions": {
+        ".csv": 5,
+        ".md": 1
+      }
+    },
+    "biz_128": {
+      "question_count": 118,
+      "table_file_count": 8,
+      "total_source_bytes": 6382963,
+      "extensions": {
+        ".md": 1,
+        ".xlsx": 8
+      }
+    },
+    "biz_129": {
+      "question_count": 118,
+      "table_file_count": 5,
+      "total_source_bytes": 11071650,
+      "extensions": {
+        ".csv": 5,
+        ".md": 1
+      }
+    },
+    "biz_130": {
+      "question_count": 118,
+      "table_file_count": 3,
+      "total_source_bytes": 7173324,
+      "extensions": {
+        ".md": 1,
+        ".xlsx": 3
+      }
+    }
+  },
+  "normalized_template_count": 1478,
+  "cross_split_template_count": 191,
+  "questions_sha256": "5c6261ab16412262666d3629fc1354c4fd0c46c7063864aa7a950f19d411ebc1",
+  "answers_sha256": "87c5552939213b5f0a064590e863e78950a907f171472db606bb38117c7867ca",
+  "rulebook_sha256": "740267bccba29df70f745bc39968bbec5b3e62dada2c858c45314f3ec723d113",
+  "calendar_sha256": "c2579905e8b4eb152a4833b05f1f72de3e3d2c517b5d610d7664aeeb2d6a75b3"
+}

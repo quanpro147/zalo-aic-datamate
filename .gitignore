@@ -6,3 +6,12 @@ __pycache__/
 .cache_sample*/
 drive_upload/
 drive_upload_*/
+*.zip
+*.zip.sha256
+
+# Generated training corpora are reproducible from frozen splits and run logs.
+# Keep manifests/counts in training/ARTIFACTS.md instead of committing 30-70 MiB JSONL files.
+training/pilot_records_v1/
+training/pilot_v2_provisional/
+training/pilot_v2_experimental/
+training/pilot_v2_experimental_clean/

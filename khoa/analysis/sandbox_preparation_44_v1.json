@@ -1,0 +1,808 @@
+{
+  "scope": "CPU sandbox initialization and helper binding; not an answer-quality evaluation",
+  "models_called": 0,
+  "gold_read": false,
+  "businesses": 44,
+  "passed": 44,
+  "failed": 0,
+  "source_sha256": {
+    "agent.py": "7355d0d637b8130208f7d7c2f77ebe3c81896fff6239b4ef720147b2ab39e2c3",
+    "business_manifest.py": "7eeb0f037473cb56983437fbb82f775d2bb1163aabe228165aa6293864825656",
+    "call_contracts.py": "309b4493c297491516643fbd960a6277dcc99f40b8054e785a17c01939d862e0",
+    "candidate_metrics.py": "0a3d717786a849e8d9cb71fcfd3b5717ca9c6bb5a90f44529b3bbee078c247b5",
+    "cleaning.py": "2d7fbf3fb83b159767732bd170256ffc5bbe2c6710e0baa3c29332756b83f808",
+    "code_normalization.py": "0845f2c1205d192864a41cf2f6eff23f61012bd6e53c1c084c8fc115f50d671e",
+    "compute_plan.py": "3d1ff31bdd212c0fd8a040cd66c79a875af82a0d06e1bf438cc7a414ad757230",
+    "contracts.py": "ae89a983b3137f42e39f38c0de04fe2999039b8934bcb28fa98bca384dc8246d",
+    "data_context.py": "08831fa8a6d31b396eee06399ecdd482b26aad2a5657636a8bf64d8ccb05b0ee",
+    "debt_binding.py": "25a8979fa209f484463504e85ca35f61609cdb09e0ddd0ce7dfad2dc21a7d050",
+    "examples.py": "1ce5e8d9c21b340490807cef2b089a865f7a7bab0dea8960c6f1b0a269137275",
+    "extended_metrics.py": "3a0122ec22bf1ef7621d7a77411135df24731ea4b7ea803ccf0b263837a3968b",
+    "general_metrics.py": "6f9d5c1821373d72877257bbb7445e3b19235c08f55d22624fbbadf88a15ed55",
+    "grounding.py": "f58903860b3823b2160aab50a52b61af52125e2eed9f0191e398dba89716d1ed",
+    "helpers.py": "ebaf3d8a4d768bfb23a6f452591f592b54753ac6f61941ee766e6d498feb8fee",
+    "intent_examples.py": "13756adbdd9d1986906d22d74a9beac0338e1402c2e4af703b4d05811edf7b7f",
+    "intent_guard.py": "575d32e9f1830e805b3d149df0c99f682dc90e40b0efd7e82ce6cb870f3eb1ce",
+    "intent_rules.py": "771ebba9a76b02d95b641b612de69b32d2ea77ea7505698d756c9e74dc768be1",
+    "llm.py": "b49b510c5fcd606598be9c1e1bf05e835fc30eb28c4fe27a42aef67ff9467d66",
+    "loader.py": "21d487b6eb9768ba4a17fcbe42e7e611946ea61041dcd9dfcc24b565e5a404a8",
+    "metrics.py": "4fbfcba602a5a3ddae48debd87170148f1568236067979889ddea2cefd95b222",
+    "operational_metrics.py": "feff5e802d73b4ce2952656c98387c4a619ee7c6ccb059d04d29016076b6e9fb",
+    "probes.py": "464ebd2e5e24d3d11c25ec5999f7418eafc98103fd4fc796eee5469feee842ca",
+    "profiler.py": "f89a19c1b9643898542ad884452fa825e12939eee6e975ebd0a96eedae96c8da",
+    "prompts.py": "e7ab42d4fb24597e926a9c9d305a9bdc262de24e09a452ed40fe1073e990f6cf",
+    "rule_variants.py": "fff453a83d17c382d5f74bba029fcd7a59e1d316b6c2131e765429d155dddfcb",
+    "sales_composition.py": "73a3248a904ccc66dc4e11c40df761cc45f1a2085f1df0e0616c41e8e8832af0",
+    "sandbox.py": "62061ef589e6883b16716f586e04072f50e45816a950b9666c106d8350dbb9ce",
+    "semantic.py": "a4e01575e4229fdef62841978b2bc664e79c9ec17aed9d5d83c50b2cdf0a257b",
+    "shorthand.py": "0efddcf4f5e2b2e6c069715430b85f37fb3af5f2554de7cf1b9f925ac9e1658e",
+    "sop.py": "49886c82d3f2f78d98d481a2c22e1c9ebe673191c795c1396662d4d32763151f",
+    "sql_route.py": "d3529b1f2b8149a441945270305911a34d7c3fdd72c3d35415dc33e8baaf1117",
+    "tool_specs.py": "ce1d54fafb6facddd1f39465e9696b68a0c46eeb259bf7172dc64e6c9ff12a6d",
+    "transport_privacy.py": "a9e1947611b5ffb0ab942fca22426e36b9037c0f9ff3180406c4bb68b6af3243",
+    "verified_tools.py": "b9bd0f562e54785b5b8f890b3a6df78bf077e6bd42b235ccf5c3e7444d9f7c8f",
+    "verifier_context.py": "dca6c244f9692e8f8cbe46ff6a652b0c0406610a7ce96ae6716ed3863cd07709",
+    "__init__.py": "5541c97048d4e82bfe4740783cff0a5b2203c81d384807db59dcb1ade0a0bd08"
+  },
+  "results": [
+    {
+      "business": "biz_101",
+      "source": "data_raw\\train\\data",
+      "status": "passed",
+      "source_tables": 2,
+      "execution_tables": 5,
+      "normalized": [
+        "ban_hang"
+      ],
+      "canonical": [
+        "dm_orders",
+        "dm_lines",
+        "dm_sales"
+      ],
+      "warnings": [],
+      "seconds": 3.984
+    },
+    {
+      "business": "biz_102",
+      "source": "data_raw\\train\\data",
+      "status": "passed",
+      "source_tables": 2,
+      "execution_tables": 5,
+      "normalized": [
+        "DonHang_ChiTiet"
+      ],
+      "canonical": [
+        "dm_orders",
+        "dm_lines",
+        "dm_sales"
+      ],
+      "warnings": [],
+      "seconds": 7.047
+    },
+    {
+      "business": "biz_103",
+      "source": "data_raw\\train\\data",
+      "status": "passed",
+      "source_tables": 2,
+      "execution_tables": 5,
+      "normalized": [
+        "DonHang_ChiTiet"
+      ],
+      "canonical": [
+        "dm_orders",
+        "dm_lines",
+        "dm_sales"
+      ],
+      "warnings": [],
+      "seconds": 4.922
+    },
+    {
+      "business": "biz_104",
+      "source": "data_raw\\train\\data",
+      "status": "passed",
+      "source_tables": 2,
+      "execution_tables": 5,
+      "normalized": [
+        "DonHang_ChiTiet"
+      ],
+      "canonical": [
+        "dm_orders",
+        "dm_lines",
+        "dm_sales"
+      ],
+      "warnings": [],
+      "seconds": 6.188
+    },
+    {
+      "business": "biz_105",
+      "source": "data_raw\\train\\data",
+      "status": "passed",
+      "source_tables": 5,
+      "execution_tables": 8,
+      "normalized": [
+        "SoBanHang"
+      ],
+      "canonical": [
+        "dm_orders",
+        "dm_lines",
+        "dm_sales"
+      ],
+      "warnings": [],
+      "seconds": 12.407
+    },
+    {
+      "business": "biz_106",
+      "source": "data_raw\\train\\data",
+      "status": "passed",
+      "source_tables": 9,
+      "execution_tables": 17,
+      "normalized": [],
+      "canonical": [
+        "dm_orders",
+        "dm_lines",
+        "dm_sales",
+        "dm_debt_invoices",
+        "dm_debt_receipts",
+        "dm_purchase_headers",
+        "dm_purchase_lines",
+        "dm_inventory"
+      ],
+      "warnings": [],
+      "seconds": 10.297
+    },
+    {
+      "business": "biz_107",
+      "source": "data_raw\\train\\data",
+      "status": "passed",
+      "source_tables": 2,
+      "execution_tables": 2,
+      "normalized": [
+        "SoBanHang"
+      ],
+      "canonical": [],
+      "warnings": [],
+      "seconds": 4.25
+    },
+    {
+      "business": "biz_108",
+      "source": "data_raw\\train\\data",
+      "status": "passed",
+      "source_tables": 8,
+      "execution_tables": 14,
+      "normalized": [],
+      "canonical": [
+        "dm_orders",
+        "dm_lines",
+        "dm_sales",
+        "dm_purchase_headers",
+        "dm_purchase_lines",
+        "dm_inventory"
+      ],
+      "warnings": [],
+      "seconds": 4.406
+    },
+    {
+      "business": "biz_109",
+      "source": "data_raw\\train\\data",
+      "status": "passed",
+      "source_tables": 9,
+      "execution_tables": 17,
+      "normalized": [],
+      "canonical": [
+        "dm_orders",
+        "dm_lines",
+        "dm_sales",
+        "dm_debt_invoices",
+        "dm_debt_receipts",
+        "dm_purchase_headers",
+        "dm_purchase_lines",
+        "dm_inventory"
+      ],
+      "warnings": [],
+      "seconds": 5.234
+    },
+    {
+      "business": "biz_110",
+      "source": "data_raw\\train\\data",
+      "status": "passed",
+      "source_tables": 1,
+      "execution_tables": 4,
+      "normalized": [
+        "danh_sach_hoa_don"
+      ],
+      "canonical": [
+        "dm_orders",
+        "dm_lines",
+        "dm_sales"
+      ],
+      "warnings": [],
+      "seconds": 3.187
+    },
+    {
+      "business": "biz_111",
+      "source": "data_raw\\train\\data",
+      "status": "passed",
+      "source_tables": 6,
+      "execution_tables": 11,
+      "normalized": [],
+      "canonical": [
+        "dm_orders",
+        "dm_lines",
+        "dm_sales",
+        "dm_debt_invoices",
+        "dm_debt_receipts"
+      ],
+      "warnings": [],
+      "seconds": 6.969
+    },
+    {
+      "business": "biz_112",
+      "source": "data_raw\\train\\data",
+      "status": "passed",
+      "source_tables": 3,
+      "execution_tables": 6,
+      "normalized": [
+        "So_chi_tiet_ban_hang"
+      ],
+      "canonical": [
+        "dm_orders",
+        "dm_lines",
+        "dm_sales"
+      ],
+      "warnings": [],
+      "seconds": 8.016
+    },
+    {
+      "business": "biz_113",
+      "source": "data_raw\\train\\data",
+      "status": "passed",
+      "source_tables": 2,
+      "execution_tables": 2,
+      "normalized": [
+        "SoBanHang"
+      ],
+      "canonical": [],
+      "warnings": [],
+      "seconds": 2.797
+    },
+    {
+      "business": "biz_114",
+      "source": "data_raw\\train\\data",
+      "status": "passed",
+      "source_tables": 2,
+      "execution_tables": 5,
+      "normalized": [
+        "ban_hang"
+      ],
+      "canonical": [
+        "dm_orders",
+        "dm_lines",
+        "dm_sales"
+      ],
+      "warnings": [],
+      "seconds": 2.563
+    },
+    {
+      "business": "biz_115",
+      "source": "data_raw\\train\\data",
+      "status": "passed",
+      "source_tables": 5,
+      "execution_tables": 9,
+      "normalized": [
+        "So_chi_tiet_ban_hang"
+      ],
+      "canonical": [
+        "dm_orders",
+        "dm_lines",
+        "dm_sales",
+        "dm_delivery_events"
+      ],
+      "warnings": [],
+      "seconds": 3.156
+    },
+    {
+      "business": "biz_116",
+      "source": "data_raw\\train\\data",
+      "status": "passed",
+      "source_tables": 5,
+      "execution_tables": 9,
+      "normalized": [
+        "So_chi_tiet_ban_hang"
+      ],
+      "canonical": [
+        "dm_orders",
+        "dm_lines",
+        "dm_sales",
+        "dm_delivery_events"
+      ],
+      "warnings": [],
+      "seconds": 3.469
+    },
+    {
+      "business": "biz_117",
+      "source": "data_raw\\train\\data",
+      "status": "passed",
+      "source_tables": 7,
+      "execution_tables": 14,
+      "normalized": [
+        "SoBanHang"
+      ],
+      "canonical": [
+        "dm_orders",
+        "dm_lines",
+        "dm_sales",
+        "dm_delivery_events",
+        "dm_purchase_headers",
+        "dm_purchase_lines",
+        "dm_inventory"
+      ],
+      "warnings": [],
+      "seconds": 3.579
+    },
+    {
+      "business": "biz_118",
+      "source": "data_raw\\train\\data",
+      "status": "passed",
+      "source_tables": 5,
+      "execution_tables": 9,
+      "normalized": [
+        "So_chi_tiet_ban_hang"
+      ],
+      "canonical": [
+        "dm_orders",
+        "dm_lines",
+        "dm_sales",
+        "dm_delivery_events"
+      ],
+      "warnings": [],
+      "seconds": 4.078
+    },
+    {
+      "business": "biz_119",
+      "source": "data_raw\\train\\data",
+      "status": "passed",
+      "source_tables": 11,
+      "execution_tables": 18,
+      "normalized": [],
+      "canonical": [
+        "dm_orders",
+        "dm_lines",
+        "dm_sales",
+        "dm_purchase_headers",
+        "dm_purchase_lines",
+        "dm_inventory",
+        "dm_lots"
+      ],
+      "warnings": [],
+      "seconds": 5.985
+    },
+    {
+      "business": "biz_120",
+      "source": "data_raw\\train\\data",
+      "status": "passed",
+      "source_tables": 11,
+      "execution_tables": 18,
+      "normalized": [],
+      "canonical": [
+        "dm_orders",
+        "dm_lines",
+        "dm_sales",
+        "dm_purchase_headers",
+        "dm_purchase_lines",
+        "dm_inventory",
+        "dm_lots"
+      ],
+      "warnings": [],
+      "seconds": 7.813
+    },
+    {
+      "business": "biz_121",
+      "source": "data_raw\\train\\data",
+      "status": "passed",
+      "source_tables": 7,
+      "execution_tables": 10,
+      "normalized": [
+        "DonHang_ChiTiet"
+      ],
+      "canonical": [
+        "dm_orders",
+        "dm_lines",
+        "dm_sales"
+      ],
+      "warnings": [],
+      "seconds": 9.828
+    },
+    {
+      "business": "biz_122",
+      "source": "data_raw\\train\\data",
+      "status": "passed",
+      "source_tables": 7,
+      "execution_tables": 10,
+      "normalized": [
+        "DonHang_ChiTiet"
+      ],
+      "canonical": [
+        "dm_orders",
+        "dm_lines",
+        "dm_sales"
+      ],
+      "warnings": [],
+      "seconds": 12.406
+    },
+    {
+      "business": "biz_123",
+      "source": "data_raw\\train\\data",
+      "status": "passed",
+      "source_tables": 17,
+      "execution_tables": 26,
+      "normalized": [],
+      "canonical": [
+        "dm_orders",
+        "dm_lines",
+        "dm_sales",
+        "dm_debt_invoices",
+        "dm_debt_receipts",
+        "dm_purchase_headers",
+        "dm_purchase_lines",
+        "dm_inventory",
+        "dm_lots"
+      ],
+      "warnings": [],
+      "seconds": 7.344
+    },
+    {
+      "business": "biz_124",
+      "source": "data_raw\\train\\data",
+      "status": "passed",
+      "source_tables": 13,
+      "execution_tables": 23,
+      "normalized": [],
+      "canonical": [
+        "dm_orders",
+        "dm_lines",
+        "dm_sales",
+        "dm_debt_invoices",
+        "dm_debt_receipts",
+        "dm_purchase_headers",
+        "dm_purchase_lines",
+        "dm_expenses",
+        "dm_inventory",
+        "dm_lots"
+      ],
+      "warnings": [],
+      "seconds": 10.875
+    },
+    {
+      "business": "biz_125",
+      "source": "data_raw\\train\\data",
+      "status": "passed",
+      "source_tables": 2,
+      "execution_tables": 5,
+      "normalized": [
+        "ban_hang"
+      ],
+      "canonical": [
+        "dm_orders",
+        "dm_lines",
+        "dm_sales"
+      ],
+      "warnings": [],
+      "seconds": 5.688
+    },
+    {
+      "business": "biz_126",
+      "source": "data_raw\\train\\data",
+      "status": "passed",
+      "source_tables": 2,
+      "execution_tables": 2,
+      "normalized": [
+        "SoBanHang"
+      ],
+      "canonical": [],
+      "warnings": [],
+      "seconds": 5.281
+    },
+    {
+      "business": "biz_127",
+      "source": "data_raw\\train\\data",
+      "status": "passed",
+      "source_tables": 6,
+      "execution_tables": 11,
+      "normalized": [],
+      "canonical": [
+        "dm_orders",
+        "dm_lines",
+        "dm_sales",
+        "dm_debt_invoices",
+        "dm_debt_receipts"
+      ],
+      "warnings": [],
+      "seconds": 4.516
+    },
+    {
+      "business": "biz_128",
+      "source": "data_raw\\train\\data",
+      "status": "passed",
+      "source_tables": 9,
+      "execution_tables": 15,
+      "normalized": [],
+      "canonical": [
+        "dm_orders",
+        "dm_lines",
+        "dm_sales",
+        "dm_purchase_headers",
+        "dm_purchase_lines",
+        "dm_inventory"
+      ],
+      "warnings": [],
+      "seconds": 6.453
+    },
+    {
+      "business": "biz_129",
+      "source": "data_raw\\train\\data",
+      "status": "passed",
+      "source_tables": 6,
+      "execution_tables": 11,
+      "normalized": [],
+      "canonical": [
+        "dm_orders",
+        "dm_lines",
+        "dm_sales",
+        "dm_debt_invoices",
+        "dm_debt_receipts"
+      ],
+      "warnings": [],
+      "seconds": 9.313
+    },
+    {
+      "business": "biz_130",
+      "source": "data_raw\\train\\data",
+      "status": "passed",
+      "source_tables": 3,
+      "execution_tables": 6,
+      "normalized": [
+        "So_chi_tiet_ban_hang"
+      ],
+      "canonical": [
+        "dm_orders",
+        "dm_lines",
+        "dm_sales"
+      ],
+      "warnings": [],
+      "seconds": 18.735
+    },
+    {
+      "business": "dev_001",
+      "source": "data_raw\\public_test\\data",
+      "status": "passed",
+      "source_tables": 3,
+      "execution_tables": 6,
+      "normalized": [
+        "So_chi_tiet_ban_hang"
+      ],
+      "canonical": [
+        "dm_orders",
+        "dm_lines",
+        "dm_sales"
+      ],
+      "warnings": [],
+      "seconds": 12.297
+    },
+    {
+      "business": "dev_002",
+      "source": "data_raw\\public_test\\data",
+      "status": "passed",
+      "source_tables": 2,
+      "execution_tables": 5,
+      "normalized": [
+        "BanHang"
+      ],
+      "canonical": [
+        "dm_orders",
+        "dm_lines",
+        "dm_sales"
+      ],
+      "warnings": [],
+      "seconds": 14.407
+    },
+    {
+      "business": "dev_003",
+      "source": "data_raw\\public_test\\data",
+      "status": "passed",
+      "source_tables": 10,
+      "execution_tables": 14,
+      "normalized": [
+        "BanHang"
+      ],
+      "canonical": [
+        "dm_orders",
+        "dm_lines",
+        "dm_sales",
+        "dm_inventory"
+      ],
+      "warnings": [],
+      "seconds": 14.563
+    },
+    {
+      "business": "dev_004",
+      "source": "data_raw\\public_test\\data",
+      "status": "passed",
+      "source_tables": 7,
+      "execution_tables": 12,
+      "normalized": [
+        "SoBanHang"
+      ],
+      "canonical": [
+        "dm_orders",
+        "dm_lines",
+        "dm_sales",
+        "dm_purchase_headers",
+        "dm_purchase_lines"
+      ],
+      "warnings": [],
+      "seconds": 6.735
+    },
+    {
+      "business": "dev_005",
+      "source": "data_raw\\public_test\\data",
+      "status": "passed",
+      "source_tables": 7,
+      "execution_tables": 10,
+      "normalized": [
+        "BanHang"
+      ],
+      "canonical": [
+        "dm_orders",
+        "dm_lines",
+        "dm_sales"
+      ],
+      "warnings": [],
+      "seconds": 8.547
+    },
+    {
+      "business": "dev_006",
+      "source": "data_raw\\public_test\\data",
+      "status": "passed",
+      "source_tables": 17,
+      "execution_tables": 26,
+      "normalized": [],
+      "canonical": [
+        "dm_orders",
+        "dm_lines",
+        "dm_sales",
+        "dm_debt_invoices",
+        "dm_debt_receipts",
+        "dm_purchase_headers",
+        "dm_purchase_lines",
+        "dm_inventory",
+        "dm_lots"
+      ],
+      "warnings": [],
+      "seconds": 6.687
+    },
+    {
+      "business": "dev_007",
+      "source": "data_raw\\public_test\\data",
+      "status": "passed",
+      "source_tables": 4,
+      "execution_tables": 7,
+      "normalized": [
+        "chi_tiet_hoa_don"
+      ],
+      "canonical": [
+        "dm_orders",
+        "dm_lines",
+        "dm_sales"
+      ],
+      "warnings": [],
+      "seconds": 6.141
+    },
+    {
+      "business": "dev_008",
+      "source": "data_raw\\public_test\\data",
+      "status": "passed",
+      "source_tables": 4,
+      "execution_tables": 7,
+      "normalized": [
+        "ChiTietHoaDon"
+      ],
+      "canonical": [
+        "dm_orders",
+        "dm_lines",
+        "dm_sales"
+      ],
+      "warnings": [],
+      "seconds": 9.187
+    },
+    {
+      "business": "dev_009",
+      "source": "data_raw\\public_test\\data",
+      "status": "passed",
+      "source_tables": 1,
+      "execution_tables": 4,
+      "normalized": [
+        "danh_sach_hoa_don"
+      ],
+      "canonical": [
+        "dm_orders",
+        "dm_lines",
+        "dm_sales"
+      ],
+      "warnings": [],
+      "seconds": 2.422
+    },
+    {
+      "business": "dev_010",
+      "source": "data_raw\\public_test\\data",
+      "status": "passed",
+      "source_tables": 6,
+      "execution_tables": 6,
+      "normalized": [],
+      "canonical": [],
+      "warnings": [],
+      "seconds": 2.485
+    },
+    {
+      "business": "dev_011",
+      "source": "data_raw\\public_test\\data",
+      "status": "passed",
+      "source_tables": 2,
+      "execution_tables": 5,
+      "normalized": [
+        "Sổ bán hàng"
+      ],
+      "canonical": [
+        "dm_orders",
+        "dm_lines",
+        "dm_sales"
+      ],
+      "warnings": [],
+      "seconds": 1.188
+    },
+    {
+      "business": "dev_012",
+      "source": "data_raw\\public_test\\data",
+      "status": "passed",
+      "source_tables": 2,
+      "execution_tables": 2,
+      "normalized": [],
+      "canonical": [],
+      "warnings": [],
+      "seconds": 0.719
+    },
+    {
+      "business": "dev_013",
+      "source": "data_raw\\public_test\\data",
+      "status": "passed",
+      "source_tables": 5,
+      "execution_tables": 8,
+      "normalized": [
+        "BanHang"
+      ],
+      "canonical": [
+        "dm_orders",
+        "dm_lines",
+        "dm_sales"
+      ],
+      "warnings": [],
+      "seconds": 2.453
+    },
+    {
+      "business": "dev_014",
+      "source": "data_raw\\public_test\\data",
+      "status": "passed",
+      "source_tables": 6,
+      "execution_tables": 9,
+      "normalized": [
+        "SoBanHang"
+      ],
+      "canonical": [
+        "dm_orders",
+        "dm_lines",
+        "dm_sales"
+      ],
+      "warnings": [],
+      "seconds": 1.438
+    }
+  ]
+}

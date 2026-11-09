@@ -39,13 +39,16 @@ DEPENDENCIES = {
 def check_rules(text,intent):
     runtime=_rows(text)
     dependencies=list(COMMON)+list(DEPENDENCIES.get(intent.metric,()))
-    if intent.filters.get('pay_method'):
+    filters=[intent.filters,intent.compare_filters]+intent.splits
+    if any(f.get('pay_method') for f in filters):
         dependencies.append('doanh thu theo hinh thuc thanh toan')
-    if intent.filters.get('customer_group'):
+    if any(f.get('customer_group') for f in filters):
         dependencies.append('doanh thu theo nhom khach')
-    if intent.filters.get('shift'):
+    if any(f.get('shift') for f in filters):
         dependencies.append('ca sang ca chieu')
-    if intent.filters.get('group'): dependencies.append('nhom hang')
+    if any(f.get('group') for f in filters): dependencies.append('nhom hang')
+    if any(f.get('prescription') for f in filters): dependencies.append('thuoc ke don')
+    if any(f.get('active_ingredient') for f in filters): dependencies.append('doanh thu theo hoat chat')
     if intent.metric in ('top_products','qty_sold'): dependencies.append('don vi co ban don vi lon')
     if intent.operation=='growth': dependencies.append('phan tram thay doi tang truong')
     if intent.operation=='difference':

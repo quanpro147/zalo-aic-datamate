@@ -211,19 +211,39 @@ def _verified_price_change(tables, views, product, day):
         if not date or not new or not (pname or pcode): continue
         dates=_dates(frame,date); values=pd.to_numeric(frame[new],errors='coerce')
         mask=dates.eq(pd.Timestamp(day).normalize())
-        if pname: mask &= frame[pname].map(key_text).eq(key_text(product))
-        else: mask &= frame[pcode].astype(str).str.strip().isin(codes)
+        if pcode: mask &= frame[pcode].astype(str).str.strip().isin(codes)
+        else: mask &= frame[pname].map(key_text).eq(key_text(product))
         hit=frame.loc[mask]
         if len(hit)!=1 or pd.isna(values.loc[hit.index[0]]): continue
         new_value=float(values.loc[hit.index[0]])
         if old:
             prior=pd.to_numeric(hit[old],errors='coerce').iloc[0]
         else:
-            same=frame.loc[frame[pname].map(key_text).eq(key_text(product))] if pname else frame.loc[frame[pcode].astype(str).str.strip().isin(codes)]
-            same_days=_dates(same,date); prior_values=pd.to_numeric(same.loc[same_days<pd.Timestamp(day).normalize(),new],errors='coerce').dropna()
+            same=frame.loc[frame[pcode].astype(str).str.strip().isin(codes)] if pcode else frame.loc[frame[pname].map(key_text).eq(key_text(product))]
+            same=same.assign(_event_day=_dates(same,date)).sort_values('_event_day',kind='stable')
+            prior_values=pd.to_numeric(same.loc[same['_event_day']<pd.Timestamp(day).normalize(),new],errors='coerce').dropna()
             prior=prior_values.iloc[-1] if len(prior_values) else np.nan
         if pd.notna(prior) and new_value>float(prior):
             candidates.append({'table':name,'old_price':float(prior),'new_price':new_value})
+    if not candidates:
+        # Flat exports sometimes have no price-history table. A change can still
+        # be verified from exactly one base price on D and its latest prior sold
+        # date, but never from the question's amounts alone.
+        has_history=any(any(token in key_text(n).replace(' ','') for token in ('banggia','lichsugia','pricehistory')) for n in tables)
+        if not has_history:
+            from .metrics import _facts
+            rows=_facts(views)
+            rows=rows.loc[rows['product_code'].astype(str).isin(codes)].copy()
+            rows=_numbers(rows,['unit_price','qty','qty_base'])
+            rows=rows.loc[rows['qty'].ne(0)&rows['qty_base'].ne(0)]
+            rows['_base_price']=(rows['unit_price']*rows['qty']/rows['qty_base']).map(round_money)
+            rows['_day']=_dates(rows,'order_date')
+            on=rows.loc[rows['_day'].eq(day),'_base_price'].unique()
+            prior=rows.loc[rows['_day'].lt(day)]
+            if len(on)==1 and not prior.empty:
+                previous=prior.loc[prior['_day'].eq(prior['_day'].max()),'_base_price'].unique()
+                if len(previous)==1 and on[0]>previous[0] and not prior['_base_price'].eq(on[0]).any():
+                    candidates.append({'table':'audited_sale_line_prices','old_price':float(previous[0]),'new_price':float(on[0])})
     if len(candidates)!=1: raise InsufficientEvidence('Price increase is not uniquely verified in history')
     return candidates[0]
 
@@ -314,24 +334,27 @@ def propose(question, views, tables, rulebook, calendar):
     effect='tang gia' in text and bool(re.search(r'\b\d+ ngay\b',text))
     slow=bool(re.fullmatch(r'(?:dem giup toi |dem |cho toi |cho minh )?(?:so |bao nhieu |may )?(?:mat hang|mon|san pham|hang) (?:ban cham den muc )?(?:trong )?\d+ ngay gan nhat (?:khong|ko) ban (?:duoc |dc )?(?:lan nao|cai nao)',text))
     slow |= bool(re.fullmatch(r'(?:trong )?\d+ ngay gan nhat co (?:bao nhieu|bao nhiu|may) (?:mat hang|mon|san pham|hang) (?:e )?(?:khong|ko) ban (?:duoc |dc )?(?:lan nao|cai nao)',text))
-    slow |= bool(not effect and re.search(r'\b(?:mat hang|san pham|hang)\b.*(?:\be\b|khong|ko).*(?:ban|mua)',text) and
+    slow |= bool(not effect and not product and re.search(r'\b(?:mat hang|san pham|hang)\b.*\b(?:e|khong|ko)\b.*(?:ban|mua)',text) and
+                 not re.search(r'cua (?:nhan vien|khach|nhom|nha cung cap)',text))
+    slow |= bool(not effect and not product and re.search(r'\b(?:mat hang|san pham)\b.*\b(?:ban|mua) (?:khong|ko) (?:duoc|dc)',text) and
                  not re.search(r'cua (?:nhan vien|khach|nhom|nha cung cap)',text))
     month=r'(?:(?:thang|th|t)\s*)?\d{1,2} (?:nam )?\d{2,4}'
     ending=r'(?: la| duoc| dc)? (?:bao nhieu|bao nhiu|bnhiu|bn|nhieu|may)(?: tien)?(?: vay| z| nhi| nhe)?'
     profit=bool(re.fullmatch(r'(?:tong |tinh |cho toi )?(?:lai gop|lai rong|loi nhuan gop|loi nhuan rong)(?: cua quan| cua tiem| cua hang)?(?: trong)? '+month+r'(?:'+ending+r')?',text))
     top_profit=bool(re.search(r'(?:mat hang|san pham|hang).*loi nhat|loi nhat.*(?:mat hang|san pham|hang)|hang nao loi nhat',text))
-    purchase_avg='gia nhap' in text and 'binh quan' in text
+    purchase_avg=('gia nhap' in text or 'nhap vao gia' in text) and 'binh quan' in text
     purchase=bool(re.fullmatch(r'(?:tong |tinh |cho toi )?(?:tien nhap hang|tong tien nhap hang|chi phi nhap hang)(?: trong)? '+month+r'(?:'+ending+r')?',text))
     if not any((price,effect,slow,profit,top_profit,purchase_avg,purchase)): return None
     if price or effect:
         if not product: raise InsufficientEvidence('Product is not an exact catalogue mention')
-        if views is None or not all(views.valid(x) for x in ('orders','lines','order_identity','qty')):
-            raise InsufficientEvidence('Audited sales, identity and quantity views are required')
+        if views is None or not all(views.valid(x) for x in ('orders','lines','order_identity')):
+            raise InsufficientEvidence('Audited sales and identity views are required')
         if views.report.get('roles',{}).get('lines',{}).get('join_rate')!=1:
             raise InsufficientEvidence('Sales line join is incomplete')
         facts=_facts(views)
-        selected=facts.loc[facts['product_name'].map(key_text).eq(key_text(product))].copy()
-        hints=parse_time_expr(question['question'],question['as_of_date'],calendar)['periods']
+        product_codes=set(views.products.loc[views.products['name'].map(key_text).eq(key_text(product)),'code'].astype(str))
+        selected=facts.loc[facts['product_code'].astype(str).isin(product_codes)].copy()
+        hints=parse_time_expr(normalized(question['question']),question['as_of_date'],calendar)['periods']
         days=[hint for hint in hints if hint['start']==hint['end']]
         if len(days)!=1: raise InsufficientEvidence('Expected exactly one event day')
         day=pd.Timestamp(days[0]['start']).normalize()
@@ -357,7 +380,7 @@ def propose(question, views, tables, rulebook, calendar):
     if purchase_avg:
         if not product: raise InsufficientEvidence('Product is not an exact catalogue mention')
         _known_rules(rulebook,('gia nhap binh quan mot mat hang trong thang',))
-        hints=parse_time_expr(question['question'],question['as_of_date'],calendar)['periods']
+        hints=parse_time_expr(normalized(question['question']),question['as_of_date'],calendar)['periods']
         if len(hints)!=1: raise InsufficientEvidence('Expected exactly one purchase period')
         period=Period(hints[0]['start'],hints[0]['end'])
         if period.end>pd.Timestamp(question['as_of_date']).normalize(): raise InsufficientEvidence('Period extends beyond as-of')
@@ -411,7 +434,9 @@ def propose(question, views, tables, rulebook, calendar):
     net=profit and ('rong' in text)
     if net: deps+=('lai rong mot thang',)
     _known_rules(rulebook,deps)
-    hints=parse_time_expr(question['question'],question['as_of_date'],calendar)['periods']
+    hints=parse_time_expr(normalized(question['question']),question['as_of_date'],calendar)['periods']
+    if slow and len(hints)==2 and re.search(r'\btu\b.+\bden\b',text):
+        hints=[{'start':hints[0]['start'],'end':hints[1]['end']}]
     if len(hints)!=1: raise InsufficientEvidence('Expected exactly one period')
     period=Period(hints[0]['start'],hints[0]['end'])
     if period.end>pd.Timestamp(question['as_of_date']).normalize():

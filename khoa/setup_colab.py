@@ -218,7 +218,7 @@ def prepare(assets,local_root,with_models=False):
     print('Persistent assets prepared:',assets,flush=True)
 
 
-def restore(assets,local_root,state_file):
+def restore(assets,local_root,state_file,coder_only=False,profile='a10080'):
     started=time.monotonic();timing={}
     assets=Path(assets).resolve();key,config=identity()
     persistent,how=find_environment(assets,key,config)
@@ -237,9 +237,11 @@ def restore(assets,local_root,state_file):
     timing['restore_wheels_seconds']=round(time.monotonic()-started,3)
     py=ensure_environment(wheels,work,persistent/'lock.txt')
     timing['venv_ready_seconds']=round(time.monotonic()-started,3)
-    print('Wheels + venv ready; downloading model weights from Hugging Face (~27 GiB)...',flush=True)
+    selected_models={role:repo for role,repo in MODELS.items() if not coder_only or role=='coder'}
+    print('Wheels + venv ready; restoring models: '+', '.join(selected_models),flush=True)
     models={};revisions={}
-    for role,repo in MODELS.items():
+    for index,(role,repo) in enumerate(selected_models.items(),1):
+        print(f'[{index}/{len(selected_models)}] Restoring {role}: {repo}',flush=True)
         dest=Path(local_root)/'models'/role
         command=[py,SOURCE/'setup_colab.py','fetch-model','--repo',repo,'--dest',dest]
         if pinned.get(role): command+=['--revision',pinned[role]]
@@ -249,12 +251,12 @@ def restore(assets,local_root,state_file):
     gpu=subprocess.check_output(['nvidia-smi','--query-gpu=name,driver_version','--format=csv,noheader'],text=True).strip()
     from runtime_profiles import PROFILES
     compatibility={'environment':key,'lock':hashlib.sha256((persistent/'lock.txt').read_bytes()).hexdigest(),
-                   'gpu':gpu,'profile':PROFILES['a10080'],'models':revisions}
+                   'gpu':gpu,'profile':PROFILES[profile],'models':revisions}
     compile_key=hashlib.sha256(json.dumps(compatibility,sort_keys=True).encode()).hexdigest()[:16]
     compile_root=Path(local_root)/'compiled'/compile_key;archive=assets/'compiled'/(compile_key+'.tar')
     if archive.exists() and not compile_root.exists(): unpack_directory(archive,compile_root)
     compile_root.mkdir(parents=True,exist_ok=True)
-    state={'python':str(py),'environment_key':key,'assets_dir':str(assets),'models':models,
+    state={'python':str(py),'environment_key':key,'assets_dir':str(assets),'models':models,'coder_only':coder_only,'profile':profile,
            'setup_seconds':round(time.monotonic()-started,3),'setup_timing_cumulative':timing,
            'model_revisions':revisions,
            'compile_key':compile_key,'compile_root':str(compile_root),'compile_archive':str(archive),
@@ -271,6 +273,8 @@ def main():
     p.add_argument('--assets_dir',type=Path);p.add_argument('--local_root',type=Path,default=Path('/content/zaic_runtime'))
     p.add_argument('--state_file',type=Path)
     p.add_argument('--with_models',action='store_true',help='prepare: also store model weights on Drive (old flow)')
+    p.add_argument('--coder_only',action='store_true',help='restore: download/restore only the coder checkpoint')
+    p.add_argument('--profile',default='a10080',choices=['a10040','a10080','g4','g4_coder','conservative'],help='restore: profile included in compile-cache identity')
     p.add_argument('--repo');p.add_argument('--revision');p.add_argument('--dest',type=Path)
     a=p.parse_args()
     if a.action in ('prepare','restore','download-models') and a.assets_dir is None: p.error('--assets_dir required')
@@ -281,7 +285,7 @@ def main():
     elif a.action=='download-models': download_models(a.assets_dir)
     elif a.action=='restore':
         if a.state_file is None:p.error('--state_file required')
-        restore(a.assets_dir,a.local_root,a.state_file)
+        restore(a.assets_dir,a.local_root,a.state_file,coder_only=a.coder_only,profile=a.profile)
     else:
         if a.state_file is None:p.error('--state_file required')
         state=json.loads(a.state_file.read_text())

@@ -53,7 +53,7 @@ def _calendar(intent, question, as_of, calendar):
 def ground_intent(intent, views, question, as_of, calendar):
     """Resolve only unique names/codes. Reject ambiguity; never manufacture a zero."""
     if intent is None: return None
-    needed=any(set(x)&{'staff','product','customer'} for x in [intent.filters]+intent.splits)
+    needed=any(set(x)&{'staff','product','customer'} for x in [intent.filters,intent.compare_filters]+intent.splits)
     if needed and not hasattr(views,'_grounding_indices'):
         staff=[(x,x) for x in views.orders.get('staff',pd.Series(dtype=str)).dropna().unique()]
         for code,name in views.staff_names.items(): staff.extend([(code,code),(name,code)])
@@ -80,6 +80,6 @@ def ground_intent(intent, views, question, as_of, calendar):
         for key,pairs in directories.items():
             if out.get(key): out[key]=_unique(out[key],pairs,key)
         return out
-    result=replace(intent,filters=resolve(intent.filters),splits=[resolve(x) for x in intent.splits])
+    result=replace(intent,filters=resolve(intent.filters),compare_filters=resolve(intent.compare_filters),splits=[resolve(x) for x in intent.splits])
     _calendar(result,question,as_of,calendar)
     return result

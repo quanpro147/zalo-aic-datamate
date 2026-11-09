@@ -22,6 +22,18 @@ MODEL_BUDGET = {
 }
 
 PROFILES = {
+    # G4-only throughput experiment: the 4B is absent; memory is assigned to
+    # 9B BF16 + prefix/KV cache. Not a 32GB grading-card footprint profile.
+    'g4_coder': {
+        **MODEL_BUDGET,
+        'coder_gpu_memory': .90, 'verifier_gpu_memory': .05,
+        'coder_pool_gib': 88.0, 'verifier_pool_gib': 1.0,
+        'startup_reserve_mib': 1024, 'runtime_reserve_mib': 8192,
+        'colocated_limit_gib': 92.0, 'device_limit_gib': 88.0,
+        'coder_kv_gib': 64.0, 'verifier_kv_gib': 0.0,
+        'coder_max_num_batched_tokens': 8192, 'verifier_max_num_batched_tokens': 2048,
+        'workers': 8, 'max_num_seqs': 12, 'warmup_concurrency': 8,
+    },
     # Một A100 40GB chứa cả hai model: dư ~1.5 GiB, nên reserve nhỏ.
     'a10040': {
         'coder_gpu_memory': .64, 'verifier_gpu_memory': .33,
@@ -62,7 +74,7 @@ PROFILES = {
     },
 }
 
-MIN_TOTAL_MIB = {'g4': 90000, 'a10080': 70000, 'a10040': 38000, 'conservative': 0}
+MIN_TOTAL_MIB = {'g4_coder':90000,'g4': 90000, 'a10080': 70000, 'a10040': 38000, 'conservative': 0}
 
 
 def profile_for_memory(total_mib):

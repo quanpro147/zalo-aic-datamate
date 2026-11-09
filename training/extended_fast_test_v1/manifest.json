@@ -1,0 +1,184 @@
+{
+  "version": "extended-fast-residuals-v1",
+  "purpose": "CPU deterministic answers plus residual splits requiring the model pipeline.",
+  "split_root": "D:\\viettle-sql-agent\\training\\splits_v1",
+  "shared_data_dir": "D:\\viettle-sql-agent\\data_raw\\train\\data",
+  "splits": [
+    "test"
+  ],
+  "locked_test_processed": true,
+  "total_questions": 554,
+  "selection": "propose_all after the same expand_shorthand step as Agent.solve; release_direct=true only",
+  "gold_policy": "All route decisions completed before any answers.jsonl was opened; gold then used for audit/residual copy.",
+  "runtime_source_hashes": {
+    "__init__.py": "5541c97048d4e82bfe4740783cff0a5b2203c81d384807db59dcb1ade0a0bd08",
+    "agent.py": "7355d0d637b8130208f7d7c2f77ebe3c81896fff6239b4ef720147b2ab39e2c3",
+    "business_manifest.py": "7eeb0f037473cb56983437fbb82f775d2bb1163aabe228165aa6293864825656",
+    "call_contracts.py": "309b4493c297491516643fbd960a6277dcc99f40b8054e785a17c01939d862e0",
+    "candidate_metrics.py": "0a3d717786a849e8d9cb71fcfd3b5717ca9c6bb5a90f44529b3bbee078c247b5",
+    "cleaning.py": "2d7fbf3fb83b159767732bd170256ffc5bbe2c6710e0baa3c29332756b83f808",
+    "code_normalization.py": "0845f2c1205d192864a41cf2f6eff23f61012bd6e53c1c084c8fc115f50d671e",
+    "compute_plan.py": "3d1ff31bdd212c0fd8a040cd66c79a875af82a0d06e1bf438cc7a414ad757230",
+    "contracts.py": "ae89a983b3137f42e39f38c0de04fe2999039b8934bcb28fa98bca384dc8246d",
+    "data_context.py": "08831fa8a6d31b396eee06399ecdd482b26aad2a5657636a8bf64d8ccb05b0ee",
+    "debt_binding.py": "25a8979fa209f484463504e85ca35f61609cdb09e0ddd0ce7dfad2dc21a7d050",
+    "examples.py": "1ce5e8d9c21b340490807cef2b089a865f7a7bab0dea8960c6f1b0a269137275",
+    "extended_metrics.py": "3a0122ec22bf1ef7621d7a77411135df24731ea4b7ea803ccf0b263837a3968b",
+    "general_metrics.py": "6f9d5c1821373d72877257bbb7445e3b19235c08f55d22624fbbadf88a15ed55",
+    "grounding.py": "f58903860b3823b2160aab50a52b61af52125e2eed9f0191e398dba89716d1ed",
+    "helpers.py": "ebaf3d8a4d768bfb23a6f452591f592b54753ac6f61941ee766e6d498feb8fee",
+    "intent_examples.py": "13756adbdd9d1986906d22d74a9beac0338e1402c2e4af703b4d05811edf7b7f",
+    "intent_guard.py": "575d32e9f1830e805b3d149df0c99f682dc90e40b0efd7e82ce6cb870f3eb1ce",
+    "intent_rules.py": "771ebba9a76b02d95b641b612de69b32d2ea77ea7505698d756c9e74dc768be1",
+    "llm.py": "b49b510c5fcd606598be9c1e1bf05e835fc30eb28c4fe27a42aef67ff9467d66",
+    "loader.py": "21d487b6eb9768ba4a17fcbe42e7e611946ea61041dcd9dfcc24b565e5a404a8",
+    "metrics.py": "4fbfcba602a5a3ddae48debd87170148f1568236067979889ddea2cefd95b222",
+    "operational_metrics.py": "feff5e802d73b4ce2952656c98387c4a619ee7c6ccb059d04d29016076b6e9fb",
+    "probes.py": "464ebd2e5e24d3d11c25ec5999f7418eafc98103fd4fc796eee5469feee842ca",
+    "profiler.py": "f89a19c1b9643898542ad884452fa825e12939eee6e975ebd0a96eedae96c8da",
+    "prompts.py": "e7ab42d4fb24597e926a9c9d305a9bdc262de24e09a452ed40fe1073e990f6cf",
+    "rule_variants.py": "fff453a83d17c382d5f74bba029fcd7a59e1d316b6c2131e765429d155dddfcb",
+    "sales_composition.py": "73a3248a904ccc66dc4e11c40df761cc45f1a2085f1df0e0616c41e8e8832af0",
+    "sandbox.py": "62061ef589e6883b16716f586e04072f50e45816a950b9666c106d8350dbb9ce",
+    "semantic.py": "a4e01575e4229fdef62841978b2bc664e79c9ec17aed9d5d83c50b2cdf0a257b",
+    "shorthand.py": "0efddcf4f5e2b2e6c069715430b85f37fb3af5f2554de7cf1b9f925ac9e1658e",
+    "sop.py": "49886c82d3f2f78d98d481a2c22e1c9ebe673191c795c1396662d4d32763151f",
+    "sql_route.py": "d3529b1f2b8149a441945270305911a34d7c3fdd72c3d35415dc33e8baaf1117",
+    "tool_specs.py": "ce1d54fafb6facddd1f39465e9696b68a0c46eeb259bf7172dc64e6c9ff12a6d",
+    "transport_privacy.py": "a9e1947611b5ffb0ab942fca22426e36b9037c0f9ff3180406c4bb68b6af3243",
+    "verified_tools.py": "b9bd0f562e54785b5b8f890b3a6df78bf077e6bd42b235ccf5c3e7444d9f7c8f",
+    "verifier_context.py": "dca6c244f9692e8f8cbe46ff6a652b0c0406610a7ce96ae6716ed3863cd07709"
+  },
+  "results": {
+    "test": {
+      "source_split": "D:\\viettle-sql-agent\\training\\splits_v1\\test",
+      "source_questions": 554,
+      "extended_fast": 149,
+      "residual": 405,
+      "correct": 149,
+      "wrong": 0,
+      "precision": 1.0,
+      "pa_contribution_over_source": 0.26895306859205775,
+      "selection_gold_read": false,
+      "audit_gold_read_after_selection": true,
+      "model_calls": 0,
+      "by_gold_type": {
+        "boolean": {
+          "correct": 5
+        },
+        "list": {
+          "correct": 10
+        },
+        "number": {
+          "correct": 63
+        },
+        "percent": {
+          "correct": 69
+        },
+        "table": {
+          "correct": 2
+        }
+      },
+      "by_metric": {
+        "customer_debt_top": {
+          "correct": 2
+        },
+        "debt_cashflow_pair": {
+          "correct": 3
+        },
+        "debt_customer_count": {
+          "correct": 3
+        },
+        "debt_repayments": {
+          "correct": 3
+        },
+        "gross_profit": {
+          "correct": 4
+        },
+        "inventory_quantity": {
+          "correct": 5
+        },
+        "price_effect": {
+          "correct": 4
+        },
+        "purchase_total": {
+          "correct": 5
+        },
+        "sales_cancel_rate_total": {
+          "correct": 23
+        },
+        "sales_order_count_growth": {
+          "correct": 1
+        },
+        "sales_order_count_total": {
+          "correct": 11
+        },
+        "sales_revenue_growth": {
+          "correct": 37
+        },
+        "sales_revenue_list": {
+          "correct": 7
+        },
+        "sales_revenue_share": {
+          "correct": 4
+        },
+        "sales_revenue_total": {
+          "correct": 4
+        },
+        "sales_revenue_trend": {
+          "correct": 5
+        },
+        "selling_price": {
+          "correct": 9
+        },
+        "slow_mover_count": {
+          "correct": 4
+        },
+        "weighted_purchase_price": {
+          "correct": 15
+        }
+      },
+      "by_business": {
+        "biz_103": {
+          "correct": 34
+        },
+        "biz_104": {
+          "correct": 28
+        },
+        "biz_109": {
+          "correct": 43
+        },
+        "biz_110": {
+          "correct": 1
+        },
+        "biz_119": {
+          "correct": 43
+        }
+      },
+      "source_hashes": {
+        "questions.jsonl": "8cfe137a697bd089b000651381eab98af751cd330c092a6413d33c0b4e2c676b",
+        "answers.jsonl": "e185967441140a1f5ac1456c7d4ba30783a912259000864c895cb68a6f926bff",
+        "rulebook.md": "740267bccba29df70f745bc39968bbec5b3e62dada2c858c45314f3ec723d113",
+        "calendar.csv": "c2579905e8b4eb152a4833b05f1f72de3e3d2c517b5d610d7664aeeb2d6a75b3"
+      },
+      "artifacts": {
+        "extended_fast_predictions": {
+          "path": "extended_fast_predictions.jsonl",
+          "sha256": "950e122c4ef40862acef72c1eb2d2805d6744b513aa175cb5622964ae1e01e84"
+        },
+        "extended_fast_audit": {
+          "path": "extended_fast_audit.json",
+          "sha256": "7ce13baeb611fd8b88efe1abaffafa701fcccc9614db25c0fe8a3a14a46f6a21"
+        },
+        "residual_questions": {
+          "path": "residual/questions.jsonl",
+          "sha256": "ef67e8d9f46c8c902cc2de03a20ad65a93e996f92f74cabdf6b55fef1fc2bb1d"
+        },
+        "residual_answers": {
+          "path": "residual/answers.jsonl",
+          "sha256": "e61b91c9c25392ddb5c44618ab5624678277c8bd62bcb9397fbaaa12a5e86f58"
+        }
+      }
+    }
+  }
+}

@@ -36,6 +36,7 @@ class Intent:
     threshold: float = None
     threshold_op: str = 'ge'
     splits: list = field(default_factory=list)
+    compare_filters: dict = field(default_factory=dict)
 
     def to_dict(self):
         return asdict(self)
@@ -47,6 +48,18 @@ class Intent:
         unknown = set(value)-set(cls.__dataclass_fields__)
         if unknown:
             raise ValueError('Unknown intent fields: '+str(sorted(unknown)))
+        # Empty optional filter values carry no comparison semantics.  Remove
+        # only blank strings/None; non-empty or malformed values remain subject
+        # to the ordinary validation and must never be silently discarded.
+        value=dict(value)
+        # Only remove an empty comparison object for a non-comparison intent.
+        # An empty base filter or a missing comparison value could represent an
+        # unresolved condition, so preserve those for validation/fallback.
+        comparison=value.get('compare_filters')
+        if (value.get('operation','total') not in ('growth','difference') and
+                value.get('compare_to') is None and isinstance(comparison,dict) and not set(comparison)-set(FILTERS) and
+                all(v is None or (isinstance(v,str) and not v.strip()) for v in comparison.values())):
+            value['compare_filters']={}
         intent=cls(**value)
         if intent.metric not in METRICS or intent.operation not in OPERATIONS:
             raise ValueError('Unsupported metric/operation')
@@ -86,7 +99,11 @@ class Intent:
             raise ValueError('Invalid split filters')
         if intent.splits and (intent.operation!='list' or len(intent.splits)!=len(intent.periods)):
             raise ValueError('Each split needs exactly one period in a list operation')
-        for split in intent.splits:
+        if not isinstance(intent.compare_filters,dict) or set(intent.compare_filters)-set(FILTERS) or any(not isinstance(v,str) for v in intent.compare_filters.values()):
+            raise ValueError('Invalid comparison filters')
+        if intent.compare_filters and (intent.operation not in ('growth','difference') or not intent.compare_to):
+            raise ValueError('Comparison filters require a comparison period/operation')
+        for split in [intent.compare_filters]+intent.splits:
             # Apply the same value contracts to every branch, not just base filters.
             if split.get('status') not in (None,'all'):
                 raise ValueError('Status subset is unsupported in split filters')
@@ -224,8 +241,8 @@ def _value(intent,views,period=None,ignore_filters=False):
         if intent.unit and intent.filters.get('product') and len(f):
             units=set(f['base_unit'].map(key_text))
             if key_text(intent.unit) not in units:
-                codes=set(f['product_code']) | set(f['product_name'].map(key_text))
-                factors={x['factor'] for x in views.report.get('unit_conversions',[]) if x['code'] in codes and key_text(x['unit'])==key_text(intent.unit)}
+                from .general_metrics import unit_factor
+                factors={unit_factor(views,code,intent.unit) for code in f['product_code'].unique()}
                 if len(factors)!=1:
                     raise ValueError('No unambiguous requested-unit conversion')
                 quantity/=next(iter(factors))
@@ -295,7 +312,7 @@ def run(intent,views,P,rules):
             return NotApplicable('Semantic audit failed: '+role)
     if not views.report.get('roles',{}).get('product_components',{'ok':True})['ok']:
         if intent.metric in ('qty_sold','top_products','products_over') or any(
-                set(f)&{'product','group','size'} for f in [intent.filters]+intent.splits):
+                set(f)&{'product','group','size'} for f in [intent.filters,intent.compare_filters]+intent.splits):
             return NotApplicable('Item-level metrics require decomposition of composite source cells')
     required={'staff':'staff','channel':'channel','pay_method':'pay_kind','customer':'customers',
               'customer_group':'customer_group','group':'group','gender':'gender','shift':'order_ts','prescription':'prescription',
@@ -309,7 +326,7 @@ def run(intent,views,P,rules):
     if intent.metric=='best_hour':
         required['__time']='order_ts'
     for key,role in required.items():
-        if (key.startswith('__') or intent.filters.get(key) or any(split.get(key) for split in intent.splits)) and not views.valid(role):
+        if (key.startswith('__') or intent.filters.get(key) or intent.compare_filters.get(key) or any(split.get(key) for split in intent.splits)) and not views.valid(role):
             # A failed mapping/audit is not proof that the original source lacks data.
             # Only an explicit source absence established by the builder can conclude that.
             if views.report.get('roles',{}).get(role,{}).get('source_state')=='absent':
@@ -346,8 +363,11 @@ def run(intent,views,P,rules):
                     return NotApplicable('Comparison period required')
                 # Opposing shift comparison keeps the same calendar period.
                 other=intent
-                if intent.filters.get('shift') and intent.compare_to==intent.period:
-                    other=Intent.from_dict({**intent.to_dict(),'filters':{**intent.filters,'shift':'morning'}})
+                if intent.compare_filters:
+                    other=Intent.from_dict({**intent.to_dict(),'filters':{**intent.filters,**intent.compare_filters}})
+                elif intent.filters.get('shift') and intent.compare_to==intent.period:
+                    other=Intent.from_dict({**intent.to_dict(),'filters':{**intent.filters,'shift':
+                        'morning' if intent.filters['shift']=='afternoon' else 'afternoon'}})
                 previous=_value(other,views,intent.compare_to)
                 value=pct_change(value,previous) if intent.operation=='growth' else value-previous
         if value is None or isinstance(value,float) and not math.isfinite(value):

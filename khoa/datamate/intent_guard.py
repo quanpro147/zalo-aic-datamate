@@ -21,7 +21,7 @@ def intent_errors(intent, question, as_of, calendar=None):
         errors.append('Requested business operation is outside the metric library')
     if re.search(r'(?:doanh thu|tien ban).*(?:\bva\b|kem).*(?:so don|so luong)|(?:so don|so luong).*(?:\bva\b|kem).*doanh thu',q):
         errors.append('Multiple distinct measures require a general code solution')
-    filters=[intent.filters]+intent.splits
+    filters=[intent.filters,intent.compare_filters]+intent.splits
     if any(str(v).startswith('__requested_') for f in filters for v in f.values()):
         errors.append('An explicit filter is unresolved')
     if intent.operation=='share' and not intent.filters:
@@ -30,6 +30,11 @@ def intent_errors(intent, question, as_of, calendar=None):
         errors.append('Restricted denominator cannot be represented by whole-shop share')
     hints=parse_time_expr(normalized(question),as_of,calendar)['periods']
     periods=[{k:h[k] for k in ('start','end')} for h in hints]
+    explicit=[h for h in hints if re.search(r'\d',h['expression'])]
+    if (len(explicit)==1 and intent.operation in ('growth','difference') and
+            re.search(r'so voi|so vs',q) and re.search(r'thang truoc|tuan truoc|ky truoc',q)):
+        if intent.period!={k:explicit[0][k] for k in ('start','end')}:
+            errors.append('Comparison anchor must be the explicit period, not the as-of relative hint')
     list_request=bool(re.search(r'lan luot|theo thu tu|tung thang|moi thang',q))
     if list_request:
         if intent.operation!='list' or intent.output_type!='list':
@@ -46,6 +51,8 @@ def intent_errors(intent, question, as_of, calendar=None):
         errors.append('Explicit size filter was dropped')
     if re.search(r'\bca (?:sang|chieu)\b',q) and not any(f.get('shift') for f in filters):
         errors.append('Explicit shift filter was dropped')
+    if re.search(r'\btru (?:thuoc )?ke don ra\b',q) and intent.filters.get('prescription')!='no':
+        errors.append('Prescription exclusion must retain the non-prescription complement')
     if re.search(r'\bnhom\b',q) and not any(f.get('group') or f.get('customer_group') for f in filters):
         errors.append('Explicit group condition was dropped')
     if intent.metric=='qty_sold' and re.search(r'phan tram|ti le|ty le|%',q) and intent.output_type=='number':

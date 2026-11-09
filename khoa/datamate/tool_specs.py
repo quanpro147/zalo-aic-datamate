@@ -145,7 +145,10 @@ def normalize(param, value, values, runtime_text=None):
 
 def bind_call(name, args, kwargs, *, partial=False, has_star=False, runtime_text=None):
     """Collect independent errors; unknown AST expressions are deferred to runtime."""
-    if name not in TOOL_SPECS: raise ToolContractError('tools.'+name+' does not exist; available: '+', '.join(TOOL_SPECS))
+    if name not in TOOL_SPECS:
+        from . import helpers
+        hint=' Use helpers.'+name+' (or the existing global '+name+') instead.' if name in helpers.__all__ else ''
+        raise ToolContractError('tools.'+name+' does not exist; available: '+', '.join(TOOL_SPECS)+'.'+hint)
     spec=TOOL_SPECS[name]; errors=[]; values={}
     if len(args)>len(spec.positional): errors.append(f'at most {len(spec.positional)} positional arguments')
     for key,value in zip(spec.positional,args): values[key]=value

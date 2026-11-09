@@ -1,5 +1,75 @@
 # Test v10 trên 100 mẫu bằng Colab A100
 
+## Hiện tại: public1000 G4 chỉ 9B
+
+Upload `drive_upload_g4_public1000_9b/khoa`, mở `colab_public1000_g4_9b.ipynb`.
+G4 mới, `RESUME_RUN_NAME=''`, Run all. Dùng lại public tables và ZAIC_assets trên Drive.
+Không tải/chạy/gọi 4B; full fast+intent+K3 code vote, KV64GiB, workers8.
+Hướng dẫn/cấu hình/giới hạn: `PUBLIC1000_G4_9B.md`.
+
+## Hiện tại: chỉ retry 23 câu lỗi sandbox rồi ghép đủ 99
+
+Upload `drive_upload_g4_sandbox_retry23/khoa` vào `MyDrive/ZAIC/khoa`, mở
+`colab_sandbox_retry23_g4.ipynb`, G4, `RESUME_RUN_NAME=''`, Run all.
+Giữ nguyên 76 kết quả cũ; kết quả cuối ở `RUN_DIR/combined99`.
+Hướng dẫn: `SANDBOX_RETRY23_G4.md`.
+
+## G4 code path v2 — sửa sandbox startup/binding (07/11)
+
+Upload bản mới `drive_upload_g4_codepath_v1v2_fix_v2/khoa`, mở
+`colab_codepath_v1v2_g4.ipynb`, chọn G4, `RESUME_RUN_NAME=''`, Run all.
+Giữ 99 câu/K3/2 repair/6 worker. Prefix `codepath_v1v2_g4_v2_`.
+Precache kiểm tra execution preparation trước vLLM; log có số đã xử lý/tổng số.
+Chi tiết nguyên nhân 23 câu không vào code và các sửa tổng quát tại
+`analysis/codepath_v1v2_g4_20261107_031933_078932.md`.
+
+## Đo riêng code path G4 — 99 câu từ v1/v2 (07/11)
+
+Public fast mới được người dùng báo **0.455** (trước 0.374). Để đo phần model,
+đã loại 101 câu có direct contract khỏi tổng 200 câu v1/v2, giữ 99 câu
+(v1: 49, v2: 50). Notebook bật `--code_only` để cả 99 câu đi code,
+không được nhánh intent trả lời hộ. Hướng dẫn tại `CODEPATH_G4_TEST.md`.
+
+Upload `drive_upload_g4_codepath_v1v2/khoa` vào `MyDrive/ZAIC/khoa`, mở
+`colab_codepath_v1v2_g4.ipynb`, chọn G4, để `RESUME_RUN_NAME=''`, Run all.
+Gói code/split khoảng 0.74 MiB, không ZIP, dùng lại model/bảng trên Drive.
+
+## General contracts v3 — bản G4 mới nhất (07/11)
+
+Đã mở rộng parser/công thức/binder cho kỳ–ca–list–boolean, công nợ, nhập hàng,
+lợi nhuận, tồn kho và lô/hạn dùng. Giải thích tổng quát, audit và giới hạn tại
+`GENERALIZATION_REVIEW.md`. Không dùng ID/đáp án để viết rule runtime.
+
+```powershell
+python khoa/tools/build_g4_light_upload.py --output_root khoa/drive_upload_g4_general_v3
+```
+
+Upload nội dung `drive_upload_g4_general_v3/khoa` vào `MyDrive/ZAIC/khoa`, đè file
+trùng, giữ dữ liệu/assets. Mở `colab_extended_fast_g4_100.ipynb`, GPU G4,
+`RESUME_RUN_NAME=''`, Run all. Prefix `general_contracts_v3_g4_100_...`.
+Vẫn đúng split100_v2, K=3, tối đa 2 repair/slot, 6 workers. Đã đổi cache mapping
+nên cần precache lại; không cần tải model hay business tables lên lại.
+Các mục dưới là lịch sử các gói trước.
+
+## SQL/operational v2 sau baseline G4 PA0.76 (07/11)
+
+Source mới dùng SQL JSON + DuckDB parse/EXPLAIN, phục hồi flat sales trước lọc,
+ưu tiên request intent và chuẩn hóa công nợ/giao hàng. Bảng top công nợ chỉ trả
+thẳng khi journal đối soát đầy đủ với số đã trả từng đơn; số đợt giao đếm theo
+`(mã đơn, lần giao)` có ngày giao. Các câu khác vẫn có SQL/Pandas và 2 repair/slot.
+Research/giới hạn tại
+`SQL_OPERATIONAL_REVIEW.md`. Tạo gói nhẹ, không ZIP, không copy lại dữ liệu:
+
+```powershell
+python khoa/tools/build_g4_light_upload.py --output_root khoa/drive_upload_g4_sql_v2
+```
+
+Upload các file trong `drive_upload_g4_sql_v2/khoa` đè vào `MyDrive/ZAIC/khoa`,
+giữ dữ liệu và assets. Mở `colab_extended_fast_g4_100.ipynb`, chọn G4,
+`RESUME_RUN_NAME=''`, Run all. Run `sql_operational_v2_g4_100_...` tự so baseline
+`extended_fast_g4_light_100_20261106_164721_615283` PA0.76 và các run trước.
+Gửi `debug_bundle.zip`; source này chưa có lượt model mới để kết luận PA tăng.
+
 Các thư mục `drive_upload*` là bản đóng gói sinh tự động, được ignore và đã dọn
 khỏi workspace để chuẩn bị commit. Khi cần upload G4, tạo lại gói nhẹ bằng:
 

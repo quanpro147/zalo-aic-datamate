@@ -3,6 +3,7 @@ ISSUES = {'type': 'array', 'items': {'type': 'string', 'maxLength': 200}, 'maxIt
 from .probes import PROBE_SCHEMA
 from .debt_binding import BIND_SCHEMA
 from .compute_plan import COMPUTE_PLAN_SCHEMA
+from .sql_route import SQL_SCHEMA
 CLAIM_CHECK={'type':'object','properties':{
     'step_id':{'type':'string','maxLength':20},
     'status':{'type':'string','enum':['supported','contradicted','unverified']},
@@ -10,6 +11,7 @@ CLAIM_CHECK={'type':'object','properties':{
     'issue':{'type':['string','null'],'maxLength':200},
 },'required':['step_id','status','evidence_refs','issue'],'additionalProperties':False}
 SCHEMAS = {
+    'sql': SQL_SCHEMA,
     'chase_plan': {'type':'object','properties':{
         'steps':{'type':'array','items':{'type':'string'},'maxItems':6},
         'checks':{'type':'array','items':{'type':'string'},'maxItems':4},
@@ -30,6 +32,8 @@ SCHEMAS = {
 
 
 def contract_instruction(stage):
+    if stage=='sql':
+        return 'Return ONLY JSON with query,type,rounding,reason. query is one DuckDB SELECT/WITH query. No Python or computed answer.'
     if stage=='chase_plan':
         return 'Return the requested JSON plan only. Use runtime schema and rulebook. Never output a final answer or executable code.'
     if stage=='bind':
@@ -108,6 +112,7 @@ SCHEMAS['intent']={
         'threshold':{'anyOf':[{'type':'number'},{'type':'null'}]},
         'threshold_op':{'type':'string','enum':['ge','gt','le','lt','eq']},
         'splits':{'type':'array','items':FILTER_SCHEMA},
+        'compare_filters':FILTER_SCHEMA,
     },'required':list(Intent.__dataclass_fields__),'additionalProperties':False}
 SCHEMAS['intent_verify']={
     'type':'object','properties':{'rules_issues':ISSUES,'llm_issues':ISSUES,

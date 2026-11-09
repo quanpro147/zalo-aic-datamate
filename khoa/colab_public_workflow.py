@@ -50,8 +50,8 @@ def main():
     parser.add_argument('--data_dir', required=True, type=Path)
     parser.add_argument('--run_dir', required=True, type=Path)
     parser.add_argument('--coder_model', required=True, type=Path)
-    parser.add_argument('--verifier_model', required=True, type=Path)
-    parser.add_argument('--profile', choices=['a10040', 'a10080', 'g4'], default='a10040')
+    parser.add_argument('--verifier_model', type=Path)
+    parser.add_argument('--profile', choices=['a10040', 'a10080', 'g4','g4_coder'], default='a10040')
     parser.add_argument('--workers', type=int, default=None,
                         help='Override question concurrency and maximum in-flight model requests')
     parser.add_argument('--expected_questions', type=int, default=1000)
@@ -75,6 +75,7 @@ def main():
     parser.add_argument('--code_vote_sequential', action='store_true')
     parser.add_argument('--code_vote_repair_cap', type=float, default=90)
     parser.add_argument('--code_vote_fast_strict', action='store_true')
+    parser.add_argument('--code_only', action='store_true', help='Diagnostic: run model code without fast releases')
     args = parser.parse_args()
     agent_args = (['--repair_policy', args.repair_policy, '--fast_disagree', args.fast_disagree]
                   + (['--first_code_thinking'] if args.first_code_thinking else [])
@@ -86,9 +87,14 @@ def main():
                       '--code_vote_repair_cap', str(args.code_vote_repair_cap)]
                      + (['--code_vote_sequential'] if args.code_vote_sequential else [])
                      + (['--code_vote_fast_strict'] if args.code_vote_fast_strict else []) if args.code_vote else [])
-                  + (['--no_verifier'] if args.no_verifier else []))
+                  + (['--no_verifier'] if args.no_verifier else [])
+                  + (['--code_only'] if args.code_only else []))
     if args.no_verifier and not args.code_vote:
         parser.error('--no_verifier requires --code_vote')
+    if not args.no_verifier and args.verifier_model is None:
+        parser.error('--verifier_model required unless --no_verifier')
+    if args.profile=='g4_coder' and not args.no_verifier:
+        parser.error('--profile g4_coder requires --no_verifier')
     if not 1<=args.code_vote_min_families<=args.code_vote_k:
         parser.error('--code_vote_min_families must be in 1..code_vote_k')
     if args.workers is not None and args.workers < 1:
@@ -119,6 +125,7 @@ def main():
         'profile_settings': profile,
         'effective_workers': workers,
         'max_retries': args.max_retries,
+        'code_only': args.code_only,
         'expected_questions': args.expected_questions,
         'split_dir': str(args.split_dir.resolve()),
         'data_dir': str(args.data_dir.resolve()),
@@ -143,7 +150,7 @@ def main():
         snapshot_path.write_text(json.dumps(snapshot, ensure_ascii=False, indent=2), encoding='utf-8')
 
     start = [sys.executable, str(root / 'start_servers.py'), '--profile', args.profile, '--offline',
-             '--coder_model', str(args.coder_model), '--verifier_model', str(args.verifier_model),
+             '--coder_model', str(args.coder_model),
              '--coder_gpu_memory', str(profile['coder_gpu_memory']),
              '--verifier_gpu_memory', str(profile['verifier_gpu_memory']),
              '--coder_pool_gib', str(profile['coder_pool_gib']),
@@ -161,6 +168,8 @@ def main():
              '--log_dir', str(server_logs)]
     if args.no_verifier:
         start.append('--coder_only')
+    else:
+        start+=['--verifier_model',str(args.verifier_model)]
     if args.code_vote:
         start.append('--code_vote')
         if args.code_vote_strategy=='chase': start.append('--chase_vote')

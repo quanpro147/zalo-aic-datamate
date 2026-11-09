@@ -12,13 +12,13 @@ class ModelServerError(RuntimeError):
     """Shared inference service is unavailable; stop the batch, preserve progress."""
 
 
-STAGE_TOKENS = {'verify':896,'select':256,'chase_plan':512,'code':3072,'candidate_b':3072,'warmup':16,'intent':512,'intent_verify':512,
+STAGE_TOKENS = {'sql':2048,'verify':896,'select':256,'chase_plan':512,'code':3072,'candidate_b':3072,'warmup':16,'intent':512,'intent_verify':512,
                 'schema_map':1024,'normalize':192,'probe':512,'plan':1536,'bind':3072}
 # Reasoning only where it pays: 9B writing code and the 4B verifying it. Language/intent/selection
 # stages stay non-thinking and greedy so they remain fast and deterministic.
-THINKING_STAGES = {'code','candidate_b','verify','bind'}
+THINKING_STAGES = {'sql','code','candidate_b','verify','bind'}
 # Reasoning tokens count toward max_tokens; this allowance is added only for thinking stages.
-THINKING_TOKENS = {'code':4096,'candidate_b':4096,'verify':2048,'bind':4096}
+THINKING_TOKENS = {'sql':2048,'code':4096,'candidate_b':4096,'verify':2048,'bind':4096}
 # Qwen3.5 model card: greedy decoding in thinking mode risks endless repetition; use the
 # "precise coding" thinking preset with a fixed per-request seed for reproducibility.
 THINKING_SAMPLING = {'temperature':0.6,'top_p':0.95,'top_k':20,'min_p':0.0,'presence_penalty':0.0}
@@ -92,6 +92,49 @@ def code_response(text):
     raise ValueError('Model response contains no executable Python suffix')
 
 
+class RequestGate:
+    """Keep one slot available for short interpretation requests, with short-call priority."""
+    def __init__(self, capacity, reserve=1):
+        if capacity<1: raise ValueError('max_inflight must be positive')
+        self.capacity=capacity
+        self.reserve=min(reserve,capacity-1)
+        self.active=self.long_active=self.waiting_short=self.waiting_long=self.short_streak=0
+        self.condition=threading.Condition()
+
+    def acquire(self, short, timeout):
+        import time
+        deadline=time.monotonic()+max(0,timeout)
+        with self.condition:
+            if short: self.waiting_short+=1
+            else: self.waiting_long+=1
+            try:
+                while (self.active>=self.capacity or
+                       (not short and (self.long_active>=self.capacity-self.reserve or
+                                       (self.waiting_short and self.short_streak<4))) or
+                       (short and self.waiting_long and self.short_streak>=4 and
+                        self.long_active<self.capacity-self.reserve)):
+                    left=deadline-time.monotonic()
+                    if left<=0: return False
+                    self.condition.wait(left)
+                self.active+=1
+                if short: self.short_streak+=1
+                else:
+                    self.long_active+=1
+                    self.short_streak=0
+                return True
+            finally:
+                if short:
+                    self.waiting_short-=1
+                else: self.waiting_long-=1
+                self.condition.notify_all()
+
+    def release(self, short):
+        with self.condition:
+            self.active-=1
+            if not short: self.long_active-=1
+            self.condition.notify_all()
+
+
 class LocalLLM:
     def __init__(self, coder_url='http://127.0.0.1:8000/v1', verifier_url='http://127.0.0.1:8001/v1', thinking=True, max_inflight=8,
                  verifier_enabled=True):
@@ -102,7 +145,7 @@ class LocalLLM:
         self.failed = threading.Event()
         self.failure_reason = None
         self._local = threading.local()
-        self._slots = threading.BoundedSemaphore(max_inflight)
+        self._slots = RequestGate(max_inflight)
         self._failure_lock = threading.Lock()
 
     def session(self):
@@ -165,7 +208,16 @@ class LocalLLM:
             raise ValueError(f'{role} model is disabled')
         if self.failed.is_set(): raise ModelServerError(self.failure_reason)
         started=time.monotonic()
-        if not self._slots.acquire(timeout=max(.1,timeout)): raise requests.Timeout('Model request queue timeout')
+        short=role=='verifier' or stage in ('normalize','intent','intent_verify','probe')
+        gate=self._slots
+        self._local.call_info=None
+        self._local.call_infos=None
+        if not gate.acquire(short,timeout=max(.1,timeout)):
+            self._local.call_info={'queue_seconds':round(time.monotonic()-started,3),
+                                   'service_seconds':0.0,'stage':stage,'failure':'queue_timeout'}
+            raise requests.Timeout('Model request queue timeout')
+        queue_seconds=time.monotonic()-started
+        service_start=time.monotonic()
         try:
             if self.failed.is_set(): raise ModelServerError(self.failure_reason)
             left=timeout-(time.monotonic()-started)
@@ -225,6 +277,8 @@ class LocalLLM:
                     content=restore_text(content,aliases)
                 texts.append(strip_thinking(content))
                 infos.append({'usage':result.get('usage'), 'finish_reason':choice.get('finish_reason'),
+                              'queue_seconds':round(queue_seconds,3),
+                              'service_seconds':round(time.monotonic()-service_start,3),
                               'thinking':thinks, 'reasoning':reasoning, 'max_tokens':payload['max_tokens'],
                               'clamped_max_tokens':clamped,'thinking_token_budget':payload.get('thinking_token_budget'),
                               'seed':seed,'temperature':payload['temperature'],'top_p':payload.get('top_p'),
@@ -234,8 +288,13 @@ class LocalLLM:
             return texts
         except requests.ConnectionError as exc:
             raise self.server_error(role,exc) from exc
+        except Exception:
+            self._local.call_info={'queue_seconds':round(queue_seconds,3),
+                                   'service_seconds':round(time.monotonic()-service_start,3),
+                                   'stage':stage,'failure':'request_error'}
+            raise
         finally:
-            self._slots.release()
+            gate.release(short)
 
 
 class MockLLM:

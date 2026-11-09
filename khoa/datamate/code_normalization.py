@@ -54,7 +54,7 @@ def normalize_date_literals(code):
 # Names the sandbox installs as globals. Importing them from a compatibility module is a
 # spelling mistake, not a logic choice, so the import is dropped (an alias becomes a plain
 # assignment). Unknown names are left for the static checker to report.
-RUNTIME_GLOBALS = frozenset({'tables','pd','np','AS_OF','CALENDAR','README','RULEBOOK','P','sql','prepare_sales','tools',
+RUNTIME_GLOBALS = frozenset({'tables','pd','np','AS_OF','CALENDAR','README','RULEBOOK','EXECUTION_REPORT','P','sql','prepare_sales','clean_sales_rows','tools',
                              'inspect_data','dispatch_debt'})
 COMPAT_MODULES = frozenset({'helpers','tables','tools','runtime'})
 
@@ -65,6 +65,9 @@ def normalize_runtime_imports(code):
     audit=[]
     class Imports(ast.NodeTransformer):
         def visit_ImportFrom(self,node):
+            if node.level==0 and node.module in ('helpers.runtime','tools.runtime','tables.runtime'):
+                audit.append({'line':node.lineno,'repair':f'{node.module} -> runtime (same sandbox objects)'})
+                node=ast.copy_location(ast.ImportFrom(module='runtime',names=node.names,level=0),node)
             if node.level or node.module not in COMPAT_MODULES: return node
             keep,assign=[],[]
             for alias in node.names:

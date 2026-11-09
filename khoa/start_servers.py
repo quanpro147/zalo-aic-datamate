@@ -187,7 +187,7 @@ def stop_process(proc):
 def main():
     p=argparse.ArgumentParser(); p.add_argument('--coder_model',default='Qwen/Qwen3.5-9B')
     p.add_argument('--verifier_model',default='Qwen/Qwen3.5-4B'); p.add_argument('--log_dir',type=Path,default=Path('khoa/server_logs'))
-    p.add_argument('--profile',choices=['auto','g4','a10080','a10040','conservative'],default='auto')
+    p.add_argument('--profile',choices=['auto','g4','g4_coder','a10080','a10040','conservative'],default='auto')
     p.add_argument('--quantization',default=None); p.add_argument('--max_model_len',type=int)
     p.add_argument('--startup_timeout',type=int,default=900); p.add_argument('--offline',action='store_true')
     p.add_argument('--max_num_seqs',type=int,help='Maximum active sequences per model server')
@@ -214,6 +214,8 @@ def main():
     p.add_argument('--code_vote',action='store_true',help='Warm only stages used by the code-vote pipeline')
     p.add_argument('--chase_vote',action='store_true',help='Warm chase planning and pairwise selector stages')
     a=p.parse_args(); a.log_dir.mkdir(parents=True,exist_ok=True)
+    if a.profile=='g4_coder' and not a.coder_only:
+        p.error('--profile g4_coder requires --coder_only (no memory is reserved for a verifier)')
     layout=gpu_layout(); launched=[]
     roles=[('coder',a.coder_model)] if a.coder_only else [('coder',a.coder_model),('verifier',a.verifier_model)]
     layout=layout[:len(roles)]

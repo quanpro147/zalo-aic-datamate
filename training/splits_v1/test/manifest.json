@@ -1,0 +1,103 @@
+{
+  "business_count": 6,
+  "business_ids": [
+    "biz_103",
+    "biz_104",
+    "biz_109",
+    "biz_110",
+    "biz_113",
+    "biz_119"
+  ],
+  "question_count": 554,
+  "gold_types": {
+    "boolean": 5,
+    "date": 25,
+    "list": 31,
+    "number": 368,
+    "percent": 95,
+    "string": 14,
+    "table": 2,
+    "unanswerable": 14
+  },
+  "categories": {
+    "avg_order": 28,
+    "cancel": 39,
+    "customer_rank": 19,
+    "debt": 16,
+    "general": 89,
+    "import": 21,
+    "inventory": 7,
+    "order_count": 40,
+    "pharmacy": 19,
+    "price": 9,
+    "price_effect": 10,
+    "profit": 5,
+    "qty_sold": 31,
+    "revenue": 201,
+    "slow_mover": 3,
+    "staff": 3,
+    "top_k": 14
+  },
+  "schema": {
+    "biz_103": {
+      "question_count": 119,
+      "table_file_count": 2,
+      "total_source_bytes": 1740893,
+      "extensions": {
+        ".md": 1,
+        ".xlsx": 2
+      }
+    },
+    "biz_104": {
+      "question_count": 119,
+      "table_file_count": 2,
+      "total_source_bytes": 2718797,
+      "extensions": {
+        ".md": 1,
+        ".xlsx": 2
+      }
+    },
+    "biz_109": {
+      "question_count": 118,
+      "table_file_count": 2,
+      "total_source_bytes": 8292499,
+      "extensions": {
+        ".md": 1,
+        ".xlsx": 2
+      }
+    },
+    "biz_110": {
+      "question_count": 40,
+      "table_file_count": 1,
+      "total_source_bytes": 2264158,
+      "extensions": {
+        ".csv": 1,
+        ".md": 1
+      }
+    },
+    "biz_113": {
+      "question_count": 40,
+      "table_file_count": 1,
+      "total_source_bytes": 1262814,
+      "extensions": {
+        ".md": 1,
+        ".xlsx": 1
+      }
+    },
+    "biz_119": {
+      "question_count": 118,
+      "table_file_count": 10,
+      "total_source_bytes": 6954592,
+      "extensions": {
+        ".md": 1,
+        ".xlsx": 10
+      }
+    }
+  },
+  "normalized_template_count": 504,
+  "cross_split_template_count": 134,
+  "questions_sha256": "8cfe137a697bd089b000651381eab98af751cd330c092a6413d33c0b4e2c676b",
+  "answers_sha256": "e185967441140a1f5ac1456c7d4ba30783a912259000864c895cb68a6f926bff",
+  "rulebook_sha256": "740267bccba29df70f745bc39968bbec5b3e62dada2c858c45314f3ec723d113",
+  "calendar_sha256": "c2579905e8b4eb152a4833b05f1f72de3e3d2c517b5d610d7664aeeb2d6a75b3"
+}

@@ -31,6 +31,9 @@ def normalized(text):
 
 def supported_question(question):
     key=key_text(normalized(question))
+    if re.search(r'\btru (?:thuoc )?ke don ra\b',key):
+        # 'các mặt hàng còn lại' denotes the requested complement, not remaining stock.
+        key=re.sub(r'\b(?:cac )?mat hang con lai\b','mat hang',key)
     return not (re.search(UNSUPPORTED,key) or
                 re.search(r'\bgia\b(?!\s+tri).*(?:bao nhieu|bao nhiu|bnhiu|bn)|(?:bao nhieu|bao nhiu).*\bgia\b',key) or
                 re.search('tra hang vi|ly do tra|mua chiu|tra bot no',key))
@@ -75,6 +78,11 @@ def parse_intent_rules(question,as_of,views=None,calendar=None):
         else:
             return None
     period={k:hints[0][k] for k in ('start','end')}
+    explicit_hints=[h for h in hints if re.search(r'\d',h['expression'])]
+    # "Compared with the preceding month, revenue in March 2025 ..." is
+    # anchored to March, not to the relative phrase resolved from today's date.
+    if len(explicit_hints)==1 and re.search(r'so voi|so vs',q) and re.search(r'thang truoc|tuan truoc|ky truoc',q):
+        period={k:explicit_hints[0][k] for k in ('start','end')}
     if not any(re.search(r'\d',h['expression']) for h in hints):
         for expr,fn in [('tu dau nam',P.ytd),('thang nay',P.this_month),('tuan nay',P.this_week),('tuan roi',P.last_week),('tuan truoc',P.last_week)]:
             if expr in key:
@@ -107,6 +115,7 @@ def parse_intent_rules(question,as_of,views=None,calendar=None):
             return None
     filters={}
     splits=[]
+    compare_filters={}
     pay_hits=[]
     if 'ca chieu' in key:
         filters['shift']='afternoon'
@@ -153,7 +162,8 @@ def parse_intent_rules(question,as_of,views=None,calendar=None):
     if size:
         filters['size']=size[1].upper()
     if re.search('ke don|can don bac si|theo toa|ke toa',key):
-        filters['prescription']='no' if re.search(r'\b'+NEGATION+r' (?:can )?(?:ke don|can don|don bac si|theo toa|ke toa)',key) else 'yes'
+        exclude=bool(re.search(r'\btru (?:thuoc )?ke don ra\b|\b(?:bo|loai) (?:thuoc )?ke don\b',key))
+        filters['prescription']='no' if exclude or re.search(r'\b'+NEGATION+r' (?:can )?(?:ke don|can don|don bac si|theo toa|ke toa)',key) else 'yes'
     if 'hoat chat' in key:
         ingredient=_entity(q,views.products['active_ingredient'].dropna().unique()) if views is not None and 'active_ingredient' in views.products else None
         filters['active_ingredient']=ingredient or '__requested_ingredient__'
@@ -276,10 +286,25 @@ def parse_intent_rules(question,as_of,views=None,calendar=None):
         ordered=list(dict.fromkeys(v for _,v in sorted(channel_hits)))
         splits=[{'channel':v} for v in ordered];periods=[period.copy() for _ in ordered]
         operation,output='list','list';filters.pop('channel',None)
+    shift_hits=list(dict.fromkeys('morning' if m[1]=='sang' else 'afternoon'
+        for m in re.finditer(r'\bca (sang|chieu)\b',key)))
+    if len(shift_hits)==2:
+        if re.search(r'so voi|so ca|hon|kem|chenh|tang hay giam|tang hoac giam',key):
+            # First-mentioned shift is the numerator in the supported A-versus-B
+            # wording. Reverse "so với B, A ..." remains on the code path.
+            first=next(re.finditer(r'\bca (sang|chieu)\b',key)).start()
+            if re.search(r'so voi|so ca',key[:first]):return None
+            filters['shift']=shift_hits[0];compare_filters={'shift':shift_hits[1]}
+            compare=period.copy();operation='growth' if is_percent else 'difference'
+        elif re.search(r'lan luot|theo thu tu|moi ca|tung ca',key):
+            splits=[{'shift':s} for s in shift_hits];periods=[period.copy(),period.copy()]
+            filters.pop('shift',None);compare=None;operation=output='list'
+        else:return None
     try:
         return Intent.from_dict(dict(metric=metric,period=period,compare_to=compare,filters=filters,k=k,
                                       rank_by=rank_by,unit=unit,output_type=output,operation=operation,
-                                      periods=periods,threshold=threshold,threshold_op=threshold_op,splits=splits))
+                                      periods=periods,threshold=threshold,threshold_op=threshold_op,splits=splits,
+                                      compare_filters=compare_filters))
     except (ValueError,TypeError):
         return None
 

@@ -1,6 +1,7 @@
 """Recompute current deterministic fast path using archived model replies; no new LLM calls.
 
 Only a current rule/archived-model intent agreement with path=fast can be released.
+With --contracts, audited direct deterministic contracts take precedence.
 Incomplete, hard/code paths, changed question wording and unavailable replies abstain.
 Never reads answers or generates code. The result is not a fresh model inference.
 """
@@ -35,6 +36,7 @@ def main():
     p.add_argument('--data_dir',type=Path,required=True)
     p.add_argument('--old_run',type=Path,required=True)
     p.add_argument('--out_dir',type=Path,required=True)
+    p.add_argument('--contracts',action='store_true',help='Prefer current audited deterministic contracts before archived-intent agreement')
     args=p.parse_args()
     if args.out_dir.exists(): raise FileExistsError(args.out_dir)
     metadata=json.loads((args.old_run/'working_submission.jsonl.run.json').read_text(encoding='utf-8'))
@@ -64,6 +66,19 @@ def main():
                 old_question=old.get('question') or {}
                 if any(old_question.get(k)!=q.get(k) for k in ('question','as_of_date','business_id')):
                     raise ValueError('archived_question_mismatch')
+                if args.contracts:
+                    from datamate.candidate_metrics import propose_all
+                    expanded={**q,'question':expand_shorthand(q['question'])}
+                    contract,declines=propose_all(expanded,views,tables,rulebook,calendar,meta.get('readme',''))
+                    if declines:record['contract_rejections']=declines
+                    if contract is not None and contract[1].get('release_direct'):
+                        answer,evidence=contract
+                        if not validate_prediction(answer):raise ValueError('Invalid deterministic contract prediction')
+                        record.update(status='contract',evidence=evidence,
+                            old_answer={k:v for k,v in original[qid].items() if k!='id'})
+                        predictions[qid]={'id':qid,**answer}
+                        statuses['contract']+=1;audit.append(record)
+                        continue
                 if expand_shorthand(q['question'])!=q['question']:
                     raise ValueError('question_expansion_requires_new_model_reply')
                 events=old.get('events') or []
@@ -98,9 +113,14 @@ def main():
     working.write_text(''.join(json.dumps(predictions[q['id']],ensure_ascii=False,allow_nan=False)+'\n'
                                for q in questions),encoding='utf-8')
     receipt=prepare(args.split_dir/'questions.jsonl',working,args.out_dir/'submission.jsonl',1000)
-    (args.out_dir/'audit.json').write_text(json.dumps({'policy':'current fast calculation; replay archived normalize/intent replies; release only fast intent agreement; no 4B or code',
+    policy=('current audited deterministic contracts first; otherwise current fast calculation with archived normalize/intent agreement; no new models or code' if args.contracts else
+        'current fast calculation; replay archived normalize/intent replies; release only fast intent agreement; no 4B or code')
+    (args.out_dir/'audit.json').write_text(json.dumps({'policy':policy,
         'source_run':str(args.old_run),'source_submission_sha256':sha(args.old_run/'submission.jsonl'),
-        'input_hashes':metadata['inputs'],'counts':dict(statuses),'errors':errors,'rows':audit},ensure_ascii=False,indent=2),encoding='utf-8')
+        'input_hashes':metadata['inputs'],
+        'runtime_source_hashes':{f.name:sha(f) for f in sorted((ROOT/'datamate').glob('*.py'))},
+        'gold_read':False,'new_model_calls':False,
+        'counts':dict(statuses),'errors':errors,'rows':audit},ensure_ascii=False,indent=2),encoding='utf-8')
     print(json.dumps({'counts':dict(statuses),'errors':len(errors),'submission':receipt},ensure_ascii=False,indent=2))
 
 

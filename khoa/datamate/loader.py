@@ -28,7 +28,7 @@ from .cleaning import col_key, infer_and_convert, key_text, parse_number
 
 warnings.filterwarnings("ignore")
 
-CACHE_VERSION = "v12"
+CACHE_VERSION = "v13-acronym-units"
 
 
 # ----------------------------------------------------------------------------

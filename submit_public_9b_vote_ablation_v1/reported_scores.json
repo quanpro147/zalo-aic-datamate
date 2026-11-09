@@ -1,0 +1,24 @@
+{
+  "reported_by": "user",
+  "reported_date": "2026-11-07",
+  "timezone": "Asia/Bangkok",
+  "questions": 1000,
+  "scoring_assumption": "PA=(correct-wrong)/1000; answered=correct+wrong; abstain contributes zero",
+  "per_question_gold_available": false,
+  "scores": {
+    "base": {"file": "submission_base.jsonl", "score": 0.56000, "answered": 736, "inferred_correct": 648, "inferred_wrong": 88, "abstain": 264},
+    "rescue_code2": {"file": "submission_rescue_code2.jsonl", "score": 0.53900, "answered": 793, "inferred_correct": 666, "inferred_wrong": 127, "abstain": 207},
+    "base_guard_code2": {"file": "submission_base_guard_code2.jsonl", "score": 0.54100, "answered": 709, "inferred_correct": 625, "inferred_wrong": 84, "abstain": 291},
+    "pair_sql_decomposition": {"file": "submission_pair_sql_decomposition.jsonl", "score": 0.50900, "answered": 645, "inferred_correct": 577, "inferred_wrong": 68, "abstain": 355},
+    "fast_direct_only": {"file": "submission_fast_direct_only.jsonl", "score": 0.42100, "answered": 451, "inferred_correct": 436, "inferred_wrong": 15, "abstain": 549},
+    "code_paths_only": {"file": "submission_code_paths_only.jsonl", "score": 0.13900, "answered": 285, "inferred_correct": 212, "inferred_wrong": 73, "abstain": 715},
+    "abstain_sql_fallback": {"file": "submission_abstain_sql_fallback.jsonl", "score": 0.45900, "answered": 927, "inferred_correct": 693, "inferred_wrong": 234, "abstain": 73}
+  },
+  "isolated_changed_groups": {
+    "rescue_added": {"count": 57, "inferred_correct": 18, "inferred_wrong": 39, "net_score_change": -0.021},
+    "base_guard_removed": {"count": 27, "inferred_correct": 23, "inferred_wrong": 4, "net_score_change": -0.019},
+    "sql_fallback_added": {"count": 191, "inferred_correct": 45, "inferred_wrong": 146, "net_score_change": -0.101}
+  },
+  "best_scored_variant": "base",
+  "runtime_policy_changed": false
+}

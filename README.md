@@ -2,6 +2,12 @@
 
 > Tóm tắt toàn bộ thể lệ cuộc thi: xây dựng AI agent trả lời câu hỏi tiếng Việt trên dữ liệu bảng (CSV, Excel, SQLite).
 
+## Trạng thái phát triển hiện tại — 09/11/2026
+
+Pipeline hiện hành dùng Qwen3.5-9B, extended fast contracts và ba family code có execution feedback. Mốc public tốt nhất đã báo là PA **0.560**. Adapter v1 đã được eval trên 631 câu validation; vòng tiếp theo đang thu intent cho 1.319 câu residual và ba candidate code cho 1.019 câu chưa chạy để xây dữ liệu warm-start v2.
+
+Đọc [chỉ mục tài liệu](khoa/DOCUMENTATION_INDEX.md), [trạng thái hiện hành](khoa/STATUS.md) và [hướng dẫn collect 1.319](khoa/COLLECT1319_GUIDE.md) trước. Các tài liệu H200, verifier 4B và flow v8–v10 được giữ làm lịch sử, không phải lệnh chạy mới nhất.
+
 ---
 
 ## Mục lục

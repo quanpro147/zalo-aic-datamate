@@ -12,7 +12,8 @@ from .helpers import order_flags
 from .loader import cache_path_for
 
 VERSION = 'semantic-v1'
-BUILD = hashlib.sha256(Path(__file__).read_bytes()).hexdigest()[:12]
+BUILD = hashlib.sha256(b''.join((Path(__file__).parent/name).read_bytes()
+    for name in ('semantic.py','cleaning.py','helpers.py','general_metrics.py'))).hexdigest()[:12]
 ALIASES = {
  'order_id': 'order_id|order id|ma don|ma don hang|ma hoa don|ma giao dich|ma chung tu|so phieu|so ct|so hd|ma hd|order code|so hoa don',
  'order_date': 'order date|ngay ban|ngay dat|ngay dat hang|ngay thang|ngay giao dich|ngay lap|thoi gian|ngay tao|ngay|ngay hoa don',
@@ -88,6 +89,7 @@ ALIASES['payment_amount']+='|gia tri'
 ALIASES['payment_ts']+='|thoi gian|ngay tt'
 ALIASES['pay_kind']+='|phuong thuc'
 ALIASES['channel']+='|nguon don|nguon ban|loai ban'
+ALIASES['factor']+='|bang'
 # Customer tier columns ("Hạng") only count inside a customer catalogue; "hang" elsewhere means goods.
 TIER_COLUMNS=('hang','hang khach','hang thanh vien','hang kh')
 # key_text of quantity-less bill adjustment rows (generic shop wording, not a store list).
@@ -187,18 +189,80 @@ def _continuations(df,mapping,flat=False):
     return df.drop_duplicates(subset=[c for c in df if not str(c).startswith('_')]).reset_index(drop=True)
 
 
-def clean_sales_rows(df, readme=''):
-    """Restore continuation fields on a flat sales table; reject other table shapes.
+def clean_sales_rows(df, readme='', *, columns=None):
+    """Normalize a sales register or invoice header without inventing order identity.
 
     File/sheet boundaries are respected when filling IDs. This uses the same audited
     normalization as semantic views, while preserving the original column names.
     """
+    if not isinstance(df,pd.DataFrame):
+        raise TypeError('clean_sales_rows(df, readme="", *, columns=None): df must be a DataFrame; use prepare_sales("table_name") for a named table')
+    if not df.columns.is_unique: raise ValueError('clean_sales_rows requires unique column labels; inspect duplicate columns before explicit selection/renaming')
+    if not isinstance(readme,str): raise TypeError('readme must be text')
     mapping=_mapping(df,readme)
-    if not all(key in mapping for key in ('order_id','order_date','product_name')):
-        raise ValueError('clean_sales_rows needs a flat sales table with order ID, date and product')
-    if not any(key in mapping for key in ('qty','line_amount')):
-        raise ValueError('clean_sales_rows needs a sales quantity or line amount column')
+    if columns is not None:
+        if not isinstance(columns,dict) or any(k not in ALIASES or not isinstance(v,str) or v not in df for k,v in columns.items()):
+            raise ValueError('columns must map semantic roles (order_id/order_date/product_code/line_amount/...) to existing column names')
+        mapping.update(columns)
+    if 'order_date' not in mapping or not any(key in mapping for key in ('line_amount','header_goods_total','header_total','qty')):
+        raise ValueError('clean_sales_rows needs a sales date and amount/quantity; inspect schema or supply columns={semantic_role: actual_column}')
+    if not any(key in mapping for key in ('order_id','product_name','product_code')):
+        raise ValueError('clean_sales_rows needs an invoice key or product identity; cannot infer row grain')
+    # Registers without an invoice key are independent rows. Never fill a blank
+    # date/status from an unrelated sale, nor fabricate an order key for counting.
     return _continuations(_drop_totals(df,mapping),mapping,flat=True)
+
+
+def execution_tables(tables, meta):
+    """Prepare one business once, preserving raw files and unrecognized source layouts.
+
+    Blank flat-header fields must be restored before ANY generated row filter.
+    Canonical aliases are exposed only when the existing sales audit passes.
+    """
+    if meta.get('execution_sales_prepared'): return tables,meta
+    result=dict(tables); report={'normalized':[],'canonical':[],'warnings':[]}
+    try: views=build_views(tables,meta)
+    except Exception as exc:
+        views=Views(report={'roles':{},'mapping':{},'warnings':[str(exc)]})
+        report['warnings'].append({'stage':'sales_views','error':f'{type(exc).__name__}: {exc}'})
+    if views.valid('orders') and views.valid('lines'):
+        mapping=views.report.get('mapping',{})
+        if mapping.get('layout')=='flat':
+            name=mapping['lines']['table']
+            try:
+                result[name]=clean_sales_rows(tables[name],meta.get('readme',''),columns=mapping['lines']['columns'])
+                report['normalized'].append(name)
+            except Exception as exc:
+                report['warnings'].append({'stage':'clean_sales_rows','table':name,'error':f'{type(exc).__name__}: {exc}',
+                    'fallback':'source table preserved; inspect raw schema before filters'})
+        if views.valid('order_identity') and not {'dm_orders','dm_lines','dm_sales'}&set(tables):
+            try:
+                from .metrics import _facts
+                facts=_facts(views).copy()
+                facts['is_valid_sale']=facts['order_id'].isin(views._metric_valid_ids)
+                orders=views.orders.copy()
+                orders['is_valid_sale']=orders['order_id'].isin(views._metric_valid_ids)
+                if views.valid('prescription'):
+                    facts['is_prescription']=facts['prescription'].astype(str).str.lower().isin(['true','1','1.0','co','yes'])
+                result.update(dm_orders=orders,dm_lines=views.lines,dm_sales=facts)
+                report['canonical']=['dm_orders','dm_lines','dm_sales']
+            except Exception as exc:
+                report['warnings'].append({'stage':'sales_aliases','error':f'{type(exc).__name__}: {exc}'})
+    from .operational_metrics import execution_views
+    from .general_metrics import execution_views as general_views
+    for label,provider in (('operational',execution_views),('general',general_views)):
+        try:
+            frames,bindings=provider(tables,views,meta.get('readme',''))
+            for name,frame in frames.items():
+                if name in result:
+                    report['warnings'].append({'stage':label,'table':name,'error':'canonical alias conflicts with input; source preserved'})
+                else:
+                    result[name]=frame;report['canonical'].append(name)
+            report[label+'_bindings']=bindings
+        except Exception as exc:
+            report['warnings'].append({'stage':label,'error':f'{type(exc).__name__}: {exc}',
+                'fallback':'raw source tables remain available; inspect exact keys/units before computing'})
+    return result,{**meta,'execution_sales_prepared':True,'execution_sales_report':report}
 
 
 def _build(tables, meta):
@@ -345,7 +409,7 @@ def _build(tables, meta):
             role(attr,bool(lines[attr].notna().any()),'')
     lines['base_unit'] = lines['product_code'].map(catalog['base_unit']).fillna(lines['unit'])
     # Unit conversions from explicit tables/README. Unknown units stay unknown.
-    conversions = {}
+    conversions = {};ambiguous_conversions=set()
     for n,d in tables.items():
         m = maps[n]
         if not all(f in m for f in ('factor','large_unit','base_unit')):
@@ -354,19 +418,38 @@ def _build(tables, meta):
             code = str(row[m['product_code']]) if 'product_code' in m else key_text(row[m['product_name']]) if 'product_name' in m else None
             if code is None:
                 continue
-            conversions[(code,key_text(row[m['large_unit']]))] = (pd.to_numeric(row[m['factor']],errors='coerce'),str(row[m['base_unit']]))
-    if 'qty_base' not in lm:
-        keys = list(zip(lines['product_code'],lines['unit'].map(key_text)))
-        named = list(zip(lines['product_name'].map(key_text),lines['unit'].map(key_text)))
-        factors,base_units = [],[]
-        for code_key,name_key,base in zip(keys,named,lines['base_unit']):
-            factor,unit = conversions.get(code_key,conversions.get(name_key,(1,base)))
-            factors.append(factor);base_units.append(unit)
-        lines['qty_base'] = lines['qty']*np.array(factors)
-        lines['base_unit'] = base_units
+            # Many unit catalogues contain only unit + factor-to-base; the
+            # generic mapper also calls that same unit column "base_unit".
+            # Its target is the PRODUCT's base unit, not a self conversion.
+            base=str(row[m['base_unit']])
+            if m['base_unit']==m['large_unit']:
+                matching=products.loc[products['code'].eq(code)|products['name'].map(key_text).eq(code),'base_unit']
+                if len(matching)!=1 or not key_text(matching.iloc[0]):continue
+                base=str(matching.iloc[0])
+            conversion=(pd.to_numeric(row[m['factor']],errors='coerce'),base)
+            identity=(code,key_text(row[m['large_unit']]))
+            if identity in conversions and conversions[identity]!=conversion:
+                ambiguous_conversions.add(identity)
+            conversions[identity]=conversion
+    for identity in ambiguous_conversions:conversions.pop(identity,None)
+    if ambiguous_conversions:report['warnings'].append('Conflicting explicit unit conversions rejected')
     report['unit_conversions']=[{'code':code,'unit':unit,'factor':float(factor),'base_unit':base} for (code,unit),(factor,base) in conversions.items()]
-    base_by_name = {key_text(n):u for (n,_),(f,u) in conversions.items()}
-    products['base_unit'] = [base_by_name.get(key_text(n),u) for n,u in zip(products['name'],products['base_unit'])]
+    if not catalogues:
+        targets={}
+        for (name,_),(factor,base) in conversions.items():targets.setdefault(key_text(name),set()).add(base)
+        products['base_unit']=[next(iter(targets[key_text(n)])) if len(targets.get(key_text(n),set()))==1 else u
+            for n,u in zip(products['name'],products['base_unit'])]
+    lines['base_unit']=lines['product_code'].map(products.set_index('code')['base_unit']).fillna(lines['base_unit'])
+    if 'qty_base' not in lm:
+        from types import SimpleNamespace
+        from .general_metrics import unit_factor
+        conversion_view=SimpleNamespace(products=products,report=report)
+        keys = list(zip(lines['product_code'],lines['unit'].map(key_text)))
+        resolved={}
+        for code,unit in set(keys):
+            try:resolved[(code,unit)]=unit_factor(conversion_view,code,unit)
+            except ValueError:resolved[(code,unit)]=np.nan
+        lines['qty_base'] = lines['qty']*np.array([resolved[key] for key in keys])
 
     customer_tables = [(n,d,m) for n,d,m in eligible if n not in (hn,ln) and 'customer_code' in m and 'customer_name' in m and 'order_id' not in m]
     if customer_tables:
@@ -428,6 +511,7 @@ def _build(tables, meta):
     join_rate = float(lines['order_id'].isin(orders['order_id']).mean())
     nonempty = orders['status'].fillna('').astype(str).str.strip()
     known = nonempty.map(key_text).str.contains(r'^ok$|xong|da lay|hoan thanh|hoan tat|da giao|thanh cong|complete|success|done|paid|giao xong|da ban|da thu|binh thuong|huy|cancel|tra|return|refund|dang|cho giao|shipping|delivering|shipped|void|that bai',regex=True)
+    known |= nonempty.map(status_kind).isin(['huy','tra','dang_giao'])
     status_rate = float(known[nonempty.ne('')].mean()) if nonempty.ne('').any() else 1.
     # Notes contain free text; blank/no-status notes explicitly mean completed.
     amount_rate = float(lines['line_amount'].notna().mean())
@@ -450,7 +534,7 @@ def _build(tables, meta):
     for name,ok in [('products',len(products)>0),('customers','customer_name' in hm or has_codes),
                     ('customer_group',bool(orders['customer_group'].ne('').any())),('staff','staff' in hm),
                     ('channel','channel' in hm),('pay_kind','pay_kind' in hm),('order_ts',timestamp_available),
-                    ('qty', 'qty' in lm and lines['qty_base'].notna().mean()>=.95)]:
+                    ('qty', 'qty' in lm and len(lines)>0 and lines['qty_base'].notna().all())]:
         role(name,ok,'' if ok else 'Required source column/catalogue absent')
     role('payments',bool(len(views.payments)),'' if len(views.payments) else 'No mapped payment journal')
     missing_returns=orders.loc[orders['status_kind'].eq('tra') & ~orders['order_id'].isin(views.returns['order_id']),'order_id']

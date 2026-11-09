@@ -3,9 +3,13 @@ import hashlib
 import json
 from pathlib import Path
 import shutil
+import argparse
 
 ROOT=Path(__file__).resolve().parents[1]
-dest=ROOT/'drive_upload_g4_light'/'khoa'
+parser=argparse.ArgumentParser()
+parser.add_argument('--output_root',type=Path,default=ROOT/'drive_upload_g4_light')
+args=parser.parse_args()
+dest=args.output_root/'khoa'
 if dest.exists(): raise FileExistsError(dest)
 dest.mkdir(parents=True)
 files=('run.py','start_servers.py','stop_servers.py','warmup_servers.py','monitor_vram.py',
@@ -18,7 +22,8 @@ shutil.copytree(ROOT/'samples100_v2',dest/'samples100_v2')
 (dest/'tools').mkdir()
 for name in ('analyze_code_vote.py','compare_m0.py'):
     shutil.copy2(ROOT/'tools'/name,dest/'tools'/name)
-for name in ('v10_routes_v2_100_20261106_094203_713773','v10_100_20261105_175628_241717',
+for name in ('extended_fast_g4_light_100_20261106_164721_615283',
+             'v10_routes_v2_100_20261106_094203_713773','v10_100_20261105_175628_241717',
              'v10_routes_100_20261106_055956_037051'):
     folder=dest/'comparison_baselines'/name
     folder.mkdir(parents=True)
@@ -28,6 +33,8 @@ for name in ('v10_routes_v2_100_20261106_094203_713773','v10_100_20261105_175628
 nb=json.loads((ROOT/'colab_extended_fast_g4_100.ipynb').read_text(encoding='utf-8'))
 for cell in nb['cells']:
     text=''.join(cell['source'])
+    text=text.replace("BASELINE_RUN_NAMES=[", "BASELINE_RUN_NAMES=['extended_fast_g4_light_100_20261106_164721_615283',  # PA 0.76\n                    ")
+    text=text.replace("comparison.append('extended_fast_v2='", "comparison.append('general_contracts_v3='")
     if cell['cell_type']=='code' and "'stage_train_data'" in text:
         old=text[:text.index("run_logged([PROJECT_PYTHON,'khoa/precache.py'")]
         new="""# Reuse tables already on Drive; gold is not passed to inference.
@@ -40,9 +47,15 @@ stage="import json,shutil,sys; from pathlib import Path; src,dst=map(Path,sys.ar
 run_logged([PROJECT_PYTHON,'-c',stage,str(SOURCE_DATA),str(DATA_DIR),json.dumps(sorted(needed))],'stage_train_data')
 """
         text=text.replace(old,new)
-    text=text.replace("'extended_fast_g4_100_'","'extended_fast_g4_light_100_'")
+    text=text.replace("'extended_fast_g4_100_'","'general_contracts_v3_g4_100_'")
     cell['source']=text.splitlines(keepends=True)
     if cell['cell_type']=='code': compile(text,'g4-light-notebook','exec')
+nb['cells'][0]['source']=("# General metric contracts v3 — 100 mẫu v2 trên G4\n"
+    "SQL JSON được thực thi và định dạng bởi runtime; sales phục hồi ô trống trước lọc; "
+    "contract doanh thu/list/trend/ca, công nợ, nhập hàng/lợi nhuận, tồn kho/hạn dùng; "
+    "quy đổi theo nguồn và ngày snapshot. SQL/Pandas dùng cùng canonical tables. K=3, 2 repair/slot, 6 worker; "
+    "lập kế hoạch trong từng generator, không thêm 3 request plan riêng. "
+    "So baseline mới PA0.76 và ba run cũ. Gold chỉ đọc sau inference.\n").splitlines(keepends=True)
 (dest/'colab_extended_fast_g4_100.ipynb').write_text(json.dumps(nb,ensure_ascii=False,indent=1)+'\n',encoding='utf-8')
 (dest/'UPLOAD_README.txt').write_text(
     'Copy/merge these files into MyDrive/ZAIC/khoa; replace matching source files.\n'

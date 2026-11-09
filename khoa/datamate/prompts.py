@@ -12,12 +12,23 @@ counts, status filters, joins, unit conversion and intermediate totals. Avoid mu
 by joining a header or catalogue that is not unique. Check coverage and README cutoff.
 Execution namespace: tables: dict[str,DataFrame], pd, np, AS_OF, CALENDAR, README, RULEBOOK,
 P=Periods(AS_OF,CALENDAR), sql(query)->DataFrame with table names quoted.
-prepare_sales(table_name)->DataFrame restores blank order ID/date/status and other header
+The audited primary flat sales table in tables is ALREADY restored before execution; raw
+files are unchanged. dm_orders/dm_lines/dm_sales, when listed in the execution schema,
+provide canonical columns and per-order is_valid_sale. Prefer these over guessing aliases.
+dm_sales.is_prescription is boolean when present; exclusion retains every row except known
+prescription products, including non-drug products with no matching drug catalogue row.
+prepare_sales(input=None, readme=None, *, table=None, rows=None, df=None, name=None, table_name=None, columns=None)
+accepts exactly ONE table name or DataFrame; clean_sales_rows is the same sandbox adapter.
+It restores blank order ID/date/status and other header
 fields in a flat sales-line table, respecting file/sheet boundaries; it removes export totals
 and exact duplicate rows according to the runtime rule. It also registers the SAME result as
 SQL table "sales_clean". Call prepare_sales('exact input table') before using sql on sales_clean.
-Use it only for flat sales rows with order ID, order date, product and quantity/amount; it raises
-for other layouts. Print row counts and inspect the result; never forward-fill unrelated tables.
+It supports invoice headers with a real ID and sales registers with product identity. Registers
+without an order ID remain independent rows: it never invents IDs or fills dates/status across them.
+Requires a sales date and amount/quantity. For explicit bindings use columns={'order_date':'real column',...}.
+It raises for ambiguous/non-sales layouts. Print row counts and inspect the result; never forward-fill unrelated tables.
+EXECUTION_REPORT lists optional preparation failures and aliases actually available. Raw sources
+remain accessible; a missing canonical alias is not proof of missing source data.
 P, tables, tools and pd are already available: do not import them from a real package.
 Compatibility imports from helpers/runtime expose the SAME in-memory objects.
 P.month takes month FIRST, year SECOND. Use Period(start,end) for arbitrary bounds.
@@ -56,6 +67,10 @@ tet(y), until(date), Period.mask(date_series), coverage(period,df,date_col),
 round_money(x), round2(x), pct(part,whole), pct_change(new,old), key_text,
 status_kind, pay_kind, person_key, is_walkin, parse_number, parse_date.
 Inspect helper signatures below; do not invent keyword arguments.
+If a helper/tool fails, use the exact signature and available column names in the error, or
+implement equivalent operations with real Pandas/SQL while keeping ALL requested filters.
+Do not suppress contract errors with except: pass or return a guessed zero. Signature failures
+are recorded even when caught. Prefer existing globals over importing helpers/runtime/tools.
 Finish Python with answer(type,value), or unanswerable(reason). Valid types:
 number,percent,string,date,boolean,list,table,unanswerable. Percent is 12.4 for 12.4%.
 date is YYYY-MM-DD or YYYY-MM. table is {columns:[...],rows:[[...],...]}.
@@ -151,6 +166,15 @@ TASKS['intent_verify'] = ('Choose which Intent accurately represents the questio
     'You may choose a candidate ONLY if its own issue list is empty and all requested conditions are represented. '
     'If neither is valid choose none so general Python can handle the question. '
     'Do not compute the answer or favor a source blindly. issues explains rejection/tie, never an unresolved defect of the selected candidate.')
+TASKS['intent'] += (' For growth/difference comparing different subsets, filters describes the numerator and '
+    'compare_filters overrides only the denominator subset; compare_to is its period. '
+    'Example morning versus afternoon: filters.shift=morning, compare_filters.shift=afternoon. '
+    'Otherwise compare_filters must be {}. Never invent a comparison, entity or filter; '
+    'relative dates such as hqua mean yesterday, not a product name. '
+    'If the payload includes previous_intent and validation_error, correct that intent using only question and runtime evidence. '
+    'For an ordered list by channels/payments/shifts use splits and one explicit period per split. '
+    'For a temporal trend list distinct months chronologically and compare every adjacent pair; '
+    'do not duplicate months repeated while explaining the comparison.')
 TASKS['normalize'] = ('Rewrite the shop owner question below into clear standard Vietnamese with full diacritics, as one question. '
     'Expand abbreviations, teencode, typing errors, missing diacritics and regional dialect words into standard words '
     '(e.g. dthu -> doanh thu, k/ko/hok -> không, dc/đc -> được, bn/bnhiu -> bao nhiêu, th3 -> tháng 3, sp -> sản phẩm, '

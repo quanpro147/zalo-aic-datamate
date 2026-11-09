@@ -37,7 +37,8 @@ def strip_accents(s) -> str:
 
 def col_key(c) -> str:
     """Khoá tên cột: tách camelCase/underscore ('MaHoaDon' -> 'ma hoa don')."""
-    c = re.sub(r"(?<=[a-zđ])(?=[A-ZĐ])", " ", str(c))
+    c = re.sub(r"(?<=[A-ZĐ]{2})(?=[A-ZĐ][a-zđ])", " ", str(c))
+    c = re.sub(r"(?<=[a-zđ])(?=[A-ZĐ])", " ", c)
     return key_text(c.replace("_", " "))
 
 
@@ -346,7 +347,7 @@ def infer_and_convert(series: pd.Series, col_name: str, sheet_years=None, min_fr
 # ----------------------------------------------------------------------------
 # Trạng thái đơn, thanh toán, khách lẻ (định nghĩa chuẩn theo rulebook)
 # ----------------------------------------------------------------------------
-_CANCEL = ("huy", "cancel", "da huy", "bo don", "khach bo", "void", "khong lay", "khong giao duoc", "giao that bai",
+_CANCEL = ("huy", "cancel", "cancelled", "canceled", "da huy", "bo don", "khach bo", "void", "khong lay", "khong giao duoc", "giao that bai",
            "that bai", "failed", "fail", "bom hang", "tu choi nhan", "khong nhan hang")
 _RETURN = ("tra hang", "doi tra", "tra lai", "hoan hang", "hoan tra", "return", "refund", "khach tra", "tra ve", "mang tra")
 # "khách trả hết / trả tiền / trả nợ / trả 200k" is a payment, not a goods return.
@@ -367,7 +368,8 @@ def status_kind(v) -> str:
     negated_return = bool(_NEGATED_RETURN.search(k))
     if not payment_only and not negated_return and (any(w in k for w in _RETURN) or k in ("tra", "returned")):
         return "tra"
-    if any(w in k for w in _CANCEL) or k in ("cancelled", "canceled"):
+    # 'huy' is a whole word: substring matching falsely cancels 'đang vận chuyển'.
+    if any(' '+w+' ' in ' '+k+' ' for w in _CANCEL):
         return "huy"
     if any(w in k for w in _SHIP) or k in ("shipped",):
         return "dang_giao"

@@ -35,6 +35,9 @@ def main():
     p.add_argument('--resume',action='store_true'); p.add_argument('--backend',choices=['vllm','mock'],default='vllm')
     p.add_argument('--coder_url',default='http://127.0.0.1:8000/v1'); p.add_argument('--verifier_url',default='http://127.0.0.1:8001/v1')
     p.add_argument('--time_budget',type=float,default=300); p.add_argument('--max_retries',type=int,default=1,help='Code attempts = 1 + max_retries (default 2)')
+    p.add_argument('--code_only',action='store_true',help='Diagnostic: bypass direct contracts and intent fast releases')
+    p.add_argument('--intent_only',action='store_true',help='Collect fast intent evidence; outputs abstain placeholders, not predictions')
+    p.add_argument('--stop_on_budget',action='store_true',help='Stop without placeholder answers when the batch deadline expires')
     p.add_argument('--total_budget',type=float,default=19800,help='Whole inference budget in seconds, including data loading')
     p.add_argument('--model_max_inflight',type=int,default=6,help='Maximum simultaneous requests across both models')
     p.add_argument('--no_thinking',action='store_true',help='Disable Qwen thinking at every stage (default: on)')
@@ -58,6 +61,7 @@ def main():
     p.add_argument('--code_vote_fast_strict',action='store_true',
                    help='Hard fast answers need a code-vote winner (default: legacy fast release rule)')
     args=p.parse_args()
+    if args.code_only and args.intent_only: p.error('--code_only and --intent_only are mutually exclusive')
     if not 10<=args.code_vote_repair_cap<=300: p.error('--code_vote_repair_cap must be in 10..300')
     started=time.monotonic()
     deadline=started+args.total_budget
@@ -85,7 +89,7 @@ def main():
         'model_max_inflight':args.model_max_inflight,
         'thinking':args.backend=='vllm' and not args.no_thinking,
         'coder_url':args.coder_url,'verifier_url':args.verifier_url,
-        'max_retries':args.max_retries,'time_budget':args.time_budget,'total_budget':args.total_budget,
+        'max_retries':args.max_retries,'time_budget':args.time_budget,'total_budget':args.total_budget,'code_only':args.code_only,
         'agent_config':{'repair_policy':args.repair_policy,'first_code_thinking':args.first_code_thinking,
             'fast_disagree':args.fast_disagree,'zero_guard':not args.no_zero_guard,
             'code_vote':args.code_vote,'code_vote_k':args.code_vote_k,'code_vote_min':args.code_vote_min,
@@ -95,6 +99,8 @@ def main():
             'code_vote_fast_strict':args.code_vote_fast_strict},
         'inputs':{name:hashlib.sha256((split/name).read_bytes()).hexdigest()
                   for name in ['questions.jsonl','rulebook.md','calendar.csv']}}
+    if args.intent_only:metadata['intent_only']=True
+    if args.stop_on_budget:metadata['stop_on_budget']=True
     if args.resume and args.out.exists():
         if not metadata_path.exists() or json.loads(metadata_path.read_text(encoding='utf-8'))!=metadata:
             raise ValueError('Resume configuration/input mismatch. Use a new --out for another run.')
@@ -132,6 +138,11 @@ def main():
             if stop.is_set(): return
             if time.monotonic()>=deadline:
                 for q in batch:
+                    if args.stop_on_budget:
+                        stop.set()
+                        yield q,STOP,{'question':q,'seconds':0,'error':'global time budget exhausted',
+                                      'error_stage':'deadline','infrastructure_error':True}
+                        return
                     yield q,{'type':'abstain'},{'question':q,'seconds':0,'reason':'global time budget exhausted'}
                 return
             begin=time.monotonic()
@@ -151,7 +162,7 @@ def main():
                             code_vote_min_families=args.code_vote_min_families,no_verifier=args.no_verifier,
                             code_vote_parallel=not args.code_vote_sequential,
                             code_vote_repair_cap=args.code_vote_repair_cap,
-                            code_vote_fast_strict=args.code_vote_fast_strict)
+                            code_vote_fast_strict=args.code_vote_fast_strict,code_only=args.code_only,intent_only=args.intent_only)
             except ModelServerError as exc:
                 stop.set(); yield batch[0],STOP,{**failure(batch[0],'business_init',exc,begin),'infrastructure_error':True}
                 return
@@ -164,6 +175,11 @@ def main():
                 if stop.is_set(): return
                 left=deadline-time.monotonic()
                 if left<=1:
+                    if args.stop_on_budget:
+                        stop.set()
+                        yield q,STOP,{'question':q,'seconds':0,'error':'global time budget exhausted',
+                                      'error_stage':'deadline','infrastructure_error':True}
+                        return
                     yield q,{'type':'abstain'},{'question':q,'seconds':0,'reason':'global time budget exhausted'}
                     continue
                 begin=time.monotonic()
@@ -192,6 +208,8 @@ def main():
         for item in business_job(business,batch): completed.put(item)
     remaining=sum(map(len,groups.values()))
     fatal=None
+    question_errors=0
+    business_init_errors=0
     with args.out.open('a' if args.resume else 'w',encoding='utf-8') as output, ThreadPoolExecutor(max_workers=args.concurrency) as pool:
         futures=[pool.submit(worker,b,batch) for b,batch in sorted(groups.items())]
         while remaining:
@@ -202,6 +220,8 @@ def main():
                     raise RuntimeError(f'Workers exited with {remaining} results missing')
                 continue
             if q['id'] in done: continue
+            question_errors+=bool(log.get('error'))
+            business_init_errors+=log.get('error_stage')=='business_init'
             row={'id':q['id'],**result} if result is not STOP else None
             log.update(id=q['id'])
             if row is not None: log['final']=row
@@ -217,12 +237,13 @@ def main():
                 break
             output.write(json.dumps(row,ensure_ascii=False,allow_nan=False)+'\n'); output.flush(); os.fsync(output.fileno())
             done.add(q['id']); remaining-=1
-            print(q['id'],row['type'],f"{log.get('seconds',0):.1f}s",flush=True)
+            print(f'[{len(done)}/{len(questions)}]',q['id'],row['type'],f"{log.get('seconds',0):.1f}s",flush=True)
         if fatal is None:
             for future in futures: future.result()
     if fatal: raise ModelServerError(f"Batch stopped after shared model failure: {fatal['error']}")
-    (args.out.parent/'run_status.json').write_text(json.dumps({'status':'completed',
+    (args.out.parent/'run_status.json').write_text(json.dumps({'status':'completed_with_errors' if question_errors else 'completed',
         'wall_seconds':round(time.monotonic()-started,3),'questions_written':len(done),
+        'question_errors':question_errors,'business_init_errors':business_init_errors,
         'concurrency':args.concurrency,'model_max_inflight':args.model_max_inflight},indent=2),encoding='utf-8')
 
 

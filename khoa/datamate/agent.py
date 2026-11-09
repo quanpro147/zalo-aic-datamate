@@ -69,7 +69,7 @@ def cluster_vote_answers(votes):
     clusters=[]
     for vote in votes:
         answer=vote.get('answer')
-        if not answer:
+        if not answer or answer.get('type')=='abstain':
             continue
         cluster=next((item for item in clusters if same_answer(item['answer'],answer)),None)
         if cluster is None:
@@ -148,7 +148,10 @@ def repair_feedback(candidate):
     repair prompts exceed the model context on large businesses.
     """
     execution=candidate.get('execution') or {}
-    compact={key:execution[key] for key in ('answer','static_tool_check') if key in execution}
+    compact={key:execution[key] for key in ('answer','static_tool_check','recovery') if key in execution}
+    preparation=execution.get('execution_preparation') or {}
+    if preparation.get('warnings'):
+        compact['preparation_warnings']=preparation['warnings'][-4:]
     if execution.get('error'): compact['error']=str(execution['error'])[-2000:]
     if execution.get('stdout'): compact['stdout']=str(execution['stdout'])[-1500:]
     failed=[item for item in execution.get('tool_audit') or [] if item.get('status')=='failed']
@@ -163,7 +166,8 @@ class Agent:
                  repair_policy='verify', first_code_thinking=False, fast_disagree='release', zero_guard=False,
                  code_vote=False, code_vote_k=4, code_vote_min=2, code_vote_zero_min=3,
                  code_vote_strategy='hybrid', code_vote_min_families=1, no_verifier=False,
-                 code_vote_parallel=True, code_vote_repair_cap=90, code_vote_fast_strict=False):
+                 code_vote_parallel=True, code_vote_repair_cap=90, code_vote_fast_strict=False, code_only=False,
+                 intent_only=False):
         # repair_policy: 'verify' (v7) reviews a repair before accepting it; 'accept' (pre-v7)
         # accepts an executed repair after the single verify; 'fallback' additionally keeps the
         # reviewed executed answer when the repair does not run (the verifier never blocks).
@@ -195,8 +199,11 @@ class Agent:
         # fast_strict: a hard/suspicious fast answer needs a code-vote winner. Default keeps the
         # legacy fast release rule (only the measured code path changes under --code_vote).
         self.code_vote_fast_strict = code_vote_fast_strict
+        self.code_only = code_only
+        self.intent_only = intent_only
         self.llm, self.profiler, self.sandbox = llm, profiler, sandbox
         self.views = views
+        self._operational_catalog = None
         self.rulebook = rulebook
         self.system = system_prompt(rulebook)
         self.calendar, self.max_attempts, self.time_budget = calendar, 1+max_retries, time_budget
@@ -207,10 +214,10 @@ class Agent:
         schema=('schema_data_first','pandas_schema','Solve independently with Pandas, not sql(). Establish exact tables, columns, keys, joins, dtypes and date coverage before arithmetic. Do not imitate illustrative examples.',False)
         metric=('metric_first','metric_first','Solve independently. First pin down metric, grain, filters, numerator/denominator, unit and comparison periods; then implement and sanity-check them.',True)
         alternative=('alternative','alternative','Produce an independent implementation. Explicitly guard against duplicated joins, wrong periods, wrong denominator, percent scaling and unit mistakes.',True)
-        sql_plan=('sql_query_plan','sql_plan','SQL IS MANDATORY. The core result must come from result = sql("SELECT ... FROM \\\"exact table\\\" ..."). Use exact quoted table/column names. Do not read tables[...] or a table DataFrame for the core computation. Print the SQL result and derive answer() from result. Use time_hints/P periods, normalized status rules, line revenue, complement filters that retain unknown non-excluded rows, and inclusive date masks; never hard-code a holiday or manual N-day boundary.',False)
+        sql_plan=('sql_query_plan','sql_plan','Return the typed SQL request JSON. Plan scans, filters, joins and aggregation as SQL CTEs. Use DuckDB, exact quoted identifiers, runtime time hints and rules, correct line revenue and complement filters. The runtime executes and formats the result; do not emit Python.',False)
         decomposition=('decomposition','decomposition','Solve by decomposing the request into independently checked intermediate sets/totals. Reconcile row counts, join multiplicity, periods, numerator/denominator and units before answer(). Use P/time_hints rather than manual calendar arithmetic; use valid_orders/status_kind rather than a status whitelist; revenue comes from valid line totals, not invoice headers. Exclusion means remove known excluded rows, not require a catalogue match. Do not call sql().',False)
         chase_decompose=('chase_divide','decomposition','Decompose into subquestions; implement and print independently checkable intermediate sets, join counts and period totals before combining the final result. Explicitly check grain, date bounds, statuses, units and every requested filter. Do not call sql().',True)
-        chase_plan=('chase_query_plan','sql_plan','Use sql(query) for the central computation. First plan scan, filters, joins, grouping and projection as comments, then execute SQL and print intermediate evidence. Quote exact identifiers; use the runtime rulebook and actual data.',True)
+        chase_plan=('chase_query_plan','sql_plan','Return the typed SQL request JSON. Reason through scan, filters, joins, grouping and projection inside SQL comments/CTEs. Quote exact identifiers and use the runtime rulebook and audited execution schema. No Python wrapper.',True)
         chase_example=('chase_example','pandas_schema','Before computing, create a tiny hypothetical example in comments only to check the requested operation, inclusive dates and units. It is not input data. Then solve on real tables using Pandas, print intermediate evidence and do not call sql().',True)
         if mode=='chase': return [chase_decompose,chase_plan,chase_example]
         if mode=='sampling': return [baseline]
@@ -230,8 +237,18 @@ class Agent:
 
     def _execute_vote_program(self, response, question, start, log, member, route_family, attempt):
         execution=None
+        typed_decline=False
         try:
-            code=code_response(response)
+            request=None
+            if route_family=='sql_plan':
+                try: request=json_response(response)
+                except ValueError: pass
+            if request is not None and ('query' in request or 'rounding' in request):
+                from .sql_route import compile_request
+                code=compile_request(request)
+                typed_decline=request['type'] in ('abstain','unanswerable')
+            else:
+                code=code_response(response)
             code,normalizations=normalize_date_literals(code)
             code,imports=normalize_runtime_imports(code)
             code,wrapped=wrap_toplevel_return(code,set(helpers.__all__)|set(self.profiler.tables))
@@ -245,10 +262,10 @@ class Agent:
         left=self.time_budget-(time.monotonic()-start)
         if execution is None and left<=0:
             execution={'answer':None,'stdout':'','tool_audit':[],'error':'Question time budget exhausted before execution'}
-        problems=static_tool_errors(code,self.profiler.tables) if execution is None else []
+        problems=static_tool_errors(code,getattr(self,'_execution_table_names',self.profiler.tables)) if execution is None else []
         calls_sql=any(isinstance(node,ast.Call) and isinstance(node.func,ast.Name) and node.func.id=='sql'
                       for node in ast.walk(ast.parse(code))) if execution is None else False
-        if execution is None and route_family=='sql_plan' and not calls_sql:
+        if execution is None and route_family=='sql_plan' and not calls_sql and not typed_decline:
             problems.append('SQL route must call sql(query) for its core computation; use result = sql("SELECT ... FROM \\\"table\\\"")')
         if execution is None and route_family in ('pandas_schema','decomposition') and calls_sql:
             problems.append(f'{route_family} route must remain independent of sql(query)')
@@ -260,7 +277,14 @@ class Agent:
             run_kwargs={'timeout':min(20,max(.1,left))}
             if isinstance(self.sandbox,Sandbox):
                 run_kwargs['evidence_hints']=parse_time_expr(question['question'],question['as_of_date'],self.calendar)
-            execution=self.sandbox.run(code,question['as_of_date'],**run_kwargs)
+            try:
+                execution=self.sandbox.run(code,question['as_of_date'],**run_kwargs)
+            except ModelServerError:
+                raise
+            except Exception as exc:
+                execution={'answer':None,'stdout':'','tool_audit':[],
+                    'error':f'Sandbox execution failed: {type(exc).__name__}: {exc}',
+                    'recovery':'This slot failed; use schema/contract feedback to repair within the remaining slot budget.'}
         if execution.get('answer') is not None and not execution.get('error'):
             from evaluate import validate_prediction
             if not validate_prediction(execution['answer']):
@@ -309,14 +333,9 @@ class Agent:
                 payload={'feedback':{},'probe_observations':probe,'primitive_registry':registry_manifest(),
                          'vote_strategy':name,'route_family':route_family,'strategy_instruction':instruction}
                 if self.code_vote_strategy=='chase':
-                    try:
-                        plan=json_response(call('chase_plan',{'strategy':name,'instruction':instruction,
-                                                              'probe_observations':probe},sampling={'cap':25}))
-                        if not isinstance(plan,dict) or set(plan)!={'steps','checks','example'} or not isinstance(plan['steps'],list) or not isinstance(plan['checks'],list) or not isinstance(plan['example'],str):
-                            raise ValueError('Invalid independent plan')
-                        payload['independent_plan']=plan
-                    except (ValueError,requests.RequestException,TimeoutError) as exc:
-                        log.setdefault('chase_plan_errors',[]).append({'strategy':name,'error':f'{type(exc).__name__}: {exc}'})
+                    # Plan within each generator response. Separate 25s plan requests
+                    # starved interpretation and failed on 132/174 calls in the G4 audit.
+                    payload['planning_mode']='inline_comments_or_ctes'
                 try:
                     responses=call('code',payload,n=count,sampling={'temperature':.7,'top_p':.95,
                                    'seed':(seed_base+strategy_index*1009)%(2**31),'thinking':thinking})
@@ -487,7 +506,7 @@ class Agent:
                     log['code_fallback_kept']='time budget exhausted before the repair ran'
                     break
                 raise TimeoutError('Question time budget exhausted')
-            problems = static_tool_errors(code,self.profiler.tables) if execution is None else []
+            problems = static_tool_errors(code,getattr(self,'_execution_table_names',self.profiler.tables)) if execution is None else []
             if execution is not None:
                 pass
             elif problems:
@@ -730,18 +749,38 @@ class Agent:
             log['intent_rules_error']=str(exc); rules_intent=None
         log['intent_rules']=rules_intent.to_dict() if rules_intent else None
         llm_intent=None
-        try:
-            response=call('intent',{'question':question['question'],'as_of_date':question['as_of_date']})
-            info=log['events'][-1].get('llm_info') or {}
-            if info.get('finish_reason')=='length':
-                raise ValueError('Intent truncated')
-            raw_intent=Intent.from_dict(json_response(response))
-            log['intent_llm_raw']=raw_intent.to_dict()
-            llm_intent=ground_intent(raw_intent,self.views,question['question'],question['as_of_date'],self.calendar)
-        except ModelServerError:
-            raise
-        except Exception as exc:
-            log['intent_error']=f'{type(exc).__name__}: {exc}'
+        intent_payload={'question':question['question'],'as_of_date':question['as_of_date']}
+        response=''
+        for intent_attempt in range(2):
+            try:
+                response=call('intent',intent_payload)
+                info=log['events'][-1].get('llm_info') or {}
+                if info.get('finish_reason')=='length':
+                    raise ValueError('Intent truncated')
+                raw_intent=Intent.from_dict(json_response(response))
+                log['intent_llm_raw']=raw_intent.to_dict()
+                llm_intent=ground_intent(raw_intent,self.views,question['question'],question['as_of_date'],self.calendar)
+                if intent_attempt:
+                    log['intent_repair'].update(status='parsed')
+                    log.pop('intent_error',None)
+                break
+            except ModelServerError:
+                raise
+            except Exception as exc:
+                error=f'{type(exc).__name__}: {exc}'
+                log['intent_error']=error
+                # One bounded retry only for parse/grounding failures and only
+                # while ample time remains for the normal fallback. Never delete
+                # a non-empty entity/filter or replace the rule candidate.
+                if intent_attempt:
+                    log['intent_repair'].update(status='failed',final_error=error)
+                    break
+                if not isinstance(exc,ValueError) or time.monotonic()-start>self.time_budget-60:
+                    break
+                intent_payload={**intent_payload,'previous_intent':str(response)[:4000],
+                                'validation_error':error,
+                                'instruction':'Correct the intent JSON; retain every supported requested condition. Do not invent filters.'}
+                log['intent_repair']={'attempted':True,'status':'retrying','initial_error':error}
         log['intent_llm']=llm_intent.to_dict() if llm_intent else None
         # Validate candidates before selection, rather than asking the selector to
         # rescue a representation that cannot express the requested computation.
@@ -754,6 +793,11 @@ class Agent:
         if checked['llm']: llm_intent=None
         log['intent_rules']=rules_intent.to_dict() if rules_intent else None
         log['intent_llm']=llm_intent.to_dict() if llm_intent else None
+        if self.intent_only:
+            # Collection does not decide an answer or call code.  Keep both
+            # candidates and validation evidence; gold is consulted offline.
+            log['intent_collection_status']='observed'
+            return None
         intents_agree=equivalent(rules_intent,llm_intent)
         if not intents_agree and self.no_verifier and (rules_intent is not None or llm_intent is not None):
             log['intent_choice']='code_vote'
@@ -838,6 +882,42 @@ class Agent:
             log['classification'] = cls
             context_no_examples = context_prompt(question, self.profiler.context(question['question'], include_structure=False), cls,
                                                  parse_time_expr(question['question'], question['as_of_date'], self.calendar))
+            execution_catalog={}
+            if (self.views is not None and all(self.views.valid(x) for x in ('orders','lines','order_identity'))
+                    and not {'dm_orders','dm_lines','dm_sales'}&set(self.profiler.tables)):
+                from .metrics import _facts
+                facts=_facts(self.views)
+                execution_catalog={'dm_orders':list(self.views.orders.columns)+['is_valid_sale'],
+                    'dm_lines':list(self.views.lines.columns),
+                    'dm_sales':list(facts.columns)+['is_valid_sale']+(['is_prescription'] if self.views.valid('prescription') else [])}
+                context_no_examples+='\nAUDITED EXECUTION SQL/PANDAS TABLES:\n'+json.dumps(execution_catalog,ensure_ascii=False)
+                context_no_examples+='\nSource flat sales tables restore continuation fields before execution. dm_sales joins lines to orders many:1; is_valid_sale excludes entire cancelled/returned orders. For exclusions keep nonmatching products; is_prescription is a boolean when listed.'
+            if self._operational_catalog is None:
+                from .operational_metrics import execution_views
+                from .general_metrics import execution_views as general_views
+                frames={};bindings={}
+                for label,provider in (('operational',execution_views),('general',general_views)):
+                    try:
+                        prepared,details=provider(self.profiler.tables,self.views,self.profiler.meta.get('readme',''))
+                        frames.update({name:frame for name,frame in prepared.items() if name not in self.profiler.tables})
+                        bindings[label]=details
+                    except Exception as exc:
+                        bindings[label]={'status':'unavailable','error':f'{type(exc).__name__}: {exc}',
+                            'fallback':'Inspect the raw source tables; do not infer absence or zero from a failed canonical binding.'}
+                self._operational_catalog={'tables':{name:list(frame.columns) for name,frame in frames.items()},
+                                           'bindings':bindings}
+            if self._operational_catalog['tables']:
+                context_no_examples+='\nAUDITED OPERATIONAL EXECUTION TABLES:\n'+json.dumps(self._operational_catalog,ensure_ascii=False)
+                context_no_examples+='\nAvailable in tables[name] and SQL. dm_delivery_events is already distinct (order_id,delivery_sequence); filter delivery_date, COUNT(*) counts trips, not orders or item rows. dm_debt_invoices has original invoice total and canonical customer/status/payment/channel. dm_debt_receipts is one dated receipt per row. For snapshots filter invoices AND receipts through cutoff, aggregate receipts by order_id before LEFT JOIN, clip each invoice balance at zero, then group customer_key. Debt excludes cancellation/COD/marketplace but retains returns. Do not use is_valid_sale for debt. For cashflow payment_date must be strictly later than order_date. Never use final paid/balance fields for historical debt.'
+                context_no_examples+='\nOnly when listed: dm_purchase_headers contains non-cancelled unique documents with header amount; dm_purchase_lines has sold purchase unit, qty, unit_price, line_amount (do not confuse it with header totals). dm_expenses includes every expense category. dm_inventory qty_base is at snapshot_date, not any other date. dm_lots qty_base is remaining stock with actual returns restored; cost_base is the original lot purchase cost per BASE unit. Filter qty_base>0 for expiry/valuation, expiry_date>=AS_OF for unexpired lots; expiry windows are inclusive through AS_OF+N days. Never multiply an original purchased lot quantity by cost when remaining quantity is requested. If bindings are unavailable inspect raw sources; do not assume absence or zero.'
+            self._execution_table_names=set(self.profiler.tables)|set(execution_catalog)|set(self._operational_catalog['tables'])
+            if isinstance(self.sandbox,Sandbox) and self.sandbox.execution_schema:
+                self._execution_table_names=set(self.sandbox.execution_schema)
+                actual={'table_names':list(self.sandbox.execution_schema),
+                        'canonical_columns':{name:columns for name,columns in self.sandbox.execution_schema.items() if name.startswith('dm_')}}
+                context_no_examples+='\nACTUAL SANDBOX TABLES (available at execution; takes precedence over proposed aliases; raw columns use focused schema above):\n'+json.dumps(actual,ensure_ascii=False)
+                if self.sandbox.execution_report.get('warnings'):
+                    context_no_examples+='\nEXECUTION PREPARATION WARNINGS:\n'+json.dumps(self.sandbox.execution_report['warnings'],ensure_ascii=False)
             context = context_no_examples+'\nILLUSTRATIVE VERIFIED CODE PATTERNS (runtime rulebook takes priority):\n'+json.dumps(examples_for(cls['tags']), ensure_ascii=False)
             log['context'] = context
             fast_context=json.dumps({'question':question['question'],'as_of_date':question['as_of_date'],
@@ -863,6 +943,7 @@ class Agent:
                 log['events'].append(event)
                 begin = time.monotonic()
                 try:
+                    request_stage=stage
                     if stage=='code':
                         payload={**payload,'metric_rejections':log.get('intent_validation',{}),
                                  'fast_fallback':log.get('fast_fallback')}
@@ -889,12 +970,21 @@ class Agent:
                             'plan_claims':len((packet.get('evidence_bundle') or {}).get('claims',[]))}
                     else:
                         system='RUNTIME RULEBOOK:\n'+self.rulebook+'\nInterpret intent only; no final answer.' if compact else self.system
-                        no_examples=stage=='code' and payload.get('vote_strategy') in ('schema_data_first','sql_query_plan')
+                        no_examples=stage=='code' and payload.get('route_family') in ('pandas_schema','sql_plan','decomposition')
                         chosen_context=fast_context if compact else context_no_examples if no_examples else context
                         task=TASKS[stage]
+                        if stage=='code' and payload.get('route_family')=='sql_plan':
+                            from .sql_route import SQL_TASK
+                            request_stage='sql'
+                            # No Python API/examples in the SQL generator's instructions.
+                            system='RUNTIME RULEBOOK:\n'+self.rulebook+'\nYou generate DuckDB SELECT queries over supplied runtime tables.'
+                            task=SQL_TASK
+                            chosen_context=context_no_examples
                         if stage=='code' and payload.get('strategy_instruction'):
                             task+='\nINDEPENDENT STRATEGY: '+payload['strategy_instruction']
-                        user_prompt=(task+'\n'+chosen_context if stage=='intent' else chosen_context+'\n'+task)+'\n'+json.dumps(payload,ensure_ascii=False)
+                        wire_payload=({k:v for k,v in payload.items() if k!='primitive_registry'}
+                                      if request_stage=='sql' else payload)
+                        user_prompt=(task+'\n'+chosen_context if stage=='intent' else chosen_context+'\n'+task)+'\n'+json.dumps(wire_payload,ensure_ascii=False)
                     # Keep optional interpretation/inspection from consuming the
                     # entire question deadline. Repair retains a larger code budget.
                     caps={'normalize':15,'intent':25,'intent_verify':20,'probe':20,'plan':60,'chase_plan':25,'select':25,'verify':45}
@@ -911,29 +1001,32 @@ class Agent:
                     if sampling:
                         options.update({k:v for k,v in sampling.items() if k in ('temperature','top_p','seed')})
                     event['request_timeout']=min(left,cap)
+                    event['request_stage']=request_stage
                     if n>1:
                         if not hasattr(self.llm,'complete_n'):
                             fallback_options={k:v for k,v in options.items() if k in ('thinking','reasoning_budget')}
-                            text=[self.llm.complete(role,system,user_prompt,stage=stage,timeout=min(left,cap),**fallback_options) for _ in range(n)]
+                            text=[self.llm.complete(role,system,user_prompt,stage=request_stage,timeout=min(left,cap),**fallback_options) for _ in range(n)]
                         else:
-                            text=self.llm.complete_n(role,system,user_prompt,n,stage=stage,timeout=min(left,cap),**options)
+                            text=self.llm.complete_n(role,system,user_prompt,n,stage=request_stage,timeout=min(left,cap),**options)
                         event.update(response=text,llm_info=getattr(self.llm,'last_call_infos',lambda:None)())
                     else:
                         # A one-choice route still needs its configured seed/temperature. Repairs
                         # omit sampling keys and remain deterministic through complete().
                         sampled=hasattr(self.llm,'complete_n') and any(k in options for k in ('temperature','top_p','seed'))
                         if sampled:
-                            text=self.llm.complete_n(role,system,user_prompt,1,stage=stage,
+                            text=self.llm.complete_n(role,system,user_prompt,1,stage=request_stage,
                                                      timeout=min(left,cap),**options)[0]
                             infos=getattr(self.llm,'last_call_infos',lambda:None)()
                             event.update(response=text,llm_info=infos[0] if infos else None)
                         else:
                             single_options={k:v for k,v in options.items() if k in ('thinking','reasoning_budget')}
-                            text=self.llm.complete(role, system, user_prompt, stage=stage, timeout=min(left,cap),**single_options)
+                            text=self.llm.complete(role, system, user_prompt, stage=request_stage, timeout=min(left,cap),**single_options)
                             event.update(response=text, llm_info=getattr(self.llm, 'last_call_info', lambda: None)())
                     return text
                 except Exception as exc:
                     event['error'] = f'{type(exc).__name__}: {exc}'
+                    if isinstance(self.llm,LocalLLM):
+                        event['llm_info']=self.llm.last_call_info()
                     raise
                 finally:
                     event['seconds'] = round(time.monotonic()-begin, 3)
@@ -941,13 +1034,23 @@ class Agent:
             # New metric families normally require code corroboration.  A small subset may
             # bypass generation only when its evidence carries a versioned deterministic
             # contract (exact entity, audited canonical views and full rule/coverage checks).
-            from .extended_metrics import propose, InsufficientEvidence
-            try:
-                extension=propose(question,self.views,self.profiler.tables,self.rulebook,self.calendar)
-            except (InsufficientEvidence,ValueError,KeyError,TypeError) as exc:
-                extension=None
-                log['extended_fast_rejection']=f'{type(exc).__name__}: {exc}'
-            if extension is not None and extension[1].get('release_direct'):
+            from .candidate_metrics import propose_all
+            extension,declines=None,[]
+            if self.intent_only:
+                log['path']='intent_only'
+                self._fast_path(question,cls,call,log,start)
+                log.setdefault('intent_collection_status','not_applicable')
+                fast={'type':'abstain','reason':'Intent collection only; not a prediction'}
+            elif self.code_only:
+                extension,declines=None,[]
+                log['code_only']=True
+            else:
+                extension,declines=propose_all(question,self.views,self.profiler.tables,self.rulebook,self.calendar,
+                                              self.profiler.meta.get('readme',''))
+            if declines:log['metric_rejections']=declines
+            if self.intent_only:
+                pass
+            elif extension is not None and extension[1].get('release_direct'):
                 candidate,evidence=extension
                 log.update(path='extended_fast',fast_answer=candidate,extended_fast=evidence,
                            fast_independent_intents_agree=True,
@@ -962,7 +1065,7 @@ class Agent:
                     'type':'abstain','reason':'Extended metric lacks code-vote corroboration'}
             else:
                 # None from the fast path means "not chosen"; it is never a prediction.
-                fast = self._fast_path(question,cls,call,log,start)
+                fast = None if self.code_only else self._fast_path(question,cls,call,log,start)
             phase = 'code'
             final = fast if fast is not None else self._code_path(question, cls, call, log, start)
             if isinstance(self.llm, MockLLM):

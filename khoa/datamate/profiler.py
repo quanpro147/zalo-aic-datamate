@@ -13,7 +13,7 @@ import pandas as pd
 
 from .cleaning import col_key, key_text, status_kind
 
-VERSION = 'profile-4-manifest1'
+VERSION = 'profile-6-general-bindings-units'
 
 
 def clean_json(value):

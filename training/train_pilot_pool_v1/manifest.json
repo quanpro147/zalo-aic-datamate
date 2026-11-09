@@ -1,0 +1,104 @@
+{
+  "version": "train-pilot-pool-v1",
+  "purpose": "Source questions for generating and filtering approximately 200 SFT/repair/answerability records.",
+  "source": "D:\\viettle-sql-agent\\training\\extended_fast_v1\\train\\residual",
+  "selection_policy": {
+    "model_outputs_read": false,
+    "gold_used": "Training gold output type only, for fixed type quotas; answer values never affect selection.",
+    "mandatory": "All hard, all unanswerable, and all questions from SOP categories with at most 12 residual rows.",
+    "balance": "Exact output quotas; local search balances business, square-root category targets, and normalized-template duplication.",
+    "seed": 20261107,
+    "local_search_trials": 100000,
+    "score": 177.86422371014908
+  },
+  "source_count": 1319,
+  "selected_count": 300,
+  "mandatory_count": 139,
+  "type_quotas": {
+    "number": 96,
+    "percent": 50,
+    "list": 45,
+    "date": 40,
+    "string": 30,
+    "unanswerable": 39
+  },
+  "gold_types": {
+    "date": 40,
+    "list": 45,
+    "number": 96,
+    "percent": 50,
+    "string": 30,
+    "unanswerable": 39
+  },
+  "categories": {
+    "avg_order": 3,
+    "cancel": 3,
+    "customer_rank": 26,
+    "debt": 19,
+    "general": 47,
+    "import": 11,
+    "inventory": 9,
+    "order_count": 9,
+    "pharmacy": 32,
+    "price": 1,
+    "price_effect": 20,
+    "profit": 3,
+    "qty_sold": 17,
+    "revenue": 65,
+    "slow_mover": 1,
+    "staff": 12,
+    "top_k": 22
+  },
+  "difficulty": {
+    "hard": 86,
+    "normal": 214
+  },
+  "businesses": {
+    "biz_101": 12,
+    "biz_105": 19,
+    "biz_106": 17,
+    "biz_107": 13,
+    "biz_108": 16,
+    "biz_111": 16,
+    "biz_114": 14,
+    "biz_116": 16,
+    "biz_118": 18,
+    "biz_120": 17,
+    "biz_121": 19,
+    "biz_122": 21,
+    "biz_124": 23,
+    "biz_125": 12,
+    "biz_127": 16,
+    "biz_128": 16,
+    "biz_129": 17,
+    "biz_130": 18
+  },
+  "selection_reasons": {
+    "all_hard": 86,
+    "all_rare_category": 37,
+    "all_unanswerable": 39,
+    "balanced_fill": 161
+  },
+  "unique_normalized_templates": 294,
+  "duplicate_template_rows": 6,
+  "overlap_validation_ids": 0,
+  "overlap_test_ids": 0,
+  "limitations": [
+    "Boolean and table do not occur in the 1319 train residual because current deterministic contracts already cover all such train rows.",
+    "SOP category and difficulty are advisory rule labels, not ground-truth reasoning programs.",
+    "This pool is for candidate generation; inclusion does not make a generated program a valid training record."
+  ],
+  "source_hashes": {
+    "questions.jsonl": "9fecf01e4300f76dd2e82b77012777e7deb16d4bc375eb80c01fa982d98414dd",
+    "answers.jsonl": "7a39afe7c4cb9dac6bf6e3ffee6c5b00f85f26e65b6c3e47960f143fed8df57b",
+    "rulebook.md": "740267bccba29df70f745bc39968bbec5b3e62dada2c858c45314f3ec723d113",
+    "calendar.csv": "c2579905e8b4eb152a4833b05f1f72de3e3d2c517b5d610d7664aeeb2d6a75b3"
+  },
+  "artifact_hashes": {
+    "questions.jsonl": "cc492d64eed3166d5b3b2c4c901d95812aa898acc73799c5fd4d6ba3cdc79e94",
+    "answers.jsonl": "8ffd5cdf920ad8f98339d136a35f3aa95fd536cf0d792aa1d6815811dbf84945",
+    "selection.json": "ead8e602f0c747c70888e6925a690b91aa726c810b26620cc9ee1005dd3359cc",
+    "rulebook.md": "740267bccba29df70f745bc39968bbec5b3e62dada2c858c45314f3ec723d113",
+    "calendar.csv": "c2579905e8b4eb152a4833b05f1f72de3e3d2c517b5d610d7664aeeb2d6a75b3"
+  }
+}

@@ -216,6 +216,7 @@ class ServiceTests(unittest.TestCase):
             def complete(self,role,system,prompt,stage='',timeout=120):
                 self.stages.append(stage)
                 if stage=='code': return "answer('number',1)"
+                if stage=='sql': return json.dumps({'query':'SELECT 1 AS value','type':'number','rounding':'none','reason':''})
                 if stage=='intent': return json.dumps(Intent('revenue',{'start':'2026-01-01','end':'2026-01-31'}).to_dict())
                 if stage=='normalize': return json.dumps({'question':'Doanh thu tháng 1/2026 là bao nhiêu?'})
                 if stage=='probe': return json.dumps({'checks':[{'op':'date_bounds','table':'sales','columns':['order date'],

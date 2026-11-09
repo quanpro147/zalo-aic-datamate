@@ -2,8 +2,9 @@
 from __future__ import annotations
 
 import re
+import pandas as pd
 from .cleaning import key_text, strip_accents
-from .helpers import Periods
+from .helpers import Periods,Period
 
 VERSION = 'sop-1'
 RULES = {
@@ -107,5 +108,13 @@ def parse_time_expr(question, as_of, calendar=None):
     for text, fn in relatives.items():
         for m in re.finditer(r'\b'+text+r'\b', q): add(m, fn())
     result.sort(key=lambda item:item.pop('_offset'))
+    explicit=[h for h in result if re.search(r'\d',h['expression'])]
+    if len(explicit)==1 and re.search(r'thang truoc do',q):
+        anchor=Period(explicit[0]['start'],explicit[0]['end'])
+        if anchor.start.day==1 and anchor.end==anchor.start+pd.offsets.MonthEnd(0):
+            previous=p.prev_period(anchor)
+            for hint in result:
+                if hint['expression']=='thang truoc':
+                    hint.update(start=str(previous.start.date()),end=str(previous.end.date()))
     return {'periods': result, 'advisory': True,
             'note': 'Intent/coder phải ghép khoảng từ/đến, kỳ so sánh và mốc dư nợ/tồn; không mặc định tháng này khi thiếu mốc.'}

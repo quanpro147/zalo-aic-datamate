@@ -66,6 +66,16 @@ def solve(values, **flags):
 
 
 class DecisionTests(unittest.TestCase):
+    def test_code_only_bypasses_both_fast_releases(self):
+        from unittest.mock import patch
+        with patch('datamate.candidate_metrics.propose_all', side_effect=AssertionError('direct called')), \
+             patch.object(Agent, '_fast_path', side_effect=AssertionError('intent called')):
+            result, log, _ = solve([12,12,12], code_only=True, code_vote_k=3)
+        self.assertEqual(result, {'type':'number','answer':12}, log)
+        self.assertTrue(log['code_only'])
+        self.assertEqual(log['path'], 'code')
+        self.assertEqual(len(log['code_vote']['programs']), 3)
+
     def test_two_matching_and_two_errors_release(self):
         result,log,_=solve([12,'FAIL',12,'FAIL'])
         self.assertEqual(result,{'type':'number','answer':12},log)
@@ -129,7 +139,7 @@ class DecisionTests(unittest.TestCase):
 
 
 class PurePolicyTests(unittest.TestCase):
-    def test_chase_plans_are_independent_and_selector_is_shadow_only(self):
+    def test_chase_inline_plans_and_selector_is_shadow_only(self):
         import time
         agent=Agent(RouteLLM(),Profiler({}, {'readme':''}),VoteSandbox(),'Rules',pd.DataFrame(),
                     max_retries=0,code_vote=True,code_vote_k=3,code_vote_min=2,
@@ -148,8 +158,8 @@ class PurePolicyTests(unittest.TestCase):
         log={'events':[]}
         result=agent._code_vote_path(QUESTION,{},call,log,time.monotonic())
         self.assertEqual(result,{'type':'number','answer':12})
-        self.assertEqual(len([x for x in seen if x[0]=='chase_plan']),3)
-        self.assertTrue(all('independent_plan' in x[1] for x in seen if x[0]=='code'))
+        self.assertEqual(len([x for x in seen if x[0]=='chase_plan']),0)
+        self.assertTrue(all(x[1].get('planning_mode')=='inline_comments_or_ctes' for x in seen if x[0]=='code'))
         self.assertEqual(log['code_vote']['selector_shadow']['choice'],'B')
         self.assertEqual(log['code_vote']['decision'],'release')
 
@@ -192,7 +202,7 @@ class PurePolicyTests(unittest.TestCase):
         result,log,llm=solve([12,12,12],code_vote_k=3,code_vote_min=2,
                              code_vote_zero_min=3,code_vote_strategy='routes',
                              code_vote_min_families=2)
-        code_calls=[x for x in llm.stages if x[0]=='code']
+        code_calls=[x for x in llm.stages if x[0] in ('code','sql')]
         self.assertEqual(len(code_calls),3,log)
         self.assertTrue(all(x[1]==1 and x[2].get('temperature')==.7 for x in code_calls),code_calls)
 
