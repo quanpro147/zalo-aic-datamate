@@ -1,11 +1,13 @@
 # DataMate agent
 
-Trạng thái ngày 09/11/2026: flow phát triển hiện tại tập trung vào 9B, extended fast contracts, ba family code và fine-tune bằng candidate đã chạy/replay. Đọc [DOCUMENTATION_INDEX.md](DOCUMENTATION_INDEX.md) để phân biệt tài liệu hiện hành với lịch sử.
+Trạng thái ngày 10/11/2026: LoRA v2 đã train đủ 250 step trên 3.989 records; test554 đã được chuyển thành nguồn train continuation 1.618 records và không còn là holdout. Đọc [HANDOFF_CONTINUATION_20261110.md](HANDOFF_CONTINUATION_20261110.md) trước, sau đó dùng [DOCUMENTATION_INDEX.md](DOCUMENTATION_INDEX.md) để phân biệt tài liệu hiện hành với lịch sử.
 
 ## Mốc thực nghiệm
 
 - Public1000 tốt nhất người dùng báo: PA **0.560** với base 9B-only.
+- Extended-fast diagnostic tốt nhất: v4 PA **0.483**; không so trực tiếp với full agent 0.560.
 - Adapter v1 trên validation631: 592 đúng, 6 sai, 33 abstain, PA `0.928685`; validation đã được xem nhiều lần nên chỉ dùng làm regression, không gọi là holdout sạch.
+- LoRA v2 checkpoint100 trên validation631: 605 đúng, 10 sai, 16 abstain, PA `0.942948`. Run đã train tiếp đủ checkpoint250 nhưng checkpoint250 chưa được eval cùng pipeline tại thời điểm bàn giao.
 - Pilot G4: 300 câu code-only hoàn thành trong 8.353 giây; 462/473 record provisional replay đúng và được dùng cho adapter v1.
 - Fast/direct-only public: `0.421`; code-path-only: `0.139`. Nới vote và fallback SQL đều kém base, nên không dùng số phiếu như xác suất đúng.
 
@@ -23,13 +25,14 @@ raw CSV/XLSX/SQLite
   -> conservative vote/abstain
 ```
 
-Vòng dữ liệu v2 đang thu:
+Vòng dữ liệu hiện tại:
 
-- Intent observation cho 1.319 câu residual.
-- Ba nhánh code cho 1.019 câu mới; tái sử dụng log 300 câu cũ.
-- Gold chỉ được đọc sau inference để phân loại; candidate phải replay, còn unanswerable/literal/mơ hồ giữ riêng để review.
+- Dataset train gốc đã tạo 3.989 records và hoàn tất 250 optimizer steps.
+- 405 test residual đã collect đủ code+intent; postprocess giữ 1.218 records mới.
+- Continuation dataset có 1.618 records = 1.218 mới + 400 rehearsal, 725 source questions, SHA `12751fa4...17623`.
+- Test554 từ đây là training source; chỉ validation631 được dùng làm regression và private là đánh giá cuối chưa mở.
 
-Chạy theo [COLLECT1319_GUIDE.md](COLLECT1319_GUIDE.md), sau đó warm-start/eval theo [LORA_V2_A100_GUIDE.md](LORA_V2_A100_GUIDE.md).
+Continuation train/eval theo [tài liệu bàn giao 10/11](HANDOFF_CONTINUATION_20261110.md).
 
 ## Kiểm thử
 

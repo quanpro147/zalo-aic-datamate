@@ -34,15 +34,38 @@ def notebook():
             'accelerator':'GPU'},'nbformat':4,'nbformat_minor':5}
 
 
+def holdout_ids():
+    """Public test and validation631 IDs never enter training, labeled or not."""
+    ids={}
+    for name,path in (('public_test',REPO/'data_raw/public_test/questions.jsonl'),
+                      ('validation',REPO/'training/splits_v1/validation/questions.jsonl')):
+        if not path.exists():raise FileNotFoundError(f'Holdout list missing, refusing to build: {path}')
+        for line in path.read_text(encoding='utf-8-sig').splitlines():
+            if line.strip():ids[json.loads(line)['id']]=name
+    return ids
+
+
+def assert_no_holdout_sources(rows):
+    ids=holdout_ids()
+    leaked={}
+    for row in rows:
+        for key in ('source_id','record_id'):
+            if row.get(key) in ids:leaked.setdefault(ids[row[key]],set()).add(row[key])
+    if leaked:
+        raise ValueError('Training data contains holdout questions: '+
+                         ', '.join(f'{k}={len(v)} (e.g. {sorted(v)[0]})' for k,v in leaked.items()))
+
+
 def build(out,data):
     destination=out/'khoa/lora_v2_train'
     if destination.exists():raise FileExistsError(destination)
+    rows=[json.loads(line) for line in data.read_text(encoding='utf-8-sig').splitlines() if line.strip()]
+    assert_no_holdout_sources(rows)
     destination.mkdir(parents=True)
     for name in ('train_lora_a100.py','requirements-train.txt','requirements-train-kernels.txt','train_kernels.py'):
         shutil.copy2(ROOT/name,destination/name)
     for name in ('install_train_kernels.py','unpack_sft.py'):
         shutil.copy2(ROOT/'tools'/name,destination/name)
-    rows=[json.loads(line) for line in data.read_text(encoding='utf-8-sig').splitlines() if line.strip()]
     packed=pack_rows(rows);packed['original_jsonl_sha256']=digest(data)
     (destination/'dataset_factored.json').write_text(json.dumps(packed,ensure_ascii=False,separators=(',',':')),encoding='utf-8')
     (destination/'colab_train_lora_v2_a100.ipynb').write_text(json.dumps(notebook(),ensure_ascii=False,indent=1)+'\n',encoding='utf-8')

@@ -1,0 +1,13 @@
+# Equivalent Docker build of the submitted image (the submitted image was written daemonless by
+# docker/image_writer.py with the same base, layers and config).
+FROM vllm/vllm-openai:v0.33.0
+ENTRYPOINT []
+ENV HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 PIP_NO_CACHE_DIR=1 NCCL_P2P_DISABLE=1 \
+    PYTHONPATH=/code/src:/code/pylib
+WORKDIR /code
+COPY models/qwen35_9b_datamate_c0021/ /code/models/qwen35_9b_datamate_c0021/
+COPY models/qwen35_4b_verifier_merged/ /code/models/qwen35_4b_verifier_merged/
+# /code: predict.sh, README.md, requirements.txt, src/, pylib/ (pip install --target), training_code/
+COPY code/ /code/
+RUN chmod +x /code/predict.sh
+CMD ["bash", "/code/predict.sh"]

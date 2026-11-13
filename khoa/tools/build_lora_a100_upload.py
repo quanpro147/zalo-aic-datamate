@@ -27,6 +27,7 @@ def pack_rows(rows):
         sid = hashlib.sha256(system.encode()).hexdigest()
         systems[sid] = system
         packed.append({**{k: v for k, v in row.items() if k != 'messages'},
+                       'messages_index': list(row).index('messages'),
                        'system_id': sid, 'user_suffix': row['messages'][1]['content'][len(prefixes[row['source_id']]):],
                        'assistant': row['messages'][2]['content']})
     return {'version': 'factored-sft-v1', 'systems': systems, 'user_prefixes': prefixes, 'records': packed}

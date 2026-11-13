@@ -4,6 +4,7 @@ No data source or business-specific rule is inferred by these functions. Callers
 bind a canonical frame and prove the rulebook, periods, units and source completeness.
 """
 from dataclasses import dataclass
+import re
 import numpy as np
 import pandas as pd
 from .cleaning import key_text
@@ -19,6 +20,15 @@ class InsufficientEvidence(ValueError):
 class MetricResult:
     value: object
     evidence: dict
+
+
+def asks_top_gross_profit(text):
+    """Recognize an entity ranking request rather than a shop-wide total."""
+    text=key_text(text)
+    entity=bool(re.search(r'\b(?:mat hang|san pham|sp|hang|mon)\b',text))
+    profit=bool(re.search(r'\b(?:lai gop|loi nhuan gop)\b',text))
+    superlative=bool(re.search(r'\b(?:cao|nhieu|lon|loi)\s+(?:nhat|nhut)\b|\btop\b|\bdan dau\b',text))
+    return entity and profit and superlative
 
 
 def _columns(frame, columns):
@@ -338,10 +348,13 @@ def propose(question, views, tables, rulebook, calendar):
                  not re.search(r'cua (?:nhan vien|khach|nhom|nha cung cap)',text))
     slow |= bool(not effect and not product and re.search(r'\b(?:mat hang|san pham)\b.*\b(?:ban|mua) (?:khong|ko) (?:duoc|dc)',text) and
                  not re.search(r'cua (?:nhan vien|khach|nhom|nha cung cap)',text))
+    # A prescription subset ("hang khong ke don") is not unsold stock.
+    if re.search(r'\b(?:khong|ko)\s+ke don\b|\bthuoc (?:khong|ko) ke don\b',text):
+        slow=False
     month=r'(?:(?:thang|th|t)\s*)?\d{1,2} (?:nam )?\d{2,4}'
     ending=r'(?: la| duoc| dc)? (?:bao nhieu|bao nhiu|bnhiu|bn|nhieu|may)(?: tien)?(?: vay| z| nhi| nhe)?'
     profit=bool(re.fullmatch(r'(?:tong |tinh |cho toi )?(?:lai gop|lai rong|loi nhuan gop|loi nhuan rong)(?: cua quan| cua tiem| cua hang)?(?: trong)? '+month+r'(?:'+ending+r')?',text))
-    top_profit=bool(re.search(r'(?:mat hang|san pham|hang).*loi nhat|loi nhat.*(?:mat hang|san pham|hang)|hang nao loi nhat',text))
+    top_profit=asks_top_gross_profit(text)
     purchase_avg=('gia nhap' in text or 'nhap vao gia' in text) and 'binh quan' in text
     purchase=bool(re.fullmatch(r'(?:tong |tinh |cho toi )?(?:tien nhap hang|tong tien nhap hang|chi phi nhap hang)(?: trong)? '+month+r'(?:'+ending+r')?',text))
     if not any((price,effect,slow,profit,top_profit,purchase_avg,purchase)): return None

@@ -1,0 +1,16 @@
+# PLAN: resolve 'Bia Tiger 330ml' to its product code in the catalog, then sum base-unit quantity (lon)
+# PLAN: of revenue orders (not cancelled, not returned) dated 2026-04-01..2026-04-30; large-unit lines are already converted.
+import unicodedata
+def fold(text):
+    return ''.join(ch for ch in unicodedata.normalize('NFD', str(text).casefold()) if unicodedata.category(ch) != 'Mn').strip()
+catalog = tables['DanhSachSanPham']
+codes = catalog.loc[catalog['Tên hàng'].map(fold).eq(fold('Bia Tiger 330ml')), 'Mã hàng'].tolist()
+print({'codes': codes})
+sales = tables['dm_sales'].copy()
+sales['order_date'] = pd.to_datetime(sales['order_date'], errors='coerce')
+period = sales[sales['is_valid_sale'].fillna(False) & sales['order_date'].between(pd.Timestamp('2026-04-01'), pd.Timestamp('2026-04-30'))]
+items = period[period['product_code'].isin(codes)]
+print(items.groupby(['product_name', 'unit', 'base_unit'])['qty_base'].sum().to_dict())
+if set(items['base_unit'].astype(str).str.casefold()) - {'lon'}:
+    raise ValueError('unexpected base unit')
+answer('number', int(items['qty_base'].sum()))

@@ -4,6 +4,7 @@ This is a rejection contract, not an answer generator. Unsupported questions kee
 the general Python/SQL path. No business, question IDs or expected answers live here.
 """
 import re
+import pandas as pd
 
 from .cleaning import key_text
 from .sop import parse_time_expr
@@ -57,4 +58,29 @@ def intent_errors(intent, question, as_of, calendar=None):
         errors.append('Explicit group condition was dropped')
     if intent.metric=='qty_sold' and re.search(r'phan tram|ti le|ty le|%',q) and intent.output_type=='number':
         errors.append('Question requests a percentage, not a scalar quantity')
+    if intent.metric in ('qty_sold','revenue','order_count','top_products') and re.search(r'\bnhap (?:ve|vao|hang|zia)\b|\bso nhap\b',q):
+        errors.append('Purchase/import quantity cannot be answered by a sales metric')
+    if intent.operation in ('growth','difference') and intent.compare_to:
+        current={k:intent.period[k] for k in ('start','end')}
+        previous={k:intent.compare_to[k] for k in ('start','end')}
+        # "So voi A thi B" names the baseline first and the target second.
+        if re.search(r'^so (?:voi|vs)\b.+\bthi\b',q) and len(explicit)>=2:
+            target={k:explicit[-1][k] for k in ('start','end')}
+            baseline={k:explicit[0][k] for k in ('start','end')}
+            if current!=target or previous!=baseline:
+                errors.append('Explicit comparison target/baseline direction is reversed')
+        if re.search(r'\bcung ky (?:nam (?:truoc|roi|ngoai)|nam ngoai)\b|\bcung thang nam (?:truoc|roi|ngoai)\b|\bso (?:voi|vs) thang \d{1,2} nam ngoai\b',q):
+            start=pd.Timestamp(current['start']);end=pd.Timestamp(current['end'])
+            expected={'start':str((start-pd.DateOffset(years=1)).date()),
+                      'end':str((end-pd.DateOffset(years=1)).date())}
+            if previous!=expected:
+                errors.append('Same-period-last-year baseline is not aligned by year')
+        mtd=bool(re.search(r'\b(?:tu dau|tu mung 1|tu ngay 1|thang nay).*(?:hom nay|hnay|toi gio|toi het hom nay)\b',q))
+        same_previous=bool(re.search(r'\bcung ky thang (?:truoc|roi)\b',q))
+        if mtd and same_previous:
+            asof=pd.Timestamp(as_of).normalize();prior_end=asof-pd.DateOffset(months=1)
+            expected_current={'start':str(asof.replace(day=1).date()),'end':str(asof.date())}
+            expected_previous={'start':str(prior_end.replace(day=1).date()),'end':str(prior_end.date())}
+            if current!=expected_current or previous!=expected_previous:
+                errors.append('Month-to-date comparison is not aligned to the same prior-month days')
     return errors

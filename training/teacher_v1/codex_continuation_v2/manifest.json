@@ -1,0 +1,20 @@
+{
+  "version": "teacher-continuation-sft-v1",
+  "teacher": "openai-codex-gpt-5.6",
+  "new_records": 74,
+  "rehearsal_records": 222,
+  "records": 296,
+  "sources": 274,
+  "tasks": {
+    "generation": 152,
+    "intent": 72,
+    "repair": 72
+  },
+  "teacher_sft_sha256": "881e8d565e3d07a8f369b78fc0f0f3353528b16b7c5346e5290a89044c5faefb",
+  "previous_packed_sha256": {
+    "khoa\\collect1319_training_bundle\\khoa\\lora_v2_train\\dataset_factored.json": "40e86a1d7b3f4dbde372044cc795d8316cdedf14a169121b925b65030a5214d7"
+  },
+  "output_sha256": "3b4e95344433bf0a94083fe3f0407e3ae59abc7d57f101ff7efc29713e494ef1",
+  "semantic_review_complete": false,
+  "warning": "Test554 and train data are training sources; do not report them as unseen evaluation."
+}

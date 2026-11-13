@@ -1,0 +1,49 @@
+{
+  "records": 3989,
+  "sources": 1230,
+  "original_sft_sha256": "6cfab24c8af1e99a1f12e0839d649bf98b09bd548bbb300c6813d9b60b4438e6",
+  "semantic_verified": false,
+  "files": {
+    "DATA_MANIFEST.json": {
+      "bytes": 2232,
+      "sha256": "5bbeed0ceec6edb5d70ffeaefae17afef90801bbc127a3f000acad8ae8839d9c"
+    },
+    "README.md": {
+      "bytes": 5118,
+      "sha256": "9c74c95e34ce154eb9880d6abcc961fefb290dfd84d330fe8ed49614a064c302"
+    },
+    "colab_train_lora_v2_a100.ipynb": {
+      "bytes": 5459,
+      "sha256": "a17f792169166982381aca09835ccd532184c84168d853e359b494a7170e24d3"
+    },
+    "dataset_factored.json": {
+      "bytes": 110713878,
+      "sha256": "40e86a1d7b3f4dbde372044cc795d8316cdedf14a169121b925b65030a5214d7"
+    },
+    "install_train_kernels.py": {
+      "bytes": 1740,
+      "sha256": "783bf0bb261ac5740aa63f2fc3d125f4362395f0cb4c8ddc39dea5e79f1c361c"
+    },
+    "requirements-train-kernels.txt": {
+      "bytes": 143,
+      "sha256": "4917ed7eac316d73fcfb4d3e00f5dd56ceee865677f0a3b9deb64478255cd588"
+    },
+    "requirements-train.txt": {
+      "bytes": 202,
+      "sha256": "d5ec0a47ee3cc63f0fac88e922a040eb58d3c995c1b132ad361e486ba88fcd13"
+    },
+    "train_kernels.py": {
+      "bytes": 3843,
+      "sha256": "230156b399cd3f72292f7e06a6cd8c7f0333d386ea64465ba890325691377cb8"
+    },
+    "train_lora_a100.py": {
+      "bytes": 20887,
+      "sha256": "8803d1a0b53f193c4bc1db951d4a539aa08a7e6ba7b29585ed67875f1105ab2d"
+    },
+    "unpack_sft.py": {
+      "bytes": 2052,
+      "sha256": "65d19236c65b5dcd9490977978fa516e6095c08ba19de66551e11f55b3b0478d"
+    }
+  },
+  "bytes": 110755554
+}

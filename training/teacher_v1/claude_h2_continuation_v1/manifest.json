@@ -1,0 +1,43 @@
+{
+  "version": "claude-h2-continuation-sft-v1",
+  "teacher": "claude-opus-5-5 (new) + openai-codex-gpt-5.6 (prior H1)",
+  "parent_run": "lora_v2_a100_20261111_131000_934426",
+  "parent_checkpoint": "adapter_final (checkpoint-0019 weights)",
+  "public_baseline": 0.621,
+  "release_gate": "keep only if public policy-current score >= 0.621",
+  "new_sources": 48,
+  "new_records": 67,
+  "new_tasks": {
+    "generation": 48,
+    "repair": 19
+  },
+  "new_gold_types": {
+    "unanswerable": 19,
+    "number": 25,
+    "percent": 8,
+    "string": 1,
+    "list": 12,
+    "date": 2
+  },
+  "prior_teacher_records": 74,
+  "rehearsal_records": 201,
+  "records": 326,
+  "sources": 296,
+  "tasks": {
+    "generation": 191,
+    "repair": 70,
+    "intent": 65
+  },
+  "holdout_check": "no public_test or validation631 source_id (asserted)",
+  "inputs_sha256": {
+    "h2_ids": "ccfa00a1cc333797a37ee50779122148f26025c4897a62c4f2de8cde29fe3456",
+    "h1_teacher": "881e8d565e3d07a8f369b78fc0f0f3353528b16b7c5346e5290a89044c5faefb",
+    "rehearsal_packed": "40e86a1d7b3f4dbde372044cc795d8316cdedf14a169121b925b65030a5214d7",
+    "rehearsal_test554": "12751fa47faf21a823a992e476a8768c8a79323c20545e25b66f8e1859c17623"
+  },
+  "output_sha256": "9d6bf31112296b9cfc036d6c111cb31ed2e8457dbbda1ecbd41aecb9655c1c92",
+  "learning_rate": 2e-05,
+  "epochs": 1,
+  "semantic_review_complete": false,
+  "warning": "Test554 and train data are training sources; never report them as unseen evaluation."
+}

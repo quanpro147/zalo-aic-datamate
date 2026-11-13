@@ -15,3 +15,11 @@ training/pilot_records_v1/
 training/pilot_v2_provisional/
 training/pilot_v2_experimental/
 training/pilot_v2_experimental_clean/
+
+# Files over GitHub 100 MB limit: keep local/Drive only.
+/training/round4_final_complete_v2/sft_round4_final.jsonl
+/training/round4_final_v1/sft_round4_final.jsonl
+/training/teacher_final_v1/final_continuation/rehearsal_restore/previous_00.jsonl
+/khoa/collect1319_training_bundle/khoa/lora_v2_train/dataset_factored.json
+/training/teacher_v1/codex_continuation_v1/previous_00_unpacked.jsonl
+/training/teacher_v1/codex_continuation_v2/previous_00_unpacked.jsonl

@@ -33,6 +33,17 @@ def evaluation_settings(profile):
             startup_reserve_mib=1024, runtime_reserve_mib=4096,
             workers=4, max_num_seqs=6, warmup_concurrency=4,
             coder_max_num_batched_tokens=2048)
+    elif profile == 'conservative':
+        # Grading machine (2 x RTX 5090 32GB): dedicated 9B server on one card, same
+        # workers/sequences/prefill as the a10040 public runs; KV and limits sized for 32 GB
+        # (9B BF16 weights+non-torch 18.95 GiB + KV 7 + activation/graphs ~2 < 30 GiB).
+        settings.update(coder_gpu_memory=.93, verifier_gpu_memory=.01,
+            coder_pool_gib=29.5, verifier_pool_gib=1.0,
+            coder_kv_gib=7.0, verifier_kv_gib=0.0,
+            device_limit_gib=30.5,
+            startup_reserve_mib=768, runtime_reserve_mib=1024,
+            workers=4, max_num_seqs=6, warmup_concurrency=4,
+            coder_max_num_batched_tokens=2048)
     return settings
 
 

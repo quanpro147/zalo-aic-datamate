@@ -140,6 +140,26 @@ def test_profit_uses_sold_unit_and_every_expense_category():
     with pytest.raises(InsufficientEvidence,match='Expense'):propose(q,v,tables,RULES,pd.DataFrame(),'')
 
 
+def test_informal_top_gross_profit_is_an_entity_answer_not_a_total():
+    rows=pd.DataFrame({'order id':['a','b'],'order date':['2026-02-01']*2,'status':['completed']*2,
+        'product name':['Alpha','Beta'],'qty':[1,1],'line amount':[300,250],'cost unit':[100,200]})
+    tables={'sales':rows};views=build_views(tables,{})
+    for wording in ('2/2026 hàng mô lãi gộp nhiều nhất rứa?',
+                    'th2/2026 sp nao lãi gộp cao nhut z ta'):
+        answer,evidence=propose({'question':wording,'as_of_date':'2026-03-01'},
+                                views,tables,RULES,pd.DataFrame(),'')
+        assert answer=={'type':'string','answer':'Alpha'}
+        assert evidence['metric']=='top_gross_profit'
+
+
+def test_informal_expiring_lot_count_does_not_fall_through_to_product_list():
+    tables,views=fixture()
+    answer,evidence=propose({'question':'hiện còn bn lô chưa bán hết mà hạn dùng rơi vô 120 ngày tới',
+        'as_of_date':'2026-01-31'},views,tables,RULES,pd.DataFrame(),README)
+    assert answer=={'type':'number','answer':1}
+    assert evidence['metric']=='expiring_lot_count'
+
+
 def test_canonical_unit_table_targets_product_base_not_its_own_unit_column():
     t={'sales':pd.DataFrame({'order id':['a'],'order date':['2026-01-01'],'status':['completed'],
         'product code':['A'],'qty':[1],'unit':['hộp'],'line amount':[100]}),
@@ -190,6 +210,66 @@ def test_leading_previous_month_clause_is_anchored_to_explicit_month(month,year,
     assert hints[0]['end']==str(previous.date())
     bad=Intent.from_dict({**intent.to_dict(),'period':{'start':'2026-05-01','end':'2026-05-31'}})
     assert any('anchor' in err for err in intent_errors(bad,question,asof))
+
+
+def test_comparison_guards_reject_reversed_year_and_malformed_mtd_periods():
+    from datamate.intent_guard import intent_errors
+    reversed_intent=Intent('revenue',{'start':'2025-04-01','end':'2025-04-30'},
+        compare_to={'start':'2026-04-01','end':'2026-04-30'},operation='growth',output_type='percent')
+    q='So với T4/2025 thì T4/2026 doanh thu tăng trưởng bao nhiêu %?'
+    assert any('direction' in x for x in intent_errors(reversed_intent,q,'2026-05-01'))
+    wrong_year=Intent('revenue',{'start':'2026-02-01','end':'2026-02-28'},
+        compare_to={'start':'2026-01-01','end':'2026-01-31'},operation='growth',output_type='percent')
+    q='Doanh thu tháng 2/2026 so với cùng kỳ năm rồi thay đổi bao nhiêu %?'
+    assert any('aligned by year' in x for x in intent_errors(wrong_year,q,'2026-03-01'))
+    wrong_mtd=Intent('revenue',{'start':'2025-08-14','end':'2025-08-14'},
+        compare_to={'start':'2025-08-13','end':'2025-08-13'},operation='growth',output_type='percent')
+    q='Doanh thu từ đầu tháng đến hết hôm nay so với cùng kỳ tháng trước chênh bao nhiêu phần trăm?'
+    assert any('prior-month days' in x for x in intent_errors(wrong_mtd,q,'2025-08-14'))
+
+
+def test_composed_sales_repairs_only_explicit_comparison_alignment():
+    from datamate.sales_composition import _align_comparison_periods
+    from datamate.sop import parse_time_expr
+    cases=[
+        ('So với T4/2025 thì T4/2026 doanh thu tăng trưởng bao nhiêu %?','2026-05-01',
+         {'start':'2026-04-01','end':'2026-04-30'},{'start':'2025-04-01','end':'2025-04-30'}),
+        ('Doanh thu tháng 2/2026 so với cùng kỳ năm rồi thay đổi bao nhiêu %?','2026-03-01',
+         {'start':'2026-02-01','end':'2026-02-28'},{'start':'2025-02-01','end':'2025-02-28'}),
+        ('Doanh thu tháng 5/2026 so với tháng 5 năm ngoái thay đổi bao nhiêu %?','2026-06-01',
+         {'start':'2026-05-01','end':'2026-05-31'},{'start':'2025-05-01','end':'2025-05-31'}),
+        ('Doanh thu từ đầu tháng đến hết hôm nay so với cùng kỳ tháng trước thay đổi bao nhiêu %?',
+         '2025-08-14',{'start':'2025-08-01','end':'2025-08-14'},
+         {'start':'2025-07-01','end':'2025-07-14'}),
+    ]
+    malformed=Intent('revenue',{'start':'2025-08-14','end':'2025-08-14'},
+        compare_to={'start':'2025-08-13','end':'2025-08-13'},operation='growth',output_type='percent')
+    for question,asof,current,previous in cases:
+        hints=parse_time_expr(question,asof)['periods']
+        fixed=_align_comparison_periods(malformed,question,hints,asof)
+        assert fixed.period==current and fixed.compare_to==previous
+
+
+def test_purchase_wording_is_not_released_as_quantity_sold():
+    from datamate.intent_guard import intent_errors
+    intent=Intent('qty_sold',{'start':'2025-06-01','end':'2025-06-30'},
+        filters={'product':'A'},unit='vien')
+    errors=intent_errors(intent,'Tháng 6/2025 nhập về bao nhiêu viên Widget?','2025-07-01')
+    assert any('Purchase/import' in x for x in errors)
+    errors=intent_errors(intent,'Widget nhập zìa trừ số bán ra còn bao nhiêu?','2025-07-01')
+    assert any('Purchase/import' in x for x in errors)
+
+
+def test_monthly_always_higher_wording_is_a_boolean_trend():
+    questions=[
+        'Từ th5/2025 đến th7/2025 dthu tháng sau có luôn hơn tháng trước hông?',
+        'Từ th 1/25 tới th 3/25, dthu tháng sau đều cao hơn tháng trước hả?',
+    ]
+    for question in questions:
+        intent=parse_intent_rules(question,'2026-01-01',sales_views(),pd.DataFrame())
+        assert intent.operation=='trend'
+        assert intent.output_type=='boolean'
+        assert len(intent.periods)==3
 
 
 def test_price_effect_uses_sku_across_line_spelling_variants():

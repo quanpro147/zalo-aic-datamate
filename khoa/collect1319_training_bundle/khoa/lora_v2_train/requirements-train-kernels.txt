@@ -1,0 +1,4 @@
+# Training only. Keep these out of the isolated vLLM inference environment.
+flash-linear-attention==0.6.0
+fla-core==0.6.0
+causal-conv1d==1.7.0

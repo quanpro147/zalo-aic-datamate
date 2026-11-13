@@ -84,6 +84,15 @@ def test_candidate_fails_closed_for_unknown_rules_and_ambiguous_question():
     assert propose(q,views,{'sales':sales},RULES,pd.DataFrame()) is None
 
 
+def test_non_prescription_sales_is_not_misread_as_slow_moving_stock():
+    sales=pd.DataFrame({'order_id':['A'],'order date':['2026-01-01'],'status':['completed'],
+        'product name':['Mask'],'qty':[1],'line amount':[10]})
+    views=build_views({'sales':sales},{})
+    q={'question':'Tháng 1/2026 hàng không kê đơn bán được bao nhiêu tiền?',
+       'as_of_date':'2026-02-01'}
+    assert propose(q,views,{'sales':sales},RULES,pd.DataFrame()) is None
+
+
 def test_exact_selling_price_is_a_direct_contract_candidate():
     sales=pd.DataFrame({'order_id':['A','B'],'order date':pd.to_datetime(['2026-01-02','2026-01-02']),
         'status':['cancelled','completed'],'product name':['Tea','Tea'],'qty':[1,1],

@@ -52,16 +52,21 @@ def main():
     if sha(pool/'answers.jsonl')!=spec['gold_sha256']:raise ValueError('Gold changed')
     for filename,key in (('questions.jsonl','gold_questions_sha256'),('rulebook.md','gold_rulebook_sha256'),('calendar.csv','gold_calendar_sha256')):
         if sha(pool/filename)!=spec[key]:raise ValueError('Postprocess input changed: '+filename)
-    if sha(a.collection/'train_ids.json')!=spec['train_ids_sha256']:raise ValueError('Train IDs changed')
-    train_ids=set(json.loads((a.collection/'train_ids.json').read_text(encoding='utf-8')))
+    allowed_name=spec.get('allowed_ids_file','train_ids.json')
+    allowed_key='allowed_ids_sha256' if 'allowed_ids_sha256' in spec else 'train_ids_sha256'
+    if sha(a.collection/allowed_name)!=spec[allowed_key]:raise ValueError('Allowed source IDs changed')
+    train_ids=set(json.loads((a.collection/allowed_name).read_text(encoding='utf-8')))
     qs={q['id']:q for q in read_jsonl(pool/'questions.jsonl')}
     gold={r['id']:r for r in read_jsonl(pool/'answers.jsonl')}
-    if set(qs)!=set(gold) or len(qs)!=1319:raise ValueError('Wrong gold/ID set')
+    expected_questions=spec['intent_questions']
+    expected_code=spec['new_code_questions']
+    expected_old=spec.get('old_code_questions',0)
+    if set(qs)!=set(gold) or len(qs)!=expected_questions:raise ValueError('Wrong gold/ID set')
     rules=(pool/'rulebook.md').read_text(encoding='utf-8-sig');calendar=pd.read_csv(pool/'calendar.csv')
     code_ids={q['id'] for c in spec['chunks'] if c['mode']=='code'
               for q in read_jsonl(a.collection/'chunks'/c['name']/'questions.jsonl')}
     old_ids=set(qs)-code_ids
-    if len(code_ids)!=1019 or len(old_ids)!=300:raise ValueError('Old/new source split mismatch')
+    if len(code_ids)!=expected_code or len(old_ids)!=expected_old:raise ValueError('Old/new source split mismatch')
     old_log_digest=None
     if a.old_run:
         digests=[qid+':'+sha(a.old_run/'train/logs'/f'{qid}.json') for qid in sorted(old_ids)]
@@ -125,7 +130,7 @@ def main():
                     except (ValueError,KeyError) as exc:
                         row['quality']['flags'].append('prompt_reconstruction: '+str(exc))
                     (pending if row['quality']['flags'] else records).append(row)
-            if count%25==0 or count==spec['new_code_questions']:
+            if count%25==0 or count==expected_code:
                 print(f'[{count}/{spec["new_code_questions"]}] code labeled; provisional={len(records)} pending={len(pending)}',flush=True)
     old_negative_count=0
     if a.old_run:
@@ -196,7 +201,8 @@ def main():
                     counts['rejected_or_pending']+=1
                     intent_negative.append({'source_id':q['id'],'business_id':business,'intent':raw,
                                             'reason':str(exc),'status':'pending_review'})
-            if done%50==0 or done==1319:print(f'[{done}/1319] intent labeled; matched={len(intent_rows)}',flush=True)
+            if done%50==0 or done==expected_questions:
+                print(f'[{done}/{expected_questions}] intent labeled; matched={len(intent_rows)}',flush=True)
     write_jsonl(a.out/'intent_provisional.jsonl',intent_rows)
     write_jsonl(a.out/'intent_rejected_pending.jsonl',intent_negative)
     if records:

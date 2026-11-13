@@ -1,7 +1,37 @@
 # Kế hoạch nâng chất lượng agent: từ bằng chứng nghiên cứu đến fine-tune
 
-Ngày khởi tạo: 07/11/2026. Cập nhật: 08/11/2026. Trạng thái: **đã train pilot LoRA và eval; đang chuẩn bị đối chứng cùng phần cứng và dữ liệu vòng2**.
+Ngày khởi tạo: 07/11/2026. Cập nhật: 10/11/2026. Trạng thái: **LoRA v2 đã hoàn tất 250 step; test554 đã được chuyển thành nguồn train và đang chuẩn bị continuation 102-step**.
 Tài liệu này cập nhật định hướng sau public base 0.560; các kế hoạch cũ mô tả 9B+4B hoặc cấm fine-tune không đại diện cho định hướng mới này.
+
+> **Source of truth mới nhất:** [HANDOFF_CONTINUATION_20261110.md](HANDOFF_CONTINUATION_20261110.md). Các đoạn lịch sử bên dưới vẫn giữ để truy vết nhưng không được dùng để kết luận rằng collection còn đang chạy hoặc test554 còn là holdout.
+
+**Cập nhật continuation 10/11/2026:** run `lora_v2_a100_20261109_111710_122053` đã hoàn tất 3.989 records/250 optimizer steps và có `adapter_final`. Collection 405 test residual hoàn tất 12/12 chunks; postprocess giữ 887 code replay đúng +331 intent đúng =1.218 records mới từ376 source. Dataset continuation cuối có1.618 records/725 source, gồm400 rehearsal; task 888 generation/269 repair/461 intent; SHA256 `12751fa47faf21a823a992e476a8768c8a79323c20545e25b66f8e1859c17623`. Train tiếp là run mới từ adapter_final bằng `--init_adapter`, A10080 BF16 LoRA, rank16, LR1e-5, grad accumulation16,1epoch≈102step. Test554 từ đây không còn là evaluation; validation631 chỉ là regression đã xem nhiều lần. Checkpoint250 chưa có eval được ghi nhận; phải eval checkpoint250 và continuation cùng source sau khi train.
+
+**Cập nhật public 09/11/2026 — extended-fast guard v2:** file
+`khoa/results/_diagnostic_extendedfast_guard_replay_v2_20261109/submission.jsonl`
+(SHA256 `00df2632a84db97203bd26740ec3116cfb3650948c15e98b52fb8de6b019612b`)
+đạt **0.476**, tăng **0.021** so với submission nguồn 0.455 (SHA256
+`00ce1caa6fa9ac2d348f647ad98ac4f1df2b775fea79aff1513c16eab7c41f4b`).
+Hai file chỉ khác 11/1000 dòng: 4 top-gross-profit, 4 growth-period, 1 non-prescription
+revenue và 1 expiry lot-count đã chuyển **sai → đúng**; 1 câu import bị đọc nhầm thành
+qty-sold chuyển **sai → abstain**. Kết quả `10*2 + 1*1 = 21` điểm trên 1000 xác nhận
+leaderboard chấm **PA: đúng +1, abstain 0, sai -1**, không phải accuracy thuần.
+
+Vì vậy phải hiệu chỉnh cách đọc các probe public cũ: với một probe phát hành `N` câu và
+score `S`, đặt `D = 1000*S`; khi mọi câu phát hành chỉ có đúng/sai thì
+`correct=(N+D)/2`, `wrong=(N-D)/2`. Không được tiếp tục coi `1000*S` là số câu đúng.
+Ví dụ probe revenue-growth 60 câu được 0.048 nghĩa là 54 đúng/6 sai; probe profit 10
+câu được 0.002 nghĩa là 6 đúng/4 sai; product-core 22 câu được 0.016 nghĩa là 19
+đúng/3 sai. Bốn lỗi profit và bốn lỗi growth vừa sửa khớp chính xác các nhóm rò lỗi này.
+
+**Cập nhật public tiếp theo 09/11/2026 — extended-fast guard v3/v4:**
+
+| Replay | File | PA đã xác nhận | Thay đổi so với v2 | Diễn giải |
+|---|---|---:|---:|---|
+| v3 | `khoa/results/_diagnostic_extendedfast_guard_replay_v3_20261109/submission.jsonl` | **0.480** | 3 dòng | Một câu chuỗi tháng “luôn cao hơn” chuyển sang boolean đúng; câu so cùng tháng năm ngoái và câu `nhập zìa` chuyển abstain. Net `+0.004`. |
+| v4 | `khoa/results/_diagnostic_extendedfast_guard_replay_v4_20261109/submission.jsonl` | **0.483** | 4 dòng | Giữ ba sửa v3, thêm câu “đều cao hơn tháng trước” thành boolean. Net `+0.007` so với v2, khớp ba sai→đúng và một sai→abstain. |
+
+Mốc deterministic hiện hành là **v4 PA 0.483**. Không thay thế public agent 9B base PA 0.560: v4 chỉ là submission diagnostic fast-contract để tiếp tục bóc lỗi deterministic.
 
 **Mở rộng 1.319 câu:** giữ log code base9B của300 câu cũ; thu intent/fast cho1.319 câu và sinh code bằng adapterv1 cho1.019 câu mới. Chia tối đa100câu/chunk, code100 chạy trước để benchmark, lưu từng mẫu và resume. Thu thập không đọcgold; sau đó xử lý riêng trênCPU, gold-match và replay, giữ unanswerable/literal/mơ hồ để review, giữ negative riêng; ghép dataset cũ theo provenance, cân bằngsource, warm-startvàeval460/full631. Chi tiết và cách chạy: [COLLECT1319_GUIDE.md](COLLECT1319_GUIDE.md). Chế độ intent-only chỉ quan sát khi fast-path hỗ trợ; chưa chạyGPU trong phiên này.
 

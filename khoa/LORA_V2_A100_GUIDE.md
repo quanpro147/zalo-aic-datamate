@@ -1,5 +1,7 @@
 # Chạy chẩn đoán và warm-start LoRA v2 trên Colab A100
 
+> **Cập nhật 10/11/2026:** các mục 1–3 bên dưới mô tả vòng v2 trước đây. Run v2 đã hoàn tất 250 step. Quy trình hiện hành là continuation tại mục 4 và [HANDOFF_CONTINUATION_20261110.md](HANDOFF_CONTINUATION_20261110.md).
+
 Đây là thí nghiệm. Lượt chẩn đoán, train v2 và đánh giá full phải chạy GPU; máy local trong phiên hiện tại chỉ có GPU 4 GB và chưa chạy được ba bước này.
 
 ## 1. Kiểm tra intent + probe với adapter v1
@@ -34,3 +36,13 @@ Notebook cài kernel train trong venv riêng và kiểm CUDA forward/backward tr
 Trong gói ở bước1, mở `colab_lora_v2_full631_a10040.ipynb`, sửa `TRAIN_RUN_NAME` thành tên run v2 thật, chọn A10040 runtime mới, Run all. Notebook chạy smoke20 rồi full631 và lưu `analysis/lora_eval_report.json`. Báo cáo so cả base cũ và prediction adapter v1 theo ID; do v2 còn đổi flow, so trực tiếp v2 mới với v1 flow cũ không tách được hoàn toàn ảnh hưởng của training và intent/probe. Muốn tách riêng, chạy adapter v1 full631 với cùng flow mới làm đối chứng bổ sung.
 
 Không nạp 4B. Giữ nguyên ba slot, tối đa hai repair mỗi slot, vote, context và budget từng câu. Không đổi source/adapter giữa chừng khi resume. Không nộp public chỉ dựa vào điểm39câu.
+
+## 4. Continuation sau run 250-step và test554 collection
+
+Parent: `results/lora_v2_a100_20261109_111710_122053/adapter_final`. Parent đã hoàn tất 250 optimizer steps trên3.989 records.
+
+Dataset continuation có1.618 records/725 source:1.218 record mới từ405 test residual đã gold-filter/replay và400 rehearsal. SHA256 đầu ra: `12751fa47faf21a823a992e476a8768c8a79323c20545e25b66f8e1859c17623`. Test554 đã trở thành training source và không được dùng làm evaluation.
+
+Mở notebook trong `MyDrive/ZAIC/khoa/test554_continuation_training_bundle/khoa/lora_v2_train/`. Khuyến nghị A10080 để trainer `mode=auto` chọn BF16 LoRA. Cấu hình: rank16, LR`1e-5`, grad accumulation16,1epoch, khoảng102 optimizer steps. Dùng `--init_adapter` từ parent adapter_final và optimizer/scheduler mới. Không resume checkpoint250 vì data SHA khác; chỉ resume checkpoint của chính run continuation nếu bị ngắt.
+
+Sau train, eval cả adapter250 và continuation bằng cùng source trên validation631. Báo full631/residual460/code-fixed139, transitions, route/family, candidate oracle và wrong/abstain. Không dùng test554. Checkpoint100 từng đạt605 đúng/10 sai/16 abstain, PA0.942948; đây là mốc regression cần giữ bên cạnh adapter v1 PA0.928685 và base PA0.922345.

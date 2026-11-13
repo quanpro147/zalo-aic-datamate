@@ -1,0 +1,46 @@
+{
+  "code_questions": 1019,
+  "intent_questions": 1319,
+  "provisional_code": 2459,
+  "replayed_code": 2424,
+  "code_pending": 39,
+  "negative_attempts": 1893,
+  "archived_negative_attempts": 744,
+  "archived_old_run_used": true,
+  "intent": {
+    "matched_provisional": 1103,
+    "not_observed_or_invalid": 181,
+    "rejected_or_pending": 35
+  },
+  "reused_previous_records": 462,
+  "deduplicated": 0,
+  "sft_records": 3989,
+  "sources": 1230,
+  "semantic_review_complete": false,
+  "model_identity": {
+    "model": "Qwen/Qwen3.5-9B",
+    "revision": "c202236235762e1c871ad0ccb60c8ee5ba337b9a",
+    "training_data_sha256": "d5e8f60308879d739d40e19316488ac099a044fb8d50041692cb7d9694b9bd2e",
+    "training_config_sha256": "28cef0ce1d0aa366ff77412efa5aa77c673c47636dc4bad6e31d0cb7a712ffcb",
+    "adapter_files": {
+      "adapter_config.json": "12f8352d0ce39ce52fa91dbd2af188129a7afadb0d5b7b49dd1a1e271b913b9f",
+      "adapter_model.safetensors": "0252070777963bb89306455b125ba0c90344a6cbda2f3d83fb54576ff82e5e25"
+    }
+  },
+  "old_model_note": "Previous data may come from base9B and v1 adapter; retain each source artifact and run snapshot.",
+  "limitations": [
+    "Matching gold on one database and replay do not prove semantic generalization.",
+    "Unanswerable/literal/ambiguous candidates remain pending evidence review.",
+    "Intent examples in old production prompts overlapped validation/test; validation is not pristine.",
+    "Negative attempts are not automatically preference pairs."
+  ],
+  "artifacts": {
+    "records_provisional.jsonl": "f18db60db092c5d6096dbd799cfa53ff8b2b03bec64e0f87e0ea2688c778f9d4",
+    "records_pending_review.jsonl": "278a62447ccc7387511aaa942cb91c4ecb2dce3e3c149c9785181d8bdba4fac2",
+    "negative_attempts.jsonl": "5e861e887cd47edea2912a400d4e36dbc38034dcb1b2170fb832e13ff991b72b",
+    "intent_provisional.jsonl": "6d6f3e109f3c5de87a78c8acf8ae5b70f5962732a3fe4b9998c5291134ef9158",
+    "intent_rejected_pending.jsonl": "c41cdf09631cb9292c92e79246cf8f77bcf4b1ec0305ad315b8b589d0968529b",
+    "reused_previous_sft.jsonl": "d5e8f60308879d739d40e19316488ac099a044fb8d50041692cb7d9694b9bd2e",
+    "sft_experimental.jsonl": "6cfab24c8af1e99a1f12e0839d649bf98b09bd548bbb300c6813d9b60b4438e6"
+  }
+}

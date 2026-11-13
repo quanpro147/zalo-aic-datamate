@@ -1,48 +1,68 @@
 # Trạng thái hiện hành
 
-Cập nhật: **09/11/2026**. Đây là entry point trạng thái; lịch sử chi tiết nằm trong Git và [DOCUMENTATION_INDEX.md](DOCUMENTATION_INDEX.md).
+> **11/11/2026 (Codex):** public 0.609 (9B+LoRA cont102). 4B selector không chuyển giao được. Codex đã tự viết và sandbox/replay kép thành công **74/74** program cho nhóm train khó; không gọi model API. Dataset cuối có 74 teacher + 222 rehearsal =296 records. Folder A10080 sẵn sàng tại `khoa/drive_upload_codex_teacher_ready/khoa/lora_v2_train/`; hướng dẫn: [TEACHER_DATA_GUIDE.md](TEACHER_DATA_GUIDE.md). Docker 2×5090 vẫn là việc song song.
+
+
+Cập nhật: **10/11/2026**. Đọc chi tiết tại [HANDOFF_CONTINUATION_20261110.md](HANDOFF_CONTINUATION_20261110.md). Đây là entry point ngắn; tài liệu cũ chỉ dùng để truy vết.
 
 ## Đang làm
 
-Thu dữ liệu vòng v2 bằng adapter v1:
+Chuẩn bị continuation fine-tune trên **A100 80GB** từ adapter LoRA v2 đã hoàn tất 250 step.
 
-- 1.319 câu residual được quan sát intent.
-- 1.019 câu chưa có log được chạy ba family code; mỗi slot sửa tối đa hai lần.
-- 300 câu code-only cũ được tái sử dụng.
-- Mỗi chunk tối đa 100 câu, ghi từng câu và resume theo run name.
+- Parent run: `lora_v2_a100_20261109_111710_122053/adapter_final`.
+- Parent dataset: 3.989 records, 250 optimizer steps, hoàn tất.
+- Continuation dataset: **1.618 records / 725 source questions**.
+- Thành phần: 1.218 records mới từ test residual + 400 rehearsal records.
+- Task: 888 generation, 269 repair, 461 intent.
+- Output SHA256: `12751fa47faf21a823a992e476a8768c8a79323c20545e25b66f8e1859c17623`.
+- Cấu hình: BF16 LoRA, rank16, LR `1e-5`, grad accumulation16, 1 epoch, khoảng102 optimizer steps.
+- Bắt đầu run mới bằng `--init_adapter`; không `--resume checkpoint-0250` vì dataset đã đổi.
 
-Lần quan sát gần nhất từ Colab đã hoàn thành `code_001` và `intent_001` (100 code + 100 intent) rồi chuyển sang `code_002`. Các dòng `abstain` trong chunk intent là placeholder của chế độ `intent_only`, không phải nhãn train hay lỗi model.
+Training bundle trên Drive: `khoa/test554_continuation_training_bundle/khoa/lora_v2_train/`.
 
-Hướng dẫn: [COLLECT1319_GUIDE.md](COLLECT1319_GUIDE.md).
+## Trạng thái dữ liệu
+
+| Partition | Số câu | Trạng thái sử dụng |
+|---|---:|---|
+| Train | 1.815 | Đã dùng để thu SFT/train và phát triển flow |
+| Validation | 631 | Regression set đã xem nhiều lần; chưa dùng trong continuation SFT |
+| Test | 554 | **Đã dùng làm nguồn train**, không còn là test: 149 direct audit + 405 residual gold-filter |
+| Public | 1.000 | Không có gold theo ID; chỉ có PA leaderboard |
+| Private | Chưa biết | Đánh giá cuối duy nhất chưa mở |
+
+Collection test residual đã hoàn tất 12/12 chunks. Postprocess giữ 887 code replay đúng +331 intent đúng =1.218 records từ376/405 source questions. 48 pending,536 negative và8 intent rejected đã bị loại. 29 source chưa có positive record.
 
 ## Mốc chất lượng
 
 | Mốc | Kết quả | Diễn giải |
 |---|---:|---|
-| Public base 9B-only | **0.560 PA** | Mốc public tốt nhất đã báo |
-| Adapter v1 validation631 | `0.928685 PA` | 592 đúng / 6 sai / 33 abstain; validation không hoàn toàn sạch |
-| Fast/direct-only public | `0.421 PA` | Precision cao nhưng coverage thấp |
-| Code-path-only public | `0.139 PA` | Code path vẫn là nguồn lỗi chính |
-| Mixed intent/code min2 | `0.520 PA` | Gộp phiếu giữa các path làm kém base |
+| Public full agent 9B-only | **0.560 PA** | Public tốt nhất của full pipeline đã báo |
+| Extended-fast diagnostic v4 | **0.483 PA** | Diagnostic deterministic; không thay base0.560 |
+| Adapter v1 validation631 | `0.928685 PA` | 592 đúng / 6 sai / 33 abstain |
+| LoRA v2 checkpoint100 validation631 | **`0.942948 PA`** | 605 đúng / 10 sai / 16 abstain |
+| LoRA v2 checkpoint250 | Chưa eval | Không suy ra tốt hơn checkpoint100 trước khi đo |
+| Continuation adapter | Chưa train/eval | Bước hiện tại |
 
-Pilot G4 300 code-only mất 8.353 giây. Log cho thấy 900 slot tạo 1.437 request code vì repair; prompt trung bình khoảng 17,7k token, completion 2,39k token và queue trung bình 25,9 giây. Vì vậy collection đầy đủ có thể cần nhiều phiên GPU.
+## Sau khi continuation train hoàn tất
 
-## Sau khi collection hoàn tất
+1. Xác minh status, parent/data/model hash và adapter load.
+2. Eval checkpoint250 và continuation trên cùng source + cùng validation631.
+3. So full631, residual460, code-fixed139, route/family, transition, oracle và wrong/abstain.
+4. Không đánh giá trên test554.
+5. Chỉ chạy public1000 nếu regression có tín hiệu tốt; giữ base0.560 làm đối chứng.
+6. Audit 29 source không có positive record và nhóm unanswerable nếu cần vòng dữ liệu tiếp.
 
-1. Chạy `colab_process_collect1319.ipynb` trên CPU: kiểm hash, đối chiếu gold, replay và giữ pending/negative riêng.
-2. Review manifest, unanswerable, literal output, ngày tháng, grain/join và các record không ổn định.
-3. Tạo dataset v2; warm-start từ adapter v1 với optimizer/scheduler mới.
-4. Eval smoke20 rồi full631; nếu cần tách tác động training khỏi thay đổi flow, chạy adapter v1 bằng cùng source mới.
-5. Chỉ sau đó quyết định giữ adapter v2 và đóng băng Docker/private.
+## Giới hạn
 
-## Giới hạn đã biết
+- `semantic_review_complete=false`: gold-match/replay chưa phải chứng nhận ngữ nghĩa thủ công.
+- Validation không phải holdout sạch; public score tổng cũng không cho nhãn theo ID.
+- 4B selector chưa nằm trong flow hiện hành và chưa có ablation mới.
+- Docker/private end-to-end chưa được đóng băng với continuation adapter.
 
-- Validation/test đã được mở và prompt lịch sử có ví dụ trùng; không dùng chúng để tuyên bố generalization sạch.
-- Gold-match và replay trên một database chưa chứng minh chương trình đúng ngữ nghĩa.
-- Unanswerable chưa đủ dữ liệu được giữ pending, không tự đưa vào SFT.
-- 4B chưa được dùng trong collection hiện tại. Các tài liệu verifier 4B/H200 là lịch sử.
-- Docker 2×5090 sáu giờ chưa được test end-to-end với source hiện tại.
+## Artifact không được xóa
 
-## Vệ sinh repository
-
-Cache, log GPU, model, bundle upload, ZIP và corpus SFT lớn bị Git ignore. Hash/count của dataset local ở [training/ARTIFACTS.md](../training/ARTIFACTS.md). Không xóa `khoa/results/pilot760_g4_9b_20261107_165207_203906` trên Drive trước khi postprocess xong vì nó có negative attempts của 300 câu cũ.
+- Run 250-step gồm `adapter_final`, `checkpoint-0250`, config/status/log.
+- Run collection test554 và `postprocess_v1`.
+- `test554_continuation_training_bundle`.
+- Dataset factored 3.989 records dùng làm nguồn rehearsal.
+- Submission public và các manifest/hash nhỏ.

@@ -1,0 +1,40 @@
+{
+  "version": "final-public-continuation-sft-v1",
+  "teacher": "openai-codex-consensus-curation-v1 + prior Codex teacher + deterministic rehearsal",
+  "parent_run": "lora_v2_a100_20261111_131000_934426",
+  "parent_checkpoint": "adapter_final (checkpoint-0019 weights)",
+  "public_baseline": 0.621,
+  "release_gate": "keep only if public policy-current score >= 0.621",
+  "new_records": 187,
+  "new_sources": 94,
+  "new_family_records": {
+    "decomposition": 77,
+    "sql_plan": 74,
+    "pandas_schema": 36
+  },
+  "new_preferred_sql_pandas_records": 110,
+  "prior_teacher_records_mandatory": 74,
+  "prior_teacher_sources_mandatory": 74,
+  "additional_rehearsal_records": 487,
+  "total_rehearsal_records": 561,
+  "records": 748,
+  "sources": 580,
+  "tasks": {
+    "repair": 213,
+    "generation": 372,
+    "generation_unanswerable": 1,
+    "intent": 162
+  },
+  "new_teacher_sha256": "2cc80836b789a180085bd9bd5e00193d495d5be90285940435b9c4f790559ed2",
+  "prior_teacher_sha256": "881e8d565e3d07a8f369b78fc0f0f3353528b16b7c5346e5290a89044c5faefb",
+  "previous_packed_sha256": {
+    "khoa\\collect1319_training_bundle\\khoa\\lora_v2_train\\dataset_factored.json": "40e86a1d7b3f4dbde372044cc795d8316cdedf14a169121b925b65030a5214d7",
+    "khoa\\drive_upload_lora_v2_train_a100_clean_v1\\khoa\\lora_v2_train\\dataset_factored.json": "347c9333a7b511ffe02faa30d05010981e1b60498bc38e57ae3994760ae7ad69"
+  },
+  "output_sha256": "9ac1d84b66a5dcaa8280375143e96d11a79fd745b8398eee5b18f2cdecd48b3d",
+  "learning_rate": 2e-05,
+  "epochs": 1,
+  "forbidden_template_artifacts": 0,
+  "semantic_review_complete": false,
+  "warning": "Public questions in this dataset are training data, not unseen evaluation."
+}

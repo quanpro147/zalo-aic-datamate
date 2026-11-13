@@ -6,10 +6,33 @@ from .cleaning import key_text
 from .intent_rules import parse_intent_rules,normalized
 from .intent_guard import intent_errors
 from .grounding import ground_intent
-from .metrics import run,NotApplicable
+from .metrics import run,NotApplicable,Intent
 from .helpers import Periods
 from .sop import parse_time_expr
 from .extended_metrics import InsufficientEvidence
+
+
+def _align_comparison_periods(intent,text,hints,as_of):
+    """Repair only comparison periods whose direction is explicit in language."""
+    if intent.operation not in ('growth','difference') or not intent.compare_to:
+        return intent
+    text=key_text(normalized(text))
+    data=intent.to_dict();explicit=[h for h in hints if re.search(r'\d',h['expression'])]
+    if re.search(r'^so (?:voi|vs)\b.+\bthi\b',text) and len(explicit)>=2:
+        data['period']={k:explicit[-1][k] for k in ('start','end')}
+        data['compare_to']={k:explicit[0][k] for k in ('start','end')}
+    if re.search(r'\bcung ky (?:nam (?:truoc|roi|ngoai)|nam ngoai)\b|\bcung thang nam (?:truoc|roi|ngoai)\b|\bso (?:voi|vs) thang \d{1,2} nam ngoai\b',text):
+        if explicit:
+            data['period']={k:explicit[-1][k] for k in ('start','end')}
+        start=pd.Timestamp(data['period']['start']);end=pd.Timestamp(data['period']['end'])
+        data['compare_to']={'start':str((start-pd.DateOffset(years=1)).date()),
+                            'end':str((end-pd.DateOffset(years=1)).date())}
+    mtd=bool(re.search(r'\b(?:tu dau|tu mung 1|tu ngay 1|thang nay).*(?:hom nay|hnay|toi gio|toi het hom nay)\b',text))
+    if mtd and re.search(r'\bcung ky thang (?:truoc|roi)\b',text):
+        asof=pd.Timestamp(as_of).normalize();prior_end=asof-pd.DateOffset(months=1)
+        data['period']={'start':str(asof.replace(day=1).date()),'end':str(asof.date())}
+        data['compare_to']={'start':str(prior_end.replace(day=1).date()),'end':str(prior_end.date())}
+    return Intent.from_dict(data)
 
 
 def propose(question,views,tables,rulebook,calendar,readme=''):
@@ -34,6 +57,7 @@ def propose(question,views,tables,rulebook,calendar,readme=''):
     if re.search(r'tung ngay|moi ngay|theo ngay|tung tuan|moi tuan|theo tuan|tung quy|moi quy|trung vi|do lech|du bao|uoc tinh|luy ke',text):return None
     if 'thuoc' in text and not any(f.get('prescription') for f in filters):return None
     intent=ground_intent(intent,views,question['question'],question['as_of_date'],calendar)
+    intent=_align_comparison_periods(intent,text,hints,question['as_of_date'])
     defects=intent_errors(intent,question['question'],question['as_of_date'],calendar)
     if defects:raise InsufficientEvidence('; '.join(defects))
     roles=views.report.get('roles',{})

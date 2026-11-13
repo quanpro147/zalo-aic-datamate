@@ -1,0 +1,16 @@
+# Inference environment = base image vllm/vllm-openai:v0.33.0 (vllm 0.33.0, torch, transformers, numpy,
+# requests, huggingface-hub) + the packages below that the base image lacks, installed with
+#   pip install --target /code/pylib --only-binary=:all: --no-deps <missing packages>
+# (exact installed versions: /code/pylib/INSTALLED.json)
+pandas>=2.2,<3
+numpy>=1.26,<3
+python-calamine>=0.3
+openpyxl>=3.1
+et-xmlfile
+duckdb>=1.2
+requests>=2.32
+nvidia-ml-py
+python-dateutil
+pytz
+tzdata
+six

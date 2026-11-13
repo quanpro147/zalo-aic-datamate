@@ -11,12 +11,30 @@ def unpack(package, out):
         raise ValueError('Unsupported message package')
     rows = []
     for index, record in enumerate(data['records'], 1):
-        rows.append({**{k: v for k, v in record.items() if k not in ('system_id', 'user_suffix', 'assistant')},
-                     'messages': [
-                         {'role': 'system', 'content': data['systems'][record['system_id']]},
-                         {'role': 'user', 'content': data['user_prefixes'][record['source_id']]+record['user_suffix']},
-                         {'role': 'assistant', 'content': record['assistant']},
-                     ]})
+        messages = [
+            {'role': 'system', 'content': data['systems'][record['system_id']]},
+            {'role': 'user', 'content': data['user_prefixes'][record['source_id']]+record['user_suffix']},
+            {'role': 'assistant', 'content': record['assistant']},
+        ]
+        clean = {k: v for k, v in record.items()
+                 if k not in ('system_id', 'user_suffix', 'assistant', 'messages_index')}
+        # JSON object order is semantically irrelevant, but the byte-level source
+        # hash includes it. New packages record the exact position. Teacher-v1
+        # packages predate that field and placed messages immediately before
+        # provenance on reviewed records (identified by their quality receipt).
+        message_index = record.get('messages_index')
+        if message_index is None and 'quality' in clean and 'provenance' in clean:
+            message_index = list(clean).index('provenance')
+        if message_index is None:
+            message_index = len(clean)
+        row = {}
+        for position, (key, value) in enumerate(clean.items()):
+            if position == message_index:
+                row['messages'] = messages
+            row[key] = value
+        if 'messages' not in row:
+            row['messages'] = messages
+        rows.append(row)
         if index % 50 == 0 or index == len(data['records']):
             print(f'[{index}/{len(data["records"])}] restored messages', flush=True)
     text = ''.join(json.dumps(row, ensure_ascii=False, allow_nan=False)+'\n' for row in rows)

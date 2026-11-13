@@ -51,7 +51,7 @@ def main():
     parser.add_argument('--run_dir', required=True, type=Path)
     parser.add_argument('--coder_model', required=True, type=Path)
     parser.add_argument('--verifier_model', type=Path)
-    parser.add_argument('--profile', choices=['a10040', 'a10080', 'g4','g4_coder'], default='a10040')
+    parser.add_argument('--profile', choices=['a10040', 'a10080', 'g4', 'g4_coder', 'conservative'], default='a10040')
     parser.add_argument('--workers', type=int, default=None,
                         help='Override question concurrency and maximum in-flight model requests')
     parser.add_argument('--expected_questions', type=int, default=1000)
@@ -76,6 +76,8 @@ def main():
     parser.add_argument('--code_vote_repair_cap', type=float, default=90)
     parser.add_argument('--code_vote_fast_strict', action='store_true')
     parser.add_argument('--code_only', action='store_true', help='Diagnostic: run model code without fast releases')
+    parser.add_argument('--lora_eval_profile', action='store_true',
+                        help='Coder-only server settings used by validation631 LoRA eval (same KV/pool/workers)')
     args = parser.parse_args()
     agent_args = (['--repair_policy', args.repair_policy, '--fast_disagree', args.fast_disagree]
                   + (['--first_code_thinking'] if args.first_code_thinking else [])
@@ -107,7 +109,13 @@ def main():
     server_logs = args.run_dir / 'server_logs'
     working = args.run_dir / 'working_submission.jsonl'
     final = args.run_dir / 'submission.jsonl'
-    profile = PROFILES[args.profile]
+    if args.lora_eval_profile:
+        if not args.no_verifier:
+            parser.error('--lora_eval_profile requires --no_verifier')
+        from colab_lora_eval_workflow import evaluation_settings
+        profile = evaluation_settings(args.profile)
+    else:
+        profile = PROFILES[args.profile]
     workers = args.workers if args.workers is not None else profile['workers']
     questions = args.split_dir / 'questions.jsonl'
     question_count = sum(bool(line.strip()) for line in questions.read_text(encoding='utf-8-sig').splitlines())
@@ -126,6 +134,8 @@ def main():
         'effective_workers': workers,
         'max_retries': args.max_retries,
         'code_only': args.code_only,
+        'lora_eval_profile': args.lora_eval_profile,
+        'coder_model': str(args.coder_model),
         'expected_questions': args.expected_questions,
         'split_dir': str(args.split_dir.resolve()),
         'data_dir': str(args.data_dir.resolve()),
@@ -166,6 +176,8 @@ def main():
              '--coder_kv_gib', str(profile['coder_kv_gib']),
              '--verifier_kv_gib', str(profile['verifier_kv_gib']),
              '--log_dir', str(server_logs)]
+    if args.lora_eval_profile and 'device_limit_gib' in profile:
+        start += ['--device_limit_gib', str(profile['device_limit_gib'])]
     if args.no_verifier:
         start.append('--coder_only')
     else:

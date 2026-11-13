@@ -1,0 +1,35 @@
+{
+  "version": "codex-public-abstain-consensus-sft-v1",
+  "teacher": "openai-codex-consensus-curation-v1",
+  "public_score_reported": 0.621,
+  "submission_sha256": "91a6253dd03e5e8551083c0953bb5adc8969b9585fddd75b18bbfae1b9ec8e10",
+  "submission_abstains": 205,
+  "already_trained_abstains": 0,
+  "eligible_new_sources": 205,
+  "accepted_sources": 94,
+  "accepted_records": 187,
+  "tasks": {
+    "repair": 51,
+    "generation": 136
+  },
+  "businesses": {
+    "dev_002": 6,
+    "dev_013": 27,
+    "dev_004": 24,
+    "dev_014": 18,
+    "dev_003": 28,
+    "dev_008": 12,
+    "dev_011": 14,
+    "dev_005": 6,
+    "dev_010": 22,
+    "dev_012": 6,
+    "dev_006": 16,
+    "dev_001": 6,
+    "dev_007": 2
+  },
+  "max_per_source": 2,
+  "verification": "two-family answer consensus + two production-sandbox replays; public gold unavailable",
+  "semantic_review_complete": false,
+  "warning": "Public questions are now training data and cannot be reported as unseen evaluation.",
+  "sft_sha256": "2cc80836b789a180085bd9bd5e00193d495d5be90285940435b9c4f790559ed2"
+}

@@ -191,7 +191,12 @@ def main():
     if args.resume:
         checkpoint = json.loads((args.resume/'checkpoint_state.json').read_text(encoding='utf-8'))
         if checkpoint['config'] != config:
-            raise ValueError('Resume source/data/model/config/environment mismatch')
+            saved=checkpoint['config']
+            keys=sorted(set(saved)|set(config))
+            differences={key:{'checkpoint':saved.get(key),'current':config.get(key)}
+                         for key in keys if saved.get(key)!=config.get(key)}
+            raise ValueError('Resume source/data/model/config/environment mismatch:\n'+
+                             json.dumps(differences,ensure_ascii=False,indent=2))
     else:
         checkpoint = None
     (args.output/'train_config.json').write_text(json.dumps(config, indent=2), encoding='utf-8')

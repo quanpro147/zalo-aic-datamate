@@ -15,7 +15,7 @@ ALIASES={'dthu':'doanh thu','hnay':'hom nay','hqua':'hom qua','bua qua':'hom qua
          # Telex typos seen in user questions (unaccented after strip_accents).
          'trc':'truoc','trawm':'tram','nhaats':'nhat','nhaapj':'nhap','mawtj':'mat','hangf':'hang',
          'tuwf':'tu','leen':'len','nhaf':'nha','cuwar':'cua','bij':'bi','khachf':'khach','nhieeu':'nhieu'}
-UNSUPPORTED=(r'cong no|con no|khach no|khoan no|tuoi no|tra no|thu no|ton kho|con lai|con may|cuoi ngay|gia ban|don gia|gia nhap|nhap hang|nhap vao|nhap tru|so nhap|nhap .*binh quan|phieu nhap|gia binh quan|lai gop|lai rong|loi nhuan|tang gia|truoc va sau|gia tu|lo thuoc|het han|dot giao|chua giao|phieu bao hanh|von|lai nhat|loi nhat'
+UNSUPPORTED=(r'cong no|con no|khach no|khoan no|tuoi no|tra no|thu no|ton kho|con lai|con may|cuoi ngay|gia ban|don gia|gia nhap|nhap hang|nhap vao|nhap ve|nhap zia|nhap tru|so nhap|nhap .*binh quan|phieu nhap|gia binh quan|lai gop|lai rong|loi nhuan|tang gia|truoc va sau|gia tu|lo thuoc|het han|dot giao|chua giao|phieu bao hanh|von|lai nhat|loi nhat'
              r'|con thieu|thieu tien|trong kho|ton cuoi|nha cung cap|ncc|van dang ban|khong ban ra|ko ban ra|khong ban duoc|huy vi|ly do|(?:o|khach|tai) duong'
              r'|thu (?:mua )?may cu|khach phai tra|voucher|dung diem|tien bot|tra truoc|no them|tra bot|ban chiu'
              r'|trung thanh|sop nhat|doi y|cham chi|bao hanh|may moi|may cu|lai suat|hoa hong')
@@ -237,7 +237,7 @@ def parse_intent_rules(question,as_of,views=None,calendar=None):
         last=P.month(_as_period(period).end.month,_as_period(period).end.year)
         periods=[bounds(P.month((last.start-pd.DateOffset(months=i)).month,(last.start-pd.DateOffset(months=i)).year)) for i in reversed(range(int(nmonths[1])))]
     yes_no=bool(re.search(r'co phai|phai khong|phai ko|dung khong|dung ko|hay khong',key))
-    if re.search('tang lien tuc|luon cao hon thang truoc',key) or (
+    if re.search(r'tang lien tuc|(?:luon|deu) (?:cao )?hon thang truoc',key) or (
             yes_no and len(distinct)>=2 and re.search(r'xu huong|cao hon|tang',key)):
         if re.search(r'giam|thap hon|kem hon|it hon',key):
             return None  # trend metric only checks strictly increasing sequences

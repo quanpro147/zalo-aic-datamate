@@ -1,0 +1,14 @@
+{
+  "version": "codex-teacher-sft-v1",
+  "teacher": "openai-codex-gpt-5.6",
+  "hard_sources": 74,
+  "authored_specs": 68,
+  "accepted": 68,
+  "rejected": 0,
+  "unsupported": 6,
+  "tasks": {
+    "generation": 68
+  },
+  "semantic_review_complete": false,
+  "sft_sha256": "0d6618f18ae8e52acd317f9c08db61a34a8b71ce192c3c0b28d7122b6aaf9604"
+}

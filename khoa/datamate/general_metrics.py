@@ -11,7 +11,7 @@ from .cleaning import col_key,key_text
 from .semantic import _ids,_mapping
 from .helpers import Period,round_money,round2
 from .extended_metrics import (InsufficientEvidence,_known_rules,_numbers,_dates,
-    _product_in_question,gross_profit,net_profit,top_gross_profit)
+    _product_in_question,gross_profit,net_profit,top_gross_profit,asks_top_gross_profit)
 from .intent_rules import normalized
 from .sop import parse_time_expr
 
@@ -339,7 +339,7 @@ def propose(question,views,tables,rulebook,calendar,readme=''):
             facts=_facts(views);days=_dates(views.orders,'order_date')
             if days.empty or p.end<days.min() or p.start>days.max():raise InsufficientEvidence('Profit outside source coverage')
             lines=facts.loc[facts['order_id'].isin(views._metric_valid_ids)&p.mask(facts['order_date'])]
-            top=bool(re.search(r'cao nhat|lon nhat|loi nhat',text))
+            top=asks_top_gross_profit(text)
             net=bool(re.search(r'lai rong|loi nhuan rong',text))
             if net and top:return None
             if top:
@@ -394,8 +394,8 @@ def propose(question,views,tables,rulebook,calendar,readme=''):
         if future and end!=asof+pd.Timedelta(days=int(future[1])):raise InsufficientEvidence('Conflicting expiry interval')
         selected=selected.loc[selected['expiry_date'].between(start,end)]
         if re.search(r'tien von|gia tri|bao nhieu tien',text):answer={'type':'number','answer':round_money((selected['qty_base']*selected['cost_base']).sum())};metric='expiring_lot_cost'
-        elif re.search(r'(?:may|bao nhieu|bao nhiu|so) lo\b',text):answer={'type':'number','answer':len(selected)};metric='expiring_lot_count'
-        elif re.search(r'(?:may|bao nhieu|bao nhiu|so) (?:mat hang|san pham|sp)\b',text):answer={'type':'number','answer':selected['product_code'].nunique()};metric='expiring_product_count'
+        elif re.search(r'(?:may|bao nhieu|bao nhiu|bnhiu|bn|so) lo\b',text):answer={'type':'number','answer':len(selected)};metric='expiring_lot_count'
+        elif re.search(r'(?:may|bao nhieu|bao nhiu|bnhiu|bn|so) (?:mat hang|san pham|sp)\b',text):answer={'type':'number','answer':selected['product_code'].nunique()};metric='expiring_product_count'
         else:
             rank=selected.groupby('product_code',as_index=False)['expiry_date'].min()
             codes=rank.sort_values(['expiry_date','product_code'],kind='stable')['product_code']
