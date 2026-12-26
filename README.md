@@ -37,7 +37,7 @@ Tổng 14,31 tỷ tham số, dưới giới hạn 15 tỷ. Cả hai có giấy p
 ├── requirements-train.txt   thư viện huấn luyện (môi trường riêng)
 ├── requirements-dev.txt     thư viện chạy test
 ├── scripts/                 smoke test, cài gói còn thiếu cho image
-├── docs/                    thể lệ, kết quả
+├── docs/                    thể lệ, kết quả, ghi chú các lần nộp thử
 ├── report/                  mã nguồn LaTeX của báo cáo
 ├── training/                manifest, hash và chương trình mẫu (không có dữ liệu)
 └── khoa/

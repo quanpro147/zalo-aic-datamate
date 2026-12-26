@@ -49,7 +49,7 @@ Thứ hạng Public Leaderboard: **324**, đội FITHCMUS-6, nộp lúc 20:02 ng
 
 ![Private submissions](../report/figures/private_submissions.png)
 
-Điểm âm nghĩa là số câu sai nhiều hơn số câu đúng. Nguyên nhân khả dĩ nhất là tập private hỏi về các loại hình khác hẳn bán lẻ
+Cả hai lần nộp đều dùng pipeline đầy đủ, 9B kèm verifier 4B. Điểm âm nghĩa là số câu sai nhiều hơn số câu đúng. Nguyên nhân khả dĩ nhất là tập private hỏi về các loại hình khác hẳn bán lẻ
 (sổ chi tiêu, điểm danh lớp học, phòng trọ, cầm đồ, thẻ liệu trình). Tỉ lệ câu hỏi về doanh thu giảm từ 35,8% ở train xuống
 14,8% ở bộ private đầu, nên đường nhanh ít dùng được. Phân tích đầy đủ nằm trong báo cáo.
 
@@ -64,6 +64,8 @@ Thứ hạng Public Leaderboard: **324**, đội FITHCMUS-6, nộp lúc 20:02 ng
 | Bỏ điều kiện khớp intent | 793 | 666 | 127 | 0.539 |
 | Chỉ SQL + decomposition | 645 | 577 | 68 | 0.509 |
 | Lấy đáp án SQL khi bỏ qua | 927 | 693 | 234 | 0.459 |
+
+Ghi chú chi tiết của từng lần nộp: [public_experiments](public_experiments/README.md).
 
 ## Ablation số phiếu (99 câu lấy từ train, chỉ đường code)
 

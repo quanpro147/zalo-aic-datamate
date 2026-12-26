@@ -52,9 +52,7 @@ khoa/calib300_code/
 khoa/codepath_v1v2/
 khoa/codepath_sandbox_retry23/
 khoa/replay_baselines/
-submit_public*/**/*.json
-!submit_public*/**/portal_result.json
-!submit_public*/reported_scores.json
+submit_public*/
 SUBMIT_PUBLIC/
 khoa/_khac_biet_v1-v4/
 RUN_PATH.txt
