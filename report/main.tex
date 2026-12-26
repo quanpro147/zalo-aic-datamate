@@ -16,10 +16,16 @@
 \newcommand{\vn}[1]{{\fontencoding{T5}\fontfamily{cmr}\selectfont #1}}
 
 % ---- Fill these in ----------------------------------------------------------
-\newcommand{\groupid}{\todo{group ID}}
+\newcommand{\groupid}{6}
 \newcommand{\teamname}{FITHCMUS-6}               % must match the name on the leaderboard
 \newcommand{\publicrank}{324}
 \newcommand{\repourl}{https://github.com/quanpro147/zalo-aic-datamate}
+% Student IDs live in student_ids.tex, which is not in the public repository.
+\newcommand{\idquan}{ID withheld}
+\newcommand{\idkhoa}{ID withheld}
+\newcommand{\iddang}{ID withheld}
+\newcommand{\idkien}{ID withheld}
+\InputIfFileExists{student_ids}{}{}
 % -----------------------------------------------------------------------------
 
 \begin{document}
@@ -27,7 +33,8 @@
 \title{DataMate: Answering Vietnamese Questions over Small-Business Tables with Agreement-Based Abstention}
 
 \author{\IEEEauthorblockN{Group \groupid{} --- Zalo AI Challenge team: \teamname}
-\IEEEauthorblockA{\vn{Phan Ngọc Quân} (\todo{student ID}), \vn{Châu Văn Minh Khoa} (\todo{student ID}), \todo{other members and IDs}\\
+\IEEEauthorblockA{\vn{Phan Ngọc Quân} (\idquan), \vn{Châu Văn Minh Khoa} (\idkhoa),\\
+\vn{Lê Hải Đăng} (\iddang), \vn{Nguyễn Trần Trung Kiên} (\idkien)\\
 Repository: \url{\repourl}}}
 
 \maketitle
@@ -105,8 +112,9 @@ Otherwise the agent abstains. \texttt{unanswerable} is treated as an ordinary an
 After the 9B model has finished, the 4B verifier looks only at abstained questions. For each executed candidate it receives the question, the code, the printed output and the vote counts, and answers ``Yes'' or ``No''. The candidate with the highest $P(\text{Yes})$ replaces the abstention if that probability is at least 0.95. The verifier never changes an answer that was already released.
 
 \subsection{Models}
+\label{sec:models}
 
-We use Qwen3.5-9B \cite{qwen9b} (9.65B parameters) and Qwen3.5-4B \cite{qwen4b} (4.66B), 14.31B in total. Both are released under Apache-2.0 and are served with vLLM \cite{vllm}. We fine-tuned both with LoRA \cite{lora}, with rank 16, scaling factor 32 and dropout 0.05, and merged the adapters into the base weights for inference.
+We use Qwen3.5-9B \cite{qwen9b} (9.65B parameters) and Qwen3.5-4B \cite{qwen4b} (4.66B), 14.31B in total. Both are released under Apache-2.0 and are served with vLLM \cite{vllm}. We fine-tuned both with LoRA \cite{lora}, with rank 16, scaling factor 32 and dropout 0.05, and merged the adapters into the base weights for inference. Both adapters are public at \url{https://huggingface.co/quanpro147/datamate-fithcmus-6-lora}. During model selection we also tried Qwen2.5 models from 0.5B to 7B, Qwen3-14B and Gemma 4 12B. In an early test on 20 training questions, 4-bit Qwen2.5-Coder-7B gave 10 correct and 10 wrong answers, a PA of zero.
 
 \subsection{Fine-tuning data}
 
@@ -280,7 +288,7 @@ Submitted & Private PA & $C-W$ \\
 \end{tabular}
 \end{table}
 
-To understand the drop, we compared the first private set with the training set (Table~\ref{tab:shift}). Reference answers are not public, so the answer types come from answers we wrote ourselves after the deadline. They are uncertain and were used only for this analysis.
+To understand the drop, we compared the first private set with the training set (Table~\ref{tab:shift}). Reference answers are not public, so the comparison uses only the questions.
 
 \begin{table}[t]
 \caption{Training set and first private set}
@@ -292,20 +300,22 @@ To understand the drop, we compared the first private set with the training set 
 \midrule
 Questions with revenue or sales wording & 35.8\% & 14.8\% \\
 Average question length (words) & 13.5 & 19.4 \\
-Unanswerable$^{*}$ & 2.3\% & 9.4\% \\
-List or table answers$^{*}$ & 7.0\% & 15.6\% \\
 \bottomrule
-\multicolumn{3}{@{}l@{}}{\footnotesize $^{*}$Private values estimated from our own answers.}
 \end{tabular}
 \end{table}
 
-The training data is mostly retail. The private set asks about household expense books, school attendance, rented rooms, pawn tickets and prepaid treatment cards, among others. We see three likely causes:
+The training data is mostly retail. The private set asks about household expense books, school attendance, rented rooms, pawn tickets and prepaid treatment cards, among others. We see two likely causes:
 \begin{itemize}
 \item \emph{The fast path loses its value.} Its metrics describe orders, revenue and stock. On the public test it supplied about three quarters of the base model's score. Far fewer private questions fit it, so more of them depend on generated code, which was the weak part.
 \item \emph{Agreement is a weaker signal.} With an unfamiliar schema, the three programs can misread the same column and agree on a wrong answer. The two-vote rule was tuned on retail data.
-\item \emph{Missing data is more common.} Our agent already failed on unanswerable questions in validation, and they appear about four times as often here.
 \end{itemize}
 These causes are consistent with the data but not proven, because we have no per-question results.
+
+\subsection{A parallel pipeline}
+\label{sec:parallel}
+In parallel we built a second agent with a different balance between rules and generation. Hand-written question templates compute the answer directly after the columns of a business are mapped automatically. Questions that no template covers go to Gemma 4 12B \cite{gemma4}, without fine-tuning, which writes five programs per question; an answer needs at least three agreeing programs. On its own validation split of 709 questions from six businesses, it scored 0.948 (680 correct, 8 wrong, 21 abstained). The templates produced 623 of these answers with no error.
+
+On the public test its best score was 0.553, below 0.642, so we submitted the Qwen-based agent, and this pipeline is not part of the final system. The result supports the same conclusion: two different designs both scored far lower on new businesses than on validation. The two validation splits differ, so 0.948 and 0.943 should not be compared directly.
 
 \subsection{Cost}
 
@@ -343,16 +353,17 @@ Our agent combines a precise deterministic path, voting over three kinds of gene
 \toprule
 Member & Student ID & Tasks \\
 \midrule
-\vn{Phan Ngọc Quân} & \todo{ID} & \todo{specific tasks} \\
-\vn{Châu Văn Minh Khoa} & \todo{ID} & \todo{specific tasks} \\
-\todo{others} & \todo{ID} & \todo{specific tasks} \\
+\vn{Phan Ngọc Quân} & \idquan & Parallel pipeline (Section~\ref{sec:parallel}): file loaders, rulebook helpers, question templates, Gemma prompts, voting and its evaluation; preparation of the final repository; this report \\
+\vn{Châu Văn Minh Khoa} & \idkhoa & Submitted agent: fast path, code path and voting; training data and LoRA rounds of the 9B model; 4B verifier; Docker image; private submissions \\
+\vn{Lê Hải Đăng} & \iddang & Model selection: trials of the small models Qwen2.5-3B and Qwen2.5-0.5B \\
+\vn{Nguyễn Trần Trung Kiên} & \idkien & Model selection: trials of Qwen2.5-Coder-1.5B, Qwen2.5-Coder-7B and Qwen2.5-7B, with data profiles and execution checks on training questions \\
 \bottomrule
 \end{tabular}
 \end{table}
 
 \section*{Data, Models and Tools}
 
-Data: the training set of the Zalo AI Challenge 2026 DataMate task \cite{zaic} and examples generated from it. Models: Qwen3.5-9B and Qwen3.5-4B. Software: vLLM, Transformers \cite{transformers}, PEFT \cite{peft}, flash-linear-attention \cite{fla}, DuckDB and pandas \cite{pandas}. OpenAI Codex and Anthropic Claude were used to write part of the training programs and as coding assistants. \todo{adjust this sentence to the course policy on AI tools, including help with writing this report}
+Data: the training set of the Zalo AI Challenge 2026 DataMate task \cite{zaic} and examples generated from it. Models: Qwen3.5-9B and Qwen3.5-4B. Software: vLLM, Transformers \cite{transformers}, PEFT \cite{peft}, flash-linear-attention \cite{fla}, DuckDB and pandas \cite{pandas}. Gemma 4 12B was used only in the parallel pipeline, and the other models in Section~\ref{sec:models} only in early trials. OpenAI Codex and Anthropic Claude were used to write part of the training programs, as coding assistants, and to help draft this report.
 
 \bibliographystyle{IEEEtran}
 \bibliography{references}

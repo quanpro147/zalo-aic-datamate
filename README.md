@@ -90,13 +90,15 @@ Trọng số (không có trong repo):
 
 | Thành phần | Link |
 |---|---|
-| Adapter LoRA 9B `c0414` | **TODO: thêm link công khai** |
-| Adapter LoRA verifier 4B | **TODO: thêm link công khai** |
-| Docker image đã nộp | **TODO: thêm link công khai và MD5** |
+| Adapter LoRA 9B `c0414` | [`round4/checkpoint-0414`](https://huggingface.co/quanpro147/datamate-fithcmus-6-lora/tree/main/round4/checkpoint-0414) |
+| Adapter LoRA verifier 4B | [`verifier/adapter_final`](https://huggingface.co/quanpro147/datamate-fithcmus-6-lora/tree/main/verifier/adapter_final) |
+| Docker image | Không công khai vì image chứa dữ liệu train của cuộc thi. Tự build theo mục 5 |
 
-Gộp adapter vào mô hình gốc:
+Tải adapter và mô hình gốc, rồi gộp:
 
 ```bash
+pip install huggingface_hub==2.8.0   # cung cấp lệnh hf
+hf download quanpro147/datamate-fithcmus-6-lora --local-dir weights
 hf download Qwen/Qwen3.5-9B --revision c202236235762e1c871ad0ccb60c8ee5ba337b9a --local-dir weights/base_9b
 hf download Qwen/Qwen3.5-4B --revision 851bf6e806efd8d0a36b00ddf55e13ccb7b8cd0a --local-dir weights/base_4b
 
