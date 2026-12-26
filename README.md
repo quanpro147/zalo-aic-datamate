@@ -77,7 +77,7 @@ python -m pytest khoa/tests -q
 
 Các test cần dữ liệu cuộc thi sẽ tự bỏ qua trên bản clone mới.
 
-Đã chạy thử ngày 26/12/2026 trên một RTX PRO 6000 96 GB, từ bản clone của repo này: tải và gộp hai adapter, rồi chạy `khoa/docker/predict.sh` với 30 câu public ngoài Docker. Bước 9B trả đủ 30 dòng trong 20 phút. Bước 4B ban đầu lỗi vì thiếu `accelerate`, sau khi cài thêm thì chấm được. Chưa thử `docker build`.
+Đã chạy thử ngày 26/12/2026 trên một RTX PRO 6000 96 GB, từ bản clone sạch: cài đặt, tải và gộp adapter theo mục 4, xếp file như trong `Dockerfile`, rồi chạy `khoa/docker/predict.sh` ngoài Docker với 6 câu public, đủ cả bước 9B và 4B. Một lượt 30 câu public trước đó mất 20 phút cho bước 9B. Đáp án có thể khác một phần giữa các lần chạy (xem mục hạn chế trong báo cáo). Chưa thử `docker build`.
 
 ## 4. Đặt dữ liệu và trọng số
 
