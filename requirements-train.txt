@@ -7,7 +7,8 @@ accelerate==1.15.0
 bitsandbytes==0.50.2
 safetensors>=0.5
 sentencepiece>=0.2
-# Fast kernels for the hybrid Qwen3.5 decoder. causal-conv1d has a prebuilt wheel for torch 2.10 + CUDA 12.
+# Fast kernels for the hybrid Qwen3.5 decoder. The PyPI release of causal-conv1d builds from source and
+# fails without a CUDA toolkit, so use the prebuilt wheel (Linux x86_64, Python 3.13, torch 2.10, CUDA 12).
 flash-linear-attention==0.6.0
 fla-core==0.6.0
-causal-conv1d==1.7.0
+causal-conv1d @ https://github.com/Dao-AILab/causal-conv1d/releases/download/v1.7.0/causal_conv1d-1.7.0%2Bcu12torch2.10cxx11abiTRUE-cp313-cp313-linux_x86_64.whl#sha256=ca4b91cb5df8a561cd046902cb9cfa749f4cef04e9c9d9d870762f0dc5b23f0c

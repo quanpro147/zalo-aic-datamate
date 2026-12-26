@@ -70,6 +70,7 @@ report/*.out
 
 # Trọng số tải về theo README mục 4
 /weights/
+/pylib/
 
 # MSSV của nhóm: chỉ dùng khi biên dịch báo cáo
 /report/student_ids.tex

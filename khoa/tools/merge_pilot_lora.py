@@ -87,7 +87,9 @@ def main():
     print('[2/3] safe merge and save on local SSD', flush=True)
     merged = adapted.merge_and_unload(safe_merge=True)
     merged.save_pretrained(a.output, safe_serialization=True, max_shard_size='4GB')
-    AutoTokenizer.from_pretrained(adapter, local_files_only=True).save_pretrained(a.output)
+    # Training never changes the tokenizer, so a published adapter may leave it out.
+    tokenizer_dir = adapter if (adapter/'tokenizer.json').exists() else a.base_model
+    AutoTokenizer.from_pretrained(tokenizer_dir, local_files_only=True).save_pretrained(a.output)
     report = {'identity': identity, 'merger_sha256': sha(__file__),
               'scope': 'merged model at ALL coder stages including intent; thinking policy unchanged',
               'merged_files': {f.name: sha(f) for f in sorted(a.output.iterdir()) if f.is_file()}}

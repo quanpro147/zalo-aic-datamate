@@ -77,6 +77,8 @@ python -m pytest khoa/tests -q
 
 Các test cần dữ liệu cuộc thi sẽ tự bỏ qua trên bản clone mới.
 
+Đã chạy thử ngày 26/12/2026 trên một RTX PRO 6000 96 GB, từ bản clone của repo này: tải và gộp hai adapter, rồi chạy `khoa/docker/predict.sh` với 30 câu public ngoài Docker. Bước 9B trả đủ 30 dòng trong 20 phút. Bước 4B ban đầu lỗi vì thiếu `accelerate`, sau khi cài thêm thì chấm được. Chưa thử `docker build`.
+
 ## 4. Đặt dữ liệu và trọng số
 
 Dữ liệu cuộc thi không có trong repo. Tải từ trang Zalo AI Challenge rồi đặt như sau:
@@ -102,6 +104,9 @@ hf download quanpro147/datamate-fithcmus-6-lora --local-dir weights
 hf download Qwen/Qwen3.5-9B --revision c202236235762e1c871ad0ccb60c8ee5ba337b9a --local-dir weights/base_9b
 hf download Qwen/Qwen3.5-4B --revision 851bf6e806efd8d0a36b00ddf55e13ccb7b8cd0a --local-dir weights/base_4b
 
+# Gộp cần GPU ≥ 24 GB và môi trường train (Python 3.13)
+pip install -r requirements-train.txt
+mkdir -p models
 # weights/round4/ gồm train_config.json và checkpoint-0414/
 python khoa/tools/merge_pilot_lora.py --training_run weights/round4 --adapter_subdir checkpoint-0414 \
     --base_model weights/base_9b --output models/qwen35_9b_datamate --receipt weights/merge_9b.json
@@ -119,12 +124,16 @@ docker run --rm --gpus all --network none --ipc=host \
     -v "$PWD/data_raw/public_test:/data:ro" -v "$PWD/result:/result" datamate:final
 ```
 
+Máy chỉ có một GPU thì thêm `-e DATAMATE_SINGLE_GPU=1`. Thiếu biến này, bước 4B không tìm thấy GPU thứ hai nên bị bỏ qua, kết quả chỉ còn của 9B. Thêm `-e DATAMATE_LIMIT=5` để chạy thử 5 câu đầu.
+
 Kết quả nằm ở `result/submission.jsonl`, log từng câu ở `result/logs/<id>.json`. Image nộp cho BTC được ghép bằng `khoa/colab_build_docker.ipynb` (không cần Docker daemon) từ cùng base image và mã nguồn.
 
 ### Không dùng Docker (một GPU, chỉ 9B)
 
 ```bash
-pip install -r requirements.txt vllm==0.33.0
+pip install vllm==0.33.0 accelerate==1.15.0   # Python 3.12; bước 4B cần accelerate, image Docker đã có sẵn
+python scripts/install_missing.py requirements.txt --target pylib   # chỉ cài gói vLLM chưa có
+export PYTHONPATH="$PWD/pylib"
 cd khoa
 python precache.py --data_dir ../data_raw/public_test/data --workers 4 --report --execution_check
 python colab_public_workflow.py --split_dir ../data_raw/public_test --data_dir ../data_raw/public_test/data \
