@@ -36,6 +36,23 @@ Giới hạn khi đọc bảng này:
 
 Bản cont102 cũng đi kèm thay đổi ở đường nhanh, nên mức tăng 0.560 → 0.609 không phải do riêng LoRA.
 
+Thứ hạng Public Leaderboard: **324**, đội FITHCMUS-6, nộp lúc 20:02 ngày 15/11/2026.
+
+![Public leaderboard](../report/figures/public_leaderboard.png)
+
+## Private (500 câu mỗi bộ)
+
+| Thời điểm nộp | PA | Đúng − sai |
+|---|---:|---:|
+| 20/11/2026 15:33 | −0.164 | −82 |
+| 28/11/2026 13:18 | **−0.026** | −13 |
+
+![Private submissions](../report/figures/private_submissions.png)
+
+Điểm âm nghĩa là số câu sai nhiều hơn số câu đúng. Nguyên nhân khả dĩ nhất là tập private hỏi về các loại hình khác hẳn bán lẻ
+(sổ chi tiêu, điểm danh lớp học, phòng trọ, cầm đồ, thẻ liệu trình). Tỉ lệ câu hỏi về doanh thu giảm từ 35,8% ở train xuống
+14,8% ở bộ private đầu, nên đường nhanh ít dùng được. Phân tích đầy đủ nằm trong báo cáo.
+
 ## Ablation chính sách trên public (cùng một lượt chạy 9B gốc, 07/11)
 
 | Chính sách | Trả lời | Đúng | Sai | PA |

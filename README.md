@@ -2,7 +2,13 @@
 
 Agent trả lời câu hỏi tiếng Việt trên dữ liệu bảng (CSV, Excel, SQLite) của doanh nghiệp nhỏ, chạy hoàn toàn offline. Agent trả về một đáp án có kiểu, hoặc bỏ qua khi chưa đủ căn cứ.
 
-**Public Leaderboard: PA 0.642** (740 đúng, 98 sai, 162 bỏ qua trên 1.000 câu). Bảng kết quả và ablation: [docs/RESULTS.md](docs/RESULTS.md). Thể lệ cuộc thi: [docs/COMPETITION.md](docs/COMPETITION.md).
+| Tập | PA | Ghi chú |
+|---|---:|---|
+| Public (1.000 câu) | **0.642** | hạng 324; 740 đúng, 98 sai, 162 bỏ qua |
+| Private, nộp 28/11/2026 (500 câu) | **−0.026** | sai nhiều hơn đúng; giải pháp chưa tổng quát tốt sang loại hình doanh nghiệp mới |
+| Private, nộp 20/11/2026 (500 câu) | −0.164 | |
+
+Bảng kết quả và ablation: [docs/RESULTS.md](docs/RESULTS.md). Thể lệ cuộc thi: [docs/COMPETITION.md](docs/COMPETITION.md).
 
 ## 1. Cách hoạt động
 

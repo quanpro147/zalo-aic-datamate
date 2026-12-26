@@ -18,7 +18,7 @@
 % ---- Fill these in ----------------------------------------------------------
 \newcommand{\groupid}{\todo{group ID}}
 \newcommand{\teamname}{FITHCMUS-6}               % must match the name on the leaderboard
-\newcommand{\publicrank}{\todo{public rank}}
+\newcommand{\publicrank}{324}
 \newcommand{\repourl}{https://github.com/quanpro147/zalo-aic-datamate}
 % -----------------------------------------------------------------------------
 
@@ -27,13 +27,13 @@
 \title{DataMate: Answering Vietnamese Questions over Small-Business Tables with Agreement-Based Abstention}
 
 \author{\IEEEauthorblockN{Group \groupid{} --- Zalo AI Challenge team: \teamname}
-\IEEEauthorblockA{\todo{Full name 1} (\todo{student ID}), \todo{Full name 2} (\todo{student ID}), \todo{Full name 3} (\todo{student ID})\\
+\IEEEauthorblockA{\vn{Phan Ngọc Quân} (\todo{student ID}), \vn{Châu Văn Minh Khoa} (\todo{student ID}), \todo{other members and IDs}\\
 Repository: \url{\repourl}}}
 
 \maketitle
 
 \begin{abstract}
-DataMate is a Zalo AI Challenge 2026 task. An offline agent receives the raw files of a small Vietnamese business and an everyday question, and must return a typed answer or abstain. A correct answer scores $+1$, a wrong one $-1$, and an abstention $0$, so deciding when to answer matters as much as computing the answer. Our agent first tries to map the question to an audited metric implemented in Python. If that fails, a fine-tuned Qwen3.5-9B writes three programs with different strategies, and an answer is released only when at least two strategies agree. A fine-tuned Qwen3.5-4B then reviews the abstained questions and releases a candidate only with high confidence. The system scores 0.642 on the public leaderboard, up from 0.286 for our first version. On our validation split, fine-tuning raised the score from 0.922 to 0.943. Most remaining errors come from generated code and from questions that the data cannot answer.
+DataMate is a Zalo AI Challenge 2026 task. An offline agent receives the raw files of a small Vietnamese business and an everyday question, and must return a typed answer or abstain. A correct answer scores $+1$, a wrong one $-1$, and an abstention $0$, so deciding when to answer matters as much as computing the answer. Our agent first tries to map the question to an audited metric implemented in Python. If that fails, a fine-tuned Qwen3.5-9B writes three programs with different strategies, and an answer is released only when at least two strategies agree. A fine-tuned Qwen3.5-4B then reviews the abstained questions and releases a candidate only with high confidence. The system scores 0.642 on the public leaderboard, up from 0.286 for our first version. On our validation split, fine-tuning raised the score from 0.922 to 0.943. The system did not carry over to the private test, where our two submissions scored $-0.164$ and $-0.026$. The private data covers businesses far from the retail shops we trained on, and our release rules still answered too often there.
 \end{abstract}
 
 \begin{IEEEkeywords}
@@ -50,11 +50,12 @@ The metric is Penalized Accuracy (PA). With $C$ correct and $W$ wrong answers am
 \end{equation}
 If an answer is correct with probability $p$, answering is worth $2p-1$ in expectation and abstaining is worth $0$. The agent should therefore answer only when $p > 0.5$, which is the classical reject-option setting \cite{chow1970,elyaniv2010}. The rules also limit the total size of all inference models to 15 billion parameters, forbid network access, and require the full test to finish within six hours on two RTX 5090 cards.
 
-This report makes three points:
+This report makes four points:
 \begin{itemize}
 \item A deterministic path for common questions is much more precise than generated code (96.7\% against 74.4\% on the public test) and gives most of the score.
 \item Agreement between programs written with different strategies is a usable release signal. Both looser and stricter rules lowered the score.
 \item Fine-tuning on programs that were verified by execution mostly helped the agent answer more questions, and later rounds reduced wrong answers.
+\item None of this held on new types of business. The private score is negative, which means more wrong answers than correct ones.
 \end{itemize}
 
 \section{Related Work}
@@ -202,12 +203,13 @@ c0414 + 4B verifier & 740 & 98 & 162 & \textbf{0.642} \\
 \end{tabular}
 \end{table}
 
-\begin{figure}[t]
+\begin{figure*}[t]
 \centering
-\IfFileExists{figures/leaderboard.png}{\includegraphics[width=\columnwidth]{figures/leaderboard.png}}{\fbox{\parbox{0.9\columnwidth}{\centering\vspace{1.5cm}\todo{add figures/leaderboard.png, showing team name and score}\vspace{1.5cm}}}}
-\caption{Public leaderboard of the competition portal.}
+\includegraphics[width=\textwidth]{figures/public_leaderboard.png}\\[6pt]
+\includegraphics[width=0.6\textwidth]{figures/private_submissions.png}
+\caption{Competition portal. Top: our row on the public leaderboard (rank 324, public score 0.642). Bottom: our two private submissions.}
 \label{fig:leaderboard}
-\end{figure}
+\end{figure*}
 
 The step from 0.286 to 0.560 came from stricter intent checks and from voting, without fine-tuning. The step to 0.609 also includes a stricter guard in the fast path, so it is not a pure LoRA effect. Rounds c0019 and c0021 mainly removed wrong answers (95 to 78), while the number of correct answers barely moved.
 
@@ -262,7 +264,48 @@ Question & Reference & Our output & Cause \\
 
 \subsection{Private test}
 
-\todo{State whether the group submitted to the private test, with the date, the private score and rank. If there is no private score, explain why. Do not leave this section without a reason, since the assignment asks for one.}
+The organizers released two private sets of 500 questions each. We submitted once for each (Table~\ref{tab:private}, Fig.~\ref{fig:leaderboard}). Both scores are negative, so the agent gave more wrong answers than correct ones, and abstaining on every question would have scored higher. The portal does not report how many answers were wrong.
+
+\begin{table}[t]
+\caption{Private test submissions}
+\label{tab:private}
+\centering
+\begin{tabular}{@{}lrr@{}}
+\toprule
+Submitted & Private PA & $C-W$ \\
+\midrule
+20 Nov 2026, 15:33 & $-0.164$ & $-82$ \\
+28 Nov 2026, 13:18 & $\mathbf{-0.026}$ & $-13$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+To understand the drop, we compared the first private set with the training set (Table~\ref{tab:shift}). Reference answers are not public, so the answer types come from answers we wrote ourselves after the deadline. They are uncertain and were used only for this analysis.
+
+\begin{table}[t]
+\caption{Training set and first private set}
+\label{tab:shift}
+\centering
+\begin{tabular}{@{}lrr@{}}
+\toprule
+ & Training & Private \\
+\midrule
+Questions with revenue or sales wording & 35.8\% & 14.8\% \\
+Average question length (words) & 13.5 & 19.4 \\
+Unanswerable$^{*}$ & 2.3\% & 9.4\% \\
+List or table answers$^{*}$ & 7.0\% & 15.6\% \\
+\bottomrule
+\multicolumn{3}{@{}l@{}}{\footnotesize $^{*}$Private values estimated from our own answers.}
+\end{tabular}
+\end{table}
+
+The training data is mostly retail. The private set asks about household expense books, school attendance, rented rooms, pawn tickets and prepaid treatment cards, among others. We see three likely causes:
+\begin{itemize}
+\item \emph{The fast path loses its value.} Its metrics describe orders, revenue and stock. On the public test it supplied about three quarters of the base model's score. Far fewer private questions fit it, so more of them depend on generated code, which was the weak part.
+\item \emph{Agreement is a weaker signal.} With an unfamiliar schema, the three programs can misread the same column and agree on a wrong answer. The two-vote rule was tuned on retail data.
+\item \emph{Missing data is more common.} Our agent already failed on unanswerable questions in validation, and they appear about four times as often here.
+\end{itemize}
+These causes are consistent with the data but not proven, because we have no per-question results.
 
 \subsection{Cost}
 
@@ -274,7 +317,9 @@ On one A100 40\,GB with four parallel workers, 1,000 public questions take about
 
 \textbf{Missing data is hard to recognize.} The agent tends to answer zero when a column or period is missing. Only 70 of the 3,000 training questions are unanswerable, which gives the model few examples.
 
-\textbf{Weak evidence of generalization.} Validation PA (0.943) is far above public PA (0.642), so the validation split is easier than the public test and is a poor guide for thresholds. The final adapter has no clean validation score.
+\textbf{Poor generalization.} PA falls from 0.943 on validation to 0.642 on the public test and below zero on the private test. Our validation split separates businesses but not business types, so it could not warn us. Holding out whole business types would have been a better test. The final adapter also has no clean validation score.
+
+\textbf{Release rules do not adapt.} The agent uses the same voting thresholds on every business. It should become stricter when the schema is unfamiliar, for example when no standard view passes its audit.
 
 \textbf{Public feedback influenced design.} We used repeated submissions, including partial files that isolate one group of answers, to locate weak components and to choose the final checkpoint. The public score is therefore optimistic. No per-question labels were available and none were used for training.
 
@@ -286,7 +331,7 @@ On one A100 40\,GB with four parallel workers, 1,000 public questions take about
 
 \section{Conclusion}
 
-Our agent combines a precise deterministic path, voting over three kinds of generated programs, and a cautious verifier. It reaches 0.642 on the public test within the 15B parameter limit. The ablations suggest that the next gains should come from more precise generated code and better detection of missing data, rather than from looser release rules.
+Our agent combines a precise deterministic path, voting over three kinds of generated programs, and a cautious verifier. It reaches 0.642 on the public test within the 15B parameter limit, but scores below zero on the private test, where the businesses differ from the training data. The main lesson is about evaluation: we measured progress on data that was too similar to what we trained on. Next, we would validate on unseen business types, abstain more when the schema is unfamiliar, and improve how the agent detects missing data.
 
 \section*{Member Contributions}
 
@@ -298,9 +343,9 @@ Our agent combines a precise deterministic path, voting over three kinds of gene
 \toprule
 Member & Student ID & Tasks \\
 \midrule
-\todo{Name 1} & \todo{ID} & \todo{specific tasks} \\
-\todo{Name 2} & \todo{ID} & \todo{specific tasks} \\
-\todo{Name 3} & \todo{ID} & \todo{specific tasks} \\
+\vn{Phan Ngọc Quân} & \todo{ID} & \todo{specific tasks} \\
+\vn{Châu Văn Minh Khoa} & \todo{ID} & \todo{specific tasks} \\
+\todo{others} & \todo{ID} & \todo{specific tasks} \\
 \bottomrule
 \end{tabular}
 \end{table}
