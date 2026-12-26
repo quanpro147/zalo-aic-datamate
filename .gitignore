@@ -23,3 +23,49 @@ training/pilot_v2_experimental_clean/
 /khoa/collect1319_training_bundle/khoa/lora_v2_train/dataset_factored.json
 /training/teacher_v1/codex_continuation_v1/previous_00_unpacked.jsonl
 /training/teacher_v1/codex_continuation_v2/previous_00_unpacked.jsonl
+
+# ---------------------------------------------------------------------------------------------
+# Public repository: no competition data, answers, predictions, training corpora, weights, secrets.
+# ---------------------------------------------------------------------------------------------
+.env
+.env.*
+*.pem
+*.key
+.venv/
+smoke_out/
+result/
+models/
+*.safetensors
+*.gguf
+*.tar.gz
+*.jsonl
+*.pkl
+*.sqlite
+*.xlsx
+calendar.csv
+**/rulebook.md
+**/.cache_*/
+khoa/private_reference/
+khoa/samples100/
+khoa/samples100_v2/
+khoa/calib300_code/
+khoa/codepath_v1v2/
+khoa/codepath_sandbox_retry23/
+khoa/replay_baselines/
+submit_public*/**/*.json
+!submit_public*/**/portal_result.json
+!submit_public*/reported_scores.json
+SUBMIT_PUBLIC/
+khoa/_khac_biet_v1-v4/
+RUN_PATH.txt
+training/**/*_ids.json
+training/**/groups.json
+training/**/selection.json
+training/**/extended_fast_audit.json
+
+# LaTeX
+report/*.aux
+report/*.bbl
+report/*.blg
+report/*.log
+report/*.out

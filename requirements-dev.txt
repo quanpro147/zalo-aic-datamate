@@ -1,0 +1,5 @@
+# Unit tests (CPU only)
+-r requirements.txt
+pytest==9.2.0
+pytest-xdist==3.9.0
+jsonschema==4.25.1

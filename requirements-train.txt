@@ -1,0 +1,13 @@
+# LoRA fine-tuning only. Install in its own virtual environment, never on top of the inference one.
+# Python 3.13, CUDA 12.8. Same pins as the last training run (khoa/molab_round4_resume_v1/).
+torch==2.10.0
+transformers==5.22.2
+peft==0.21.2
+accelerate==1.15.0
+bitsandbytes==0.50.2
+safetensors>=0.5
+sentencepiece>=0.2
+# Fast kernels for the hybrid Qwen3.5 decoder. causal-conv1d has a prebuilt wheel for torch 2.10 + CUDA 12.
+flash-linear-attention==0.6.0
+fla-core==0.6.0
+causal-conv1d==1.7.0

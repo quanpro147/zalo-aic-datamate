@@ -1,0 +1,15 @@
+# Inference and CPU dependencies, pinned to the versions used to build the Docker image
+# (khoa/tools/build_docker_bundle.py). The GPU server (vLLM 0.33.0, torch, transformers) comes from the
+# base image vllm/vllm-openai:v0.33.0, see Dockerfile.
+pandas==2.2.3
+numpy==2.2.6
+python-calamine==0.4.0
+openpyxl==3.1.5
+et_xmlfile==2.0.0
+duckdb==1.3.2
+requests==2.32.4
+nvidia-ml-py==12.575.51
+python-dateutil==2.9.0.post0
+pytz==2025.2
+tzdata==2025.2
+six==1.17.0

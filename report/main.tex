@@ -1,0 +1,315 @@
+% IEEE conference template. Compile with pdfLaTeX + BibTeX (Overleaf: upload this folder, press Recompile).
+% Search for "TODO": every red item needs information from the group before submission.
+\documentclass[conference]{IEEEtran}
+\usepackage[utf8]{inputenc}
+\usepackage[T5,T1]{fontenc}
+\usepackage{cite}
+\usepackage{amsmath}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{xcolor}
+\usepackage{url}
+\usepackage[hidelinks]{hyperref}
+
+\newcommand{\todo}[1]{\textcolor{red}{\textbf{[TODO: #1]}}}
+% Vietnamese text needs the T5 font encoding.
+\newcommand{\vn}[1]{{\fontencoding{T5}\fontfamily{cmr}\selectfont #1}}
+
+% ---- Fill these in ----------------------------------------------------------
+\newcommand{\groupid}{\todo{group ID}}
+\newcommand{\teamname}{FITHCMUS-6}               % must match the name on the leaderboard
+\newcommand{\publicrank}{\todo{public rank}}
+\newcommand{\repourl}{https://github.com/quanpro147/zalo-aic-datamate}
+% -----------------------------------------------------------------------------
+
+\begin{document}
+
+\title{DataMate: Answering Vietnamese Questions over Small-Business Tables with Agreement-Based Abstention}
+
+\author{\IEEEauthorblockN{Group \groupid{} --- Zalo AI Challenge team: \teamname}
+\IEEEauthorblockA{\todo{Full name 1} (\todo{student ID}), \todo{Full name 2} (\todo{student ID}), \todo{Full name 3} (\todo{student ID})\\
+Repository: \url{\repourl}}}
+
+\maketitle
+
+\begin{abstract}
+DataMate is a Zalo AI Challenge 2026 task. An offline agent receives the raw files of a small Vietnamese business and an everyday question, and must return a typed answer or abstain. A correct answer scores $+1$, a wrong one $-1$, and an abstention $0$, so deciding when to answer matters as much as computing the answer. Our agent first tries to map the question to an audited metric implemented in Python. If that fails, a fine-tuned Qwen3.5-9B writes three programs with different strategies, and an answer is released only when at least two strategies agree. A fine-tuned Qwen3.5-4B then reviews the abstained questions and releases a candidate only with high confidence. The system scores 0.642 on the public leaderboard, up from 0.286 for our first version. On our validation split, fine-tuning raised the score from 0.922 to 0.943. Most remaining errors come from generated code and from questions that the data cannot answer.
+\end{abstract}
+
+\begin{IEEEkeywords}
+table question answering, text-to-SQL, code generation, selective prediction, LoRA, Vietnamese
+\end{IEEEkeywords}
+
+\section{Introduction}
+
+Small shops keep their data in spreadsheets and simple databases, and few owners can write a query. The DataMate task asks for an agent that answers questions such as ``which product sold best last week'' directly from those files. The input is a set of CSV, XLSX or SQLite files with a README of uneven quality, a question that may lack diacritics or use slang, an as-of date, a rulebook that defines default meanings (for example, which orders count towards revenue), and a lunar calendar. The output is a number, percentage, string, date, boolean, list or table, or the label \texttt{unanswerable} when the data cannot support an answer.
+
+The metric is Penalized Accuracy (PA). With $C$ correct and $W$ wrong answers among $N$ questions,
+\begin{equation}
+\mathrm{PA} = \frac{C - W}{N}.
+\end{equation}
+If an answer is correct with probability $p$, answering is worth $2p-1$ in expectation and abstaining is worth $0$. The agent should therefore answer only when $p > 0.5$, which is the classical reject-option setting \cite{chow1970,elyaniv2010}. The rules also limit the total size of all inference models to 15 billion parameters, forbid network access, and require the full test to finish within six hours on two RTX 5090 cards.
+
+This report makes three points:
+\begin{itemize}
+\item A deterministic path for common questions is much more precise than generated code (96.7\% against 74.4\% on the public test) and gives most of the score.
+\item Agreement between programs written with different strategies is a usable release signal. Both looser and stricter rules lowered the score.
+\item Fine-tuning on programs that were verified by execution mostly helped the agent answer more questions, and later rounds reduced wrong answers.
+\end{itemize}
+
+\section{Related Work}
+
+Recent text-to-SQL systems generate several candidate queries and then select one. CHASE-SQL \cite{chasesql} uses different reasoning paths for generation, and XiYan-SQL \cite{xiyansql} combines several generators with a trained selector. We borrow the idea of diverse generation, but we use one 9B model and choose by agreement of executed results, in the spirit of self-consistency \cite{selfconsistency}. Our 4B verifier follows LEVER \cite{lever}, which reranks programs using their execution results, and generative verifiers that read a score from the probability of a ``Yes'' token \cite{genrm}. Our training data is built by keeping only generated programs whose output matches the reference answer, as in STaR \cite{star}.
+
+\section{Method}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.95\columnwidth]{figures/pipeline.pdf}
+\caption{Inference pipeline. A question leaves the pipeline at the first stage that has enough evidence. The verifier runs after the 9B model has finished all questions.}
+\label{fig:pipeline}
+\end{figure}
+
+Fig.~\ref{fig:pipeline} shows the pipeline.
+
+\subsection{Loading and normalizing data}
+
+Each business is loaded once. The loader reads all files, cleans dates, amounts and status labels, and builds a set of standard views (orders, sales lines, debts, purchases, inventory) next to the raw tables. Every view is audited: keys, join coverage, date parsing and totals are checked, and a metric that depends on a failed view is disabled. No schema or business type is hard-coded, because the private test contains business types that are absent from the training data.
+
+\subsection{Fast path}
+
+Many questions ask for a standard quantity such as revenue, number of orders or top products in a period. Two parsers read the question independently: a rule-based parser and the 9B model. Each returns an intent with a metric, period, comparison period, filters, unit and output type. A guard rejects intents that drop a condition, a year or a requested list length. When both intents agree and an audited metric exists, packaged Python code computes the answer. A small set of narrow contracts (for example, unit price on a given day) can answer directly without the model.
+
+\subsection{Code path}
+
+All other questions go to the 9B model, which writes three programs:
+\begin{itemize}
+\item \emph{Decomposition}: split the question into intermediate sets and totals, and check each one.
+\item \emph{SQL}: one typed DuckDB \cite{duckdb} query built from common table expressions.
+\item \emph{Pandas}: work through a tiny made-up example in comments, then compute on the real tables.
+\end{itemize}
+Each program runs in a sandboxed subprocess with a time limit. A failed program can be repaired up to twice using its error message. Short stages use greedy decoding. Code-writing stages use the thinking mode of Qwen3.5 with temperature 0.6 and a fixed seed.
+
+\subsection{Deciding whether to answer}
+
+Results are grouped by value, and a group is released only if all of the following hold:
+\begin{enumerate}
+\item It has at least two votes, from at least two different strategies.
+\item It has at least three votes when the answer is zero or empty. Such answers often come from a filter that matched nothing.
+\item It is the only group with the most votes.
+\item It does not contradict a valid intent from the fast path.
+\end{enumerate}
+Otherwise the agent abstains. \texttt{unanswerable} is treated as an ordinary answer that must win the vote, since it also scores $+1$ or $-1$.
+
+After the 9B model has finished, the 4B verifier looks only at abstained questions. For each executed candidate it receives the question, the code, the printed output and the vote counts, and answers ``Yes'' or ``No''. The candidate with the highest $P(\text{Yes})$ replaces the abstention if that probability is at least 0.95. The verifier never changes an answer that was already released.
+
+\subsection{Models}
+
+We use Qwen3.5-9B \cite{qwen9b} (9.65B parameters) and Qwen3.5-4B \cite{qwen4b} (4.66B), 14.31B in total. Both are released under Apache-2.0 and are served with vLLM \cite{vllm}. We fine-tuned both with LoRA \cite{lora}, with rank 16, scaling factor 32 and dropout 0.05, and merged the adapters into the base weights for inference.
+
+\subsection{Fine-tuning data}
+
+We split the 30 training businesses into 18 for training (1,815 questions), 6 for validation (631) and 6 for an internal test (554), so that no business appears in two splits. The 9B model was run on training questions, and a program was kept only if its executed answer matched the reference and a second execution gave the same result. Programs that contained literal answers or question IDs were removed. The prompts are exactly those seen at inference.
+
+Table~\ref{tab:rounds} lists the six training rounds. Each round starts from the previous adapter and mixes new examples with older ones to limit forgetting. For questions that the 9B model never solved, reference programs were written with coding assistants (OpenAI Codex and Anthropic Claude) and passed the same execution check. The last round covers every provided training question that had no example yet, including our validation split.
+
+\begin{table}[t]
+\caption{Training rounds of the 9B adapter}
+\label{tab:rounds}
+\centering
+\begin{tabular}{@{}llrrl@{}}
+\toprule
+Adapter & New data & Examples & Steps & LR \\
+\midrule
+v1 & pilot, 300 questions & 462 & 29 & 5e-5 \\
+v2 & rest of training split & 3,989 & 250 & 2e-5 \\
+cont102 & internal test split & 1,618 & 102 & 1e-5 \\
+c0019 & Codex programs (74) & 296 & 19 & 2e-5 \\
+c0021 & Claude programs (48) & 326 & 21 & 2e-5 \\
+c0414 & remaining 1,264 questions & 6,610 & 414 & 2e-5 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The 4B verifier was trained on 1,298 executed candidates from 698 training and internal-test questions, labelled by whether the candidate was correct (641 positive, 657 negative).
+
+One experimental run was trained on 94 public-test questions with consensus labels. This breaks the competition rules, so we discarded the run. Neither its weights nor its data are part of the final system. We checked question IDs: none of the training sources of the final models appears in the public test.
+
+\section{Experiments}
+
+\subsection{Validation results}
+
+Table~\ref{tab:val} compares the agent with the base model and with two adapters on the 631 validation questions. The baseline is already strong because many validation questions fit the fast path. Its 171 direct contracts are all correct. Among the 139 questions on which the baseline needed generated code, adapter v1 raised PA from 0.647 to 0.705.
+
+\begin{table}[t]
+\caption{Validation split (631 questions, 6 unseen businesses)}
+\label{tab:val}
+\centering
+\begin{tabular}{@{}lrrrrr@{}}
+\toprule
+System & Correct & Wrong & Abstain & Prec. & PA \\
+\midrule
+Base 9B (baseline) & 592 & 10 & 29 & 98.3\% & 0.922 \\
++ LoRA v1 & 592 & 6 & 33 & 99.0\% & 0.929 \\
++ LoRA v2, step 100 & 605 & 10 & 16 & 98.4\% & \textbf{0.943} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+In rates, the best system answers 95.9\% correctly, 1.6\% wrongly, and abstains on 2.5\%. These numbers need care. We looked at this split many times during development, and 5 of the 16 example questions in the intent prompt also occur in it, so it measures regressions rather than generalization. A bootstrap over the six businesses gives a 95\% interval of $[-0.006, 0.024]$ for the gain of v1 over the baseline, so that gain alone is not conclusive. The runs also used different GPUs. Later adapters were not scored on validation, and c0414 cannot be, because validation questions were part of its training data.
+
+\subsection{Voting rules}
+
+Table~\ref{tab:vote} replays different release rules on the same generated programs for 99 training questions, using the code path only. Asking for all three programs to agree gives almost no errors but loses too many correct answers.
+
+\begin{table}[t]
+\caption{Release rules, code path only (99 training questions)}
+\label{tab:vote}
+\centering
+\begin{tabular}{@{}lrrrr@{}}
+\toprule
+Rule & Correct & Wrong & Abstain & PA \\
+\midrule
+2 of 3 agree (ours) & 77 & 7 & 15 & \textbf{0.707} \\
+SQL = decomposition & 54 & 0 & 45 & 0.545 \\
+SQL = pandas & 56 & 2 & 41 & 0.545 \\
+Pandas = decomposition & 53 & 4 & 42 & 0.495 \\
+All 3 agree & 43 & 1 & 55 & 0.424 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Public leaderboard}
+
+Our best public score is \textbf{0.642}, at rank \publicrank{} (Fig.~\ref{fig:leaderboard}). Table~\ref{tab:public} shows the progress. The portal returns only the total score. Since we know how many questions we answered, $C$ and $W$ follow from $C+W$ and $C-W$.
+
+\begin{table}[t]
+\caption{Public test (1,000 questions)}
+\label{tab:public}
+\centering
+\begin{tabular}{@{}lrrrr@{}}
+\toprule
+System & Correct & Wrong & Abstain & PA \\
+\midrule
+First version, no voting & 557 & 271 & 172 & 0.286 \\
+Base 9B + voting & 648 & 88 & 264 & 0.560 \\
++ LoRA cont102 & 704 & 95 & 201 & 0.609 \\
++ LoRA c0019 & 708 & 87 & 205 & 0.621 \\
++ LoRA c0021 & 707 & 78 & 215 & 0.629 \\
++ LoRA c0414 & 724 & 87 & 189 & 0.637 \\
+c0414 + 4B verifier & 740 & 98 & 162 & \textbf{0.642} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[t]
+\centering
+\IfFileExists{figures/leaderboard.png}{\includegraphics[width=\columnwidth]{figures/leaderboard.png}}{\fbox{\parbox{0.9\columnwidth}{\centering\vspace{1.5cm}\todo{add figures/leaderboard.png, showing team name and score}\vspace{1.5cm}}}}
+\caption{Public leaderboard of the competition portal.}
+\label{fig:leaderboard}
+\end{figure}
+
+The step from 0.286 to 0.560 came from stricter intent checks and from voting, without fine-tuning. The step to 0.609 also includes a stricter guard in the fast path, so it is not a pure LoRA effect. Rounds c0019 and c0021 mainly removed wrong answers (95 to 78), while the number of correct answers barely moved.
+
+Table~\ref{tab:policy} changes one policy at a time on the outputs of the base model. The fast path answers 451 questions with 96.7\% precision. The code path answers 285 more with 74.4\% precision and causes 73 of the 88 errors, but still adds 0.139. Forcing an answer on abstained questions with the SQL program alone adds 45 correct and 146 wrong answers. This shows that the agent abstains on questions that are hard for it.
+
+\begin{table}[t]
+\caption{Policy ablation on the public test (base 9B)}
+\label{tab:policy}
+\centering
+\begin{tabular}{@{}lrrrr@{}}
+\toprule
+Policy & Answered & Correct & Wrong & PA \\
+\midrule
+Full policy & 736 & 648 & 88 & \textbf{0.560} \\
+Always require 2 programs & 709 & 625 & 84 & 0.541 \\
+Ignore intent conflicts & 793 & 666 & 127 & 0.539 \\
+Fast path only & 451 & 436 & 15 & 0.421 \\
+Code path only & 285 & 212 & 73 & 0.139 \\
+Answer with SQL if unsure & 927 & 693 & 234 & 0.459 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Effect of the verifier}
+
+With c0414, the verifier released 27 abstained questions, 16 correct and 11 wrong, for a gain of 0.005. The gain was 0.007 with c0021 and zero with c0019. The threshold calibrated on validation (0.875) reached only 43\% precision on the public test, so we fixed it at 0.95. The verifier is thus a small and uncertain improvement.
+
+\subsection{Error examples}
+
+Table~\ref{tab:errors} lists typical validation errors of adapter v1. Four of its six wrong answers are questions whose reference is \texttt{unanswerable}.
+
+\begin{table*}[t]
+\caption{Typical errors on validation (adapter v1)}
+\label{tab:errors}
+\centering
+\begin{tabular}{@{}p{5.6cm}p{2.5cm}p{2.6cm}p{5.4cm}@{}}
+\toprule
+Question & Reference & Our output & Cause \\
+\midrule
+\vn{bn khach mua it nhat 14 don trong thang 12 nam 2025} (how many customers placed at least 14 orders in Dec.\ 2025) & unanswerable & 1 (wrong) & The programs returned 0, 1 and 1. Two agreed on a number although the data cannot support one. \\
+\addlinespace
+\vn{Có bao nhiêu khách hàng ở đường Trần Não?} (how many customers live on Tran Nao street) & unanswerable & 0 (wrong) & An empty filter result was read as zero instead of missing information. \\
+\addlinespace
+\vn{tong cong no khach hang chua thu den het ngay 24/08/2025 la bao nhieu} (total unpaid customer debt at a date) & 1,240,050 & 9,974,784 (wrong) & The pandas program had been correct with the base model. After fine-tuning, SQL and pandas made the same mistake, so the vote accepted it. \\
+\addlinespace
+\vn{tháng 8/2025 cửa hàng nhập thép pomina D10 cây 11.7m bình quân bao nhiêu tieenf một cây} (average purchase price of a steel bar) & 104,122 & 104,000 (wrong) & Close but not exact; the cause (formula or rounding) was not confirmed. \\
+\addlinespace
+\vn{cho hoi 3 mat hang hot nhat tuan roi} (top 3 products last week) & list of 3 drinks & abstain & The 9B model added a filter on the afternoon shift that the question never mentions, so the fast path rejected its intent. \\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+\subsection{Private test}
+
+\todo{State whether the group submitted to the private test, with the date, the private score and rank. If there is no private score, explain why. Do not leave this section without a reason, since the assignment asks for one.}
+
+\subsection{Cost}
+
+On one A100 40\,GB with four parallel workers, 1,000 public questions take about four hours. The median is about 6 seconds per question, because most questions stop at the fast path, and the slowest take close to 5 minutes. Our Docker image serves the 9B model on the first GPU and the verifier on the second.
+
+\section{Limitations}
+
+\textbf{Agreement is not correctness.} The three programs come from the same model and can share a mistake, as in the debt example. More votes would not fix this.
+
+\textbf{Missing data is hard to recognize.} The agent tends to answer zero when a column or period is missing. Only 70 of the 3,000 training questions are unanswerable, which gives the model few examples.
+
+\textbf{Weak evidence of generalization.} Validation PA (0.943) is far above public PA (0.642), so the validation split is easier than the public test and is a poor guide for thresholds. The final adapter has no clean validation score.
+
+\textbf{Public feedback influenced design.} We used repeated submissions, including partial files that isolate one group of answers, to locate weak components and to choose the final checkpoint. The public score is therefore optimistic. No per-question labels were available and none were used for training.
+
+\textbf{Code path precision.} It remains near 74\% for the base model. Joins, debt over time and unit conversion are the main sources of errors.
+
+\textbf{Reproducibility.} CUDA kernels are not bit-deterministic and the thinking stages sample with a fixed seed, so a rerun can change a few answers.
+
+\textbf{Unused hardware.} The 9B model uses only one of the two GPUs. Running it on both would leave time for more programs on uncertain questions.
+
+\section{Conclusion}
+
+Our agent combines a precise deterministic path, voting over three kinds of generated programs, and a cautious verifier. It reaches 0.642 on the public test within the 15B parameter limit. The ablations suggest that the next gains should come from more precise generated code and better detection of missing data, rather than from looser release rules.
+
+\section*{Member Contributions}
+
+\begin{table}[h]
+\caption{Contributions}
+\label{tab:contrib}
+\centering
+\begin{tabular}{@{}p{2.4cm}p{1.3cm}p{4.1cm}@{}}
+\toprule
+Member & Student ID & Tasks \\
+\midrule
+\todo{Name 1} & \todo{ID} & \todo{specific tasks} \\
+\todo{Name 2} & \todo{ID} & \todo{specific tasks} \\
+\todo{Name 3} & \todo{ID} & \todo{specific tasks} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section*{Data, Models and Tools}
+
+Data: the training set of the Zalo AI Challenge 2026 DataMate task \cite{zaic} and examples generated from it. Models: Qwen3.5-9B and Qwen3.5-4B. Software: vLLM, Transformers \cite{transformers}, PEFT \cite{peft}, flash-linear-attention \cite{fla}, DuckDB and pandas \cite{pandas}. OpenAI Codex and Anthropic Claude were used to write part of the training programs and as coding assistants. \todo{adjust this sentence to the course policy on AI tools, including help with writing this report}
+
+\bibliographystyle{IEEEtran}
+\bibliography{references}
+
+\end{document}

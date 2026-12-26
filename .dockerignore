@@ -1,0 +1,14 @@
+# Send only what the Dockerfile copies.
+*
+!requirements.txt
+!khoa
+!scripts
+!models
+khoa/results
+khoa/drive_upload*
+khoa/analysis
+khoa/validation
+khoa/tests
+khoa/.cache*
+khoa/private_reference
+**/__pycache__
