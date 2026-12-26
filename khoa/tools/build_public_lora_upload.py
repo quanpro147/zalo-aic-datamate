@@ -289,7 +289,9 @@ def build(output):
     (dest/'UPLOAD_README.txt').write_text(
         'Merge into MyDrive/ZAIC/khoa (overwrite); keep data_raw/public_test/data, ZAIC_assets and khoa/results/<train runs>.\n'
         f'Open {NOTEBOOK} on a fresh A100 or G4 runtime, RESUME_RUN_NAME empty, Run all.\n'
-        'Default adapter: lora_v2_a100_20261110_082011_743250/checkpoint-0102 (continuation 102 steps).\n'
+        f'Adapter configured in notebook: {TRAIN_RUN_NAME}/{ADAPTER_SUBDIR}. Replace REPLACE_WITH_ROUND4_TRAIN_RUN '
+        'with the run name printed by the completed Round4 training notebook.\n'
+        f'Selector: {SELECTOR_RUN_NAME or "disabled"}; threshold={SELECTOR_THRESHOLD}.\n'
         'Submit khoa/results/public1000_lora_<tag>_<timestamp>/submission.jsonl. Base 9B control: PA0.560.\n',encoding='utf-8')
     files={p.relative_to(dest).as_posix():{'bytes':p.stat().st_size,'sha256':hashlib.sha256(p.read_bytes()).hexdigest()}
            for p in dest.rglob('*') if p.is_file()}

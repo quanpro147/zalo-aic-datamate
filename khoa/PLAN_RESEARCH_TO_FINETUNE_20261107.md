@@ -1,5 +1,11 @@
 # Kế hoạch nâng chất lượng agent: từ bằng chứng nghiên cứu đến fine-tune
 
+> **Cập nhật 14/11/2026:** đây là kế hoạch lịch sử. Trạng thái dữ liệu/policy mới:
+> [HANDOFF_ROUND4_20261114.md](HANDOFF_ROUND4_20261114.md).
+> Việc đang dở cần Claude tiếp quản: [HANDOFF_MOLAB_TO_CLAUDE_20261114.md](HANDOFF_MOLAB_TO_CLAUDE_20261114.md).
+> Round4 có6.610records/414steps; checkpoint Colab đã lưu0040. MoLab chưa xác nhận
+> train thêm step hay checkpoint0050; lỗi hiện tại là hạ tầng/build CUDA.
+
 Ngày khởi tạo: 07/11/2026. Cập nhật: 10/11/2026. Trạng thái: **LoRA v2 đã hoàn tất 250 step; test554 đã được chuyển thành nguồn train và đang chuẩn bị continuation 102-step**.
 Tài liệu này cập nhật định hướng sau public base 0.560; các kế hoạch cũ mô tả 9B+4B hoặc cấm fine-tune không đại diện cho định hướng mới này.
 

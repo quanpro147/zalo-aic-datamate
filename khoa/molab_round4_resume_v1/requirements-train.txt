@@ -1,0 +1,9 @@
+# Isolated training venv only; do not install over the inference environment.
+# molab: torch 2.10 has official prebuilt causal-conv1d 1.7.0 wheels (no CUDA build)
+torch==2.10.0
+transformers==5.22.2
+peft==0.21.2
+accelerate==1.15.0
+bitsandbytes==0.50.2
+safetensors>=0.5
+sentencepiece>=0.2

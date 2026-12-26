@@ -1,0 +1,58 @@
+{
+  "version": "molab-round4-resume-v10-prebuilt-causal-conv1d",
+  "source_run": "lora_v2_a100_20261114_071730_113063",
+  "source_checkpoint": "checkpoint-0040",
+  "probe_stop_step": 50,
+  "probe_run": "round4_molab_probe_20261114_0040_to_0050",
+  "fix": "No CUDA compilation: isolated venv with torch 2.10.0 + official prebuilt causal-conv1d 1.7.0 wheel (SHA-256 verified), CUDA smoke test before training",
+  "files": {
+    "install_kernels_molab.py": {
+      "bytes": 5685,
+      "sha256": "9f65c0d5fdad5fdec767b6050715826b04eb43dd5289f377f6feefa40cff0fbb"
+    },
+    "launch_background.py": {
+      "bytes": 1211,
+      "sha256": "5ac65deb82966ddbe7e125fab337c7c9459a519b0538dcf30353837a42064749"
+    },
+    "MOLAB_FAILURE_REPORT_20261114.md": {
+      "bytes": 2971,
+      "sha256": "5a7f33a9743f3a8810fa735bb8e7fcaaac7ecf917d582a392e96be1b77fb8817"
+    },
+    "molab_round4_resume.py": {
+      "bytes": 4161,
+      "sha256": "c24997d2aee0f166a9bfc406f4a25904add75f29e68c360997d95e9c4ad51fae"
+    },
+    "monitor_resources.py": {
+      "bytes": 3278,
+      "sha256": "154e49ae57bd459a1757d9e059bf0e2bde0390a4066f9b389a0de65c5e2e42f4"
+    },
+    "README.md": {
+      "bytes": 6284,
+      "sha256": "922a2216475efe97789ca3cc5a18e442f19697a84ad807949ad1e24b2c39822c"
+    },
+    "requirements-train-kernels.txt": {
+      "bytes": 143,
+      "sha256": "4917ed7eac316d73fcfb4d3e00f5dd56ceee865677f0a3b9deb64478255cd588"
+    },
+    "requirements-train.txt": {
+      "bytes": 296,
+      "sha256": "6e25cc69edbf89ae0d4c272251ce82e0431f43df0553a312a158a53313e4ad41"
+    },
+    "run_molab_resume.py": {
+      "bytes": 11550,
+      "sha256": "88bdab71f8f7f51179035e582b35a1d9b8307b288cea46190fe21c1dc0486563"
+    },
+    "train_kernels.py": {
+      "bytes": 3843,
+      "sha256": "230156b399cd3f72292f7e06a6cd8c7f0333d386ea64465ba890325691377cb8"
+    },
+    "train_lora_molab.py": {
+      "bytes": 23769,
+      "sha256": "ad6e48c1eb0839f61cb2e0dbfb32f1944b1916f502c35e24c2fbc5064ef747e1"
+    },
+    "unpack_sft.py": {
+      "bytes": 2891,
+      "sha256": "ba957d9b84be6390894f29e794a6b15d38be4107d605f7f2c5b74e33ba7ef3cf"
+    }
+  }
+}

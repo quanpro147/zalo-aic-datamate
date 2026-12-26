@@ -17,7 +17,8 @@ import shutil
 
 RUN_FILES = ('train_config.json', 'train_status.json', 'training_log.jsonl', 'training.log', 'token_lengths.json',
              'target_modules.json', 'backward_smoke.json', 'fast_kernel_preflight.json', 'unpack_sft.log',
-             'train_environment.log', 'install_train.log', 'install_kernels.log', 'create_env.log')
+             'train_environment.log', 'install_train.log', 'install_kernels.log', 'create_env.log',
+             'portable_resume_audit.json', 'molab_training.log', 'resources.jsonl', 'transport_manifest.json')
 ADAPTER_FILES = ('adapter_config.json', 'adapter_model.safetensors', 'checkpoint_state.json', 'README.md')
 BASES = {'Qwen/Qwen3.5-9B': {'url': 'https://huggingface.co/Qwen/Qwen3.5-9B',
                              'revision': 'c202236235762e1c871ad0ccb60c8ee5ba337b9a', 'license': 'apache-2.0',
@@ -65,6 +66,8 @@ def main():
         p.add_argument('--' + name, type=Path, required=True)
     p.add_argument('--final_run', required=True); p.add_argument('--final_subdir', required=True)
     p.add_argument('--selector_run', required=True)
+    p.add_argument('--resume_segments', nargs='*', default=[],
+                   help='earlier segments of the final run (same data/config, resumed elsewhere): logs only')
     a = p.parse_args()
     if a.out.exists():
         raise FileExistsError(a.out)
@@ -99,6 +102,29 @@ def main():
                      'epochs': cfg['epochs'], 'rank': cfg['rank'], 'grad_accum': cfg['grad_accum'], 'seed': cfg['seed'],
                      'gpu': cfg.get('gpu'), 'versions': cfg.get('versions')})
         print('lineage:', run, '<-', cfg.get('init_adapter') or 'base', '| data', cfg['data_sha256'][:12], flush=True)
+    final_cfg = runs[-1]
+    segments = []
+    for seg in a.resume_segments:
+        src = a.results / seg
+        found = sorted(d for d in src.glob('checkpoint-*') if (d / 'checkpoint_state.json').exists()) if src.is_dir() else []
+        if not found and not (src / 'train_config.json').exists():
+            print('WARNING: resume segment not on Drive, logs skipped:', seg, flush=True); continue
+        dst = tc / 'logs' / seg; dst.mkdir(parents=True)
+        last = found[-1] if found else None
+        if last is not None:
+            shutil.copy2(last / 'checkpoint_state.json', dst / f'{last.name}_checkpoint_state.json')
+        if (src / 'train_config.json').exists():
+            cfg = json.loads((src / 'train_config.json').read_text(encoding='utf-8'))
+        else:   # segment ended by the host before its final upload: its checkpoints carry the same config
+            cfg = json.loads((last / 'checkpoint_state.json').read_text(encoding='utf-8'))['config']
+        if cfg['data_sha256'] != final_cfg['data_sha256'] or Path(cfg.get('init_adapter') or '').name != Path(final_cfg['init_adapter_from'] or '').name:
+            raise ValueError(f'{seg} is not a resume segment of {a.final_run}')
+        for name in RUN_FILES:
+            if (src / name).exists():
+                shutil.copy2(src / name, dst / name)
+        segments.append({'run': seg, 'last_checkpoint': last.name if last else None, 'gpu': cfg.get('gpu'), 'versions': cfg.get('versions')})
+        print('resume segment:', seg, '| data', cfg['data_sha256'][:12], flush=True)
+    runs[-1]['resume_segments_before'] = segments
     sel = a.results / a.selector_run; sdst = tc / 'logs' / a.selector_run; sdst.mkdir(parents=True)
     for name in ('train.log', 'calibrate.log', 'calibration.json', 'score_calib.log', 'calib_scores.jsonl',
                  'download_4b.log'):
@@ -111,7 +137,7 @@ def main():
     for f in (sel / 'verifier' / 'adapter_final').iterdir():
         if f.name in ('adapter_config.json', 'adapter_model.safetensors', 'README.md'):
             shutil.copy2(f, vdst / f.name)
-    for name, model in (('qwen35_9b_datamate_c0021', a.coder_model), ('qwen35_4b_verifier_merged', a.verifier_model)):
+    for name, model in (('qwen35_9b_datamate', a.coder_model), ('qwen35_4b_verifier_merged', a.verifier_model)):
         for receipt in ('merge_complete.json',):
             if (model / receipt).exists():
                 shutil.copy2(model / receipt, tc / 'logs' / f'{name}_{receipt}')
@@ -120,15 +146,16 @@ def main():
         if f.is_file():
             files[str(f.relative_to(a.out.parent))] = {'bytes': f.stat().st_size, 'sha256': sha(f)}
     models = {}
-    for name, model in (('qwen35_9b_datamate_c0021', a.coder_model), ('qwen35_4b_verifier_merged', a.verifier_model)):
+    for name, model in (('qwen35_9b_datamate', a.coder_model), ('qwen35_4b_verifier_merged', a.verifier_model)):
         models['code/models/' + name] = {f.name: {'bytes': f.stat().st_size, 'sha256': sha(f)}
                                          for f in sorted(model.iterdir()) if f.is_file()}
     manifest = {'team': 'FITHCMUS-6', 'base_models': BASES, 'lora_lineage_9b': runs,
+                'final_9b_adapter': {'run': a.final_run, 'adapter_subdir': a.final_subdir},
                 'verifier_4b': {'run': a.selector_run, 'base_model': 'Qwen/Qwen3.5-4B',
                                 'dataset': 'code/training_code/data/selector4b_v1/selector_train.jsonl',
                                 'adapter': f'code/training_code/checkpoints/{a.selector_run}/adapter_final'},
                 'inference_models': models, 'files': files,
-                'holdout_policy': 'no public_test/private_test question in any training set; validation631 never trained on'}
+                'holdout_policy': 'no public_test/private_test question in any training set; validation631 held out until round 4 (final run)'}
     (tc / 'data_manifest.json').write_text(json.dumps(manifest, ensure_ascii=False, indent=1), encoding='utf-8')
     print(json.dumps({'files': len(files), 'MiB': round(sum(v['bytes'] for v in files.values()) / 2**20, 1),
                       'lineage': [r['run'] for r in runs]}, indent=1), flush=True)

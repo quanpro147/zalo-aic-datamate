@@ -10,14 +10,15 @@ run, and the public base checkpoints (URL, revision, license). The inference wei
 | Path | Content |
 |---|---|
 | `train.sh` | prints (or with `--run` executes) the full reproduction chain from `data_manifest.json` |
-| `src/` | snapshot of the project source: trainer `train_lora_a100.py`, 4B verifier `selector4b.py`, agent `datamate/`, data tools `tools/` |
+| `src/` | snapshot of the project source: trainer `train_lora_a100.py`, 4B verifier `selector4b.py`, agent `datamate/`, data tools `tools/`; `src/molab_resume/` = the same trainer with portable resume, used to continue round 4 on a second GPU type |
 | `requirements.txt` | pinned training dependencies (`transformers==5.22.2`, `peft==0.21.2`, `accelerate==1.15.0`, …) |
 | `configs/` | training notebooks used on Colab (exact cells, hyper-parameters) |
 | `data/provided_train/` | the organisers' training data (questions, answers, business files, rulebook, calendar) |
-| `data/splits_v1/` | our split of it: train / validation (631, never trained on) / test (554, later used for training) |
+| `data/splits_v1/` | our split of it: train / validation (631, held out until round 4) / test (554, later used for training) |
 | `data/collection/` | self-generated data: 9B runs on train questions (full per-question logs, prompts, programs, executions) and their split inputs |
 | `data/sft/` | the SFT datasets actually trained on (factored packages; `unpack_sft.py` restores the jsonl, sha256 checked) |
 | `data/teacher/` | reference programs for questions the 9B never solved (H1: 74 train, H2: 48 test554), with verification reports |
+| `data/round4/` | round 4: frozen inputs of the 1,264 provided-train questions still without SFT, verified new records (collection, teacher and contract programs) with their reports |
 | `data/selector4b_v1/` | 4B verifier training data (executed 9B candidates labelled by gold) |
 | `logs/<run>/` | train_config, train_status, per-step loss, environment of every run |
 | `checkpoints/<run>/` | adapter of every run in the lineage (no optimizer state) |
@@ -38,8 +39,14 @@ run, and the public base checkpoints (URL, revision, license). The inference wei
    sandbox and kept only on gold match, without answer or ID literals. Prompts are the archived 9B prompts.
 4. **Mixing.** Each continuation set mixes new records with deterministic rehearsal of earlier data
    (≈ 3 old : 1 new, fixed seed). `tools/build_lora_v2_train_upload.py` refuses any dataset containing a
-   public-test or validation631 question.
-5. **4B verifier data.** `tools/build_selector_data.py`: every executed 9B candidate answer of train+test554
+   public-test question (and, before round 4, any validation631 question).
+5. **Round 4 (full coverage).** Every provided-train question that still had no SFT record — including our
+   former validation631 split — was collected with the c0021 adapter (`data/round4/collect_round4_v1`,
+   `data/collection/collect_round4_*`); questions still unsolved got verified teacher/contract programs
+   (`data/round4/round4_*`, `tools/build_round4_*.py`). After this round all 3,000 provided questions have
+   at least one gold-verified record; the round-4 set (`data/sft/round4`, 6,610 records, 2,692 sources) mixes
+   2,127 new records with 4,483 rehearsal records. No public/private-test question is used anywhere.
+6. **4B verifier data.** `tools/build_selector_data.py`: every executed 9B candidate answer of train+test554
    questions, labelled by gold; validation631 is used only for calibration.
 
 ## Training (exact commands: `bash train.sh`)
@@ -50,13 +57,17 @@ run, and the public base checkpoints (URL, revision, license). The inference wei
 
 Seeds: trainer `--seed 20261108`, verifier `--seed 20261111`. Non-determinism: CUDA kernels (flash-linear-
 attention, bf16 matmuls) are not bit-deterministic; re-training gives close but not identical weights.
-Final 9B adapter: last run of the lineage (`checkpoint-0021`), merged with `tools/merge_pilot_lora.py`.
+Final 9B adapter: last run of the lineage (round 4, `checkpoint-0414` = its final step), merged with
+`tools/merge_pilot_lora.py`. Round 4 is a single run (414 optimizer steps, LR 2e-5, init = previous run's
+`checkpoint-0021`) that was resumed twice from saved checkpoints (step 40 on A100 80 GB, then step 160, on an
+RTX PRO 6000 96 GB with `src/molab_resume/`); optimizer, scheduler, RNG and data position are restored exactly,
+and the logs of all three segments are in `logs/` (`data_manifest.json → resume_segments_before`).
 Final 4B adapter: `checkpoints/selector4b_*/adapter_final`, merged with `tools/merge_verifier_4b.py`.
 
 ## Image build
 
 The image was assembled without a Docker daemon (Colab): `crane pull vllm/vllm-openai:v0.33.0`, missing
 wheels installed with `pip --target /code/pylib`, then `docker/image_writer.py write` adds three layers
-(`/code/models/qwen35_9b_datamate_c0021`, `/code/models/qwen35_4b_verifier_merged`, `/code`), sets
+(`/code/models/qwen35_9b_datamate`, `/code/models/qwen35_4b_verifier_merged`, `/code`), sets
 `ENTRYPOINT []`, `CMD ["bash","/code/predict.sh"]`, `WORKDIR /code`, offline environment, and streams the
 `docker save` tarball to `pigz`. `docker/Dockerfile.reference` describes the equivalent Docker build.

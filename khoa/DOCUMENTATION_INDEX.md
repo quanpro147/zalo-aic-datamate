@@ -1,15 +1,18 @@
 # Chỉ mục tài liệu
 
-Cập nhật 10/11/2026. Tài liệu trong repo trải qua nhiều flow; đọc theo nhóm dưới đây để tránh dùng cấu hình cũ.
+- [Private Test V2 trên A100 40 GB](PRIVATE_TEST_V2_A10040.md) hướng dẫn chạy bộ 500 câu BTC phát hành ngày 27/11.
 
-## Hướng tiếp tục hiện hành
+Cập nhật 14/11/2026. Tài liệu trong repo trải qua nhiều flow; đọc theo nhóm dưới đây để tránh dùng cấu hình cũ.
 
-- [Teacher data guide](TEACHER_DATA_GUIDE.md): thực thi task teacher-distilled SFT sau cont102 public0.609; đây là tài liệu chạy source mới nhất.
-- [Task từ Claude](TASK_TEACHER_DATA_CODEX.md): đặc tả, ràng buộc dữ liệu và acceptance gate.
+## Hướng tiếp tục hiện hành (14/11/2026)
+
+- [HANDOFF_ROUND4_20261114.md](HANDOFF_ROUND4_20261114.md): **source of truth** — cấu hình đã nộp Docker (public 0.636), luật dữ liệu, độ phủ SFT, vòng 4 (collection 1.264 câu) và các bước tiếp theo.
+- [docker/README.md](docker/README.md), [docker/TRAINING_README.md](docker/TRAINING_README.md): nội dung `/code` và `training_code` trong image đã nộp.
+- Lịch sử (đã xong): [Teacher data guide](TEACHER_DATA_GUIDE.md) (H1, cont102 public 0.609), [Task từ Claude](TASK_TEACHER_DATA_CODEX.md), [FINAL_TEACHER_CONTINUATION_GUIDE.md](FINAL_TEACHER_CONTINUATION_GUIDE.md) (run train trên public — bị loại).
 
 ## Hiện hành
 
-1. [HANDOFF_CONTINUATION_20261110.md](HANDOFF_CONTINUATION_20261110.md): source of truth sau run 250-step, test554 collection và dataset continuation.
+1. [HANDOFF_CONTINUATION_20261110.md](HANDOFF_CONTINUATION_20261110.md): lịch sử run 250-step, test554 collection và dataset continuation (đã được thay bởi HANDOFF_ROUND4).
 2. [README.md](README.md): trạng thái và entry point.
 3. [PLAN_RESEARCH_TO_FINETUNE_20261107.md](PLAN_RESEARCH_TO_FINETUNE_20261107.md): kế hoạch nghiên cứu và lịch sử quyết định đầy đủ.
 4. [LORA_V2_A100_GUIDE.md](LORA_V2_A100_GUIDE.md): cấu hình warm-start/eval; phần continuation 10/11 thay thế các con số dataset cũ.

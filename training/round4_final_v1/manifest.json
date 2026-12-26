@@ -1,0 +1,22 @@
+{
+  "version": "round4-final-sft-v1",
+  "parent_run": "lora_v2_a100_20261112_144332_752036",
+  "parent_subdir": "checkpoint-0021",
+  "new_records": 1782,
+  "new_sources": 919,
+  "rehearsal_records": 4483,
+  "forced_teacher_rehearsal": 416,
+  "records": 6265,
+  "sources": 2347,
+  "tasks": {
+    "generation": 4011,
+    "repair": 580,
+    "intent": 1673,
+    "generation_unanswerable": 1
+  },
+  "learning_rate": 2e-05,
+  "epochs": 1,
+  "validation_round4_is_training": true,
+  "public_overlap": 0,
+  "output_sha256": "289092501d9f94e3277491e756a20e6d1aa907ccd172dde2a349ccfd18399c25"
+}

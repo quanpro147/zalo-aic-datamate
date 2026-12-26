@@ -1,0 +1,16 @@
+{
+  "version": "round4-remaining-contract-v1",
+  "candidates": 207,
+  "accepted": 183,
+  "rejected": 24,
+  "sources": 183,
+  "types": {
+    "number": 133,
+    "date": 4,
+    "table": 18,
+    "percent": 21,
+    "string": 7
+  },
+  "gold_policy": "offline accept/reject only; no answer literals",
+  "output_sha256": "08acf6c4509562012c411258d163eee23fc1829a2b6935f4daeb69451d83680a"
+}

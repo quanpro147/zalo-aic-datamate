@@ -56,6 +56,8 @@ def main():
                         help='Override question concurrency and maximum in-flight model requests')
     parser.add_argument('--expected_questions', type=int, default=1000)
     parser.add_argument('--total_budget', type=float, default=19800)
+    parser.add_argument('--stop_on_budget', action='store_true',
+                        help='Keep partial outputs for resume when the session budget expires')
     parser.add_argument('--time_budget', type=float, default=300)
     parser.add_argument('--max_retries', type=int, default=1, help='Maximum code repairs per slot')
     parser.add_argument('--smoke_limit', type=int, default=3)
@@ -150,6 +152,8 @@ def main():
                          'code_vote_min_families': args.code_vote_min_families, 'no_verifier': args.no_verifier},
     }
     snapshot_path = args.run_dir / 'public_run_snapshot.json'
+    if args.stop_on_budget:
+        snapshot['stop_on_budget'] = True
     if snapshot_path.exists():
         previous = json.loads(snapshot_path.read_text(encoding='utf-8'))
         comparable = {k: snapshot[k] for k in snapshot if k != 'started_utc'}
@@ -212,6 +216,8 @@ def main():
                        '--model_max_inflight', str(workers),
                        '--time_budget', str(args.time_budget), '--max_retries', str(args.max_retries),
                        '--total_budget', str(args.total_budget), *agent_args]
+            if args.stop_on_budget:
+                command.append('--stop_on_budget')
             if working.exists():
                 command.append('--resume')
             run_logged(command, args.run_dir / 'inference.log')

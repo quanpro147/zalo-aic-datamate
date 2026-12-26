@@ -45,8 +45,10 @@ def holdout_ids():
     return ids
 
 
-def assert_no_holdout_sources(rows):
+def assert_no_holdout_sources(rows,allow_validation_round4=False):
     ids=holdout_ids()
+    if allow_validation_round4:
+        ids={qid:split for qid,split in ids.items() if split!='validation'}
     leaked={}
     for row in rows:
         for key in ('source_id','record_id'):
@@ -56,11 +58,11 @@ def assert_no_holdout_sources(rows):
                          ', '.join(f'{k}={len(v)} (e.g. {sorted(v)[0]})' for k,v in leaked.items()))
 
 
-def build(out,data):
+def build(out,data,allow_validation_round4=False):
     destination=out/'khoa/lora_v2_train'
     if destination.exists():raise FileExistsError(destination)
     rows=[json.loads(line) for line in data.read_text(encoding='utf-8-sig').splitlines() if line.strip()]
-    assert_no_holdout_sources(rows)
+    assert_no_holdout_sources(rows,allow_validation_round4=allow_validation_round4)
     destination.mkdir(parents=True)
     for name in ('train_lora_a100.py','requirements-train.txt','requirements-train-kernels.txt','train_kernels.py'):
         shutil.copy2(ROOT/name,destination/name)
@@ -83,4 +85,6 @@ if __name__=='__main__':
     p=argparse.ArgumentParser()
     p.add_argument('--out',type=Path,default=ROOT/'drive_upload_lora_v2_train_a100_clean_v1')
     p.add_argument('--data',type=Path,default=REPO/'training/pilot_v2_experimental_clean/sft_v2.jsonl')
-    a=p.parse_args();build(a.out,a.data)
+    p.add_argument('--allow_validation_round4',action='store_true',
+                   help='Round 4 only: validation631 becomes labeled training; public remains blocked')
+    a=p.parse_args();build(a.out,a.data,a.allow_validation_round4)

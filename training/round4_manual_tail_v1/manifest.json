@@ -1,0 +1,22 @@
+{
+  "version": "round4-manual-tail-v1",
+  "candidates": 162,
+  "accepted": 117,
+  "rejected": 45,
+  "families": {
+    "sales": 22,
+    "inventory": 8,
+    "debt": 36,
+    "unanswerable": 49,
+    "purchase": 2
+  },
+  "types": {
+    "number": 34,
+    "list": 24,
+    "unanswerable": 49,
+    "percent": 9,
+    "string": 1
+  },
+  "gold_policy": "accept/reject only; no answer values embedded",
+  "output_sha256": "34ad578f32ee947b7cca7bbde2329951435f6755fc07baf130412002fe6b4721"
+}

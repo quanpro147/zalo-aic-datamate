@@ -2,8 +2,8 @@
 
 python reproduce_training.py [--run] [--workdir /tmp/repro]
 
-9B: five successive BF16 LoRA runs (rank 16), each warm-started from the previous adapter, every one on
-its own packaged dataset (sha256 checked). 4B verifier: one LoRA run on selector_train.jsonl.
+9B: successive BF16 LoRA runs (rank 16), each warm-started from the previous adapter, every one on
+its own packaged dataset (sha256 checked); the last one is round 4 (414 steps). 4B verifier: one LoRA run on selector_train.jsonl.
 Hardware used: A100 40/80 GB (9B), L4 24 GB (4B). Merging: tools/merge_pilot_lora.py, tools/merge_verifier_4b.py.
 """
 from __future__ import annotations

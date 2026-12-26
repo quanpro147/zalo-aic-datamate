@@ -1,0 +1,17 @@
+{
+  "collection_snapshot_sha256": "f0042bf5a2f6df91c0e88831dfb0595d2a6a7b11ecdb22d27c0179ecce817a23",
+  "gold_sha256": "5a53dfce9b4117fc015484f436cefb31e73ba0fea8714753db728c3e8ce4ce4b",
+  "previous_packed_sha256": null,
+  "old_log_set_sha256": null,
+  "postprocessor_sha256": "8411b19beaea525a16b3b577708990b93a809b2a22f209c835b884104ad3ba54",
+  "versions": {
+    "duckdb": "1.5.6",
+    "pandas": "2.2.1",
+    "numpy": "1.26.4"
+  },
+  "helper_sha256": {
+    "replay_pilot_training_records.py": "adb459a8d42246ccb5c7b894f929888039bea7c882ac9aaddb3a9cdf9e929bd1",
+    "build_pilot_training_records.py": "bb2caecd69cd1f86becef401ab01d3bac5c04e7c365294734dc37059db843fed",
+    "unpack_sft.py": "ba957d9b84be6390894f29e794a6b15d38be4107d605f7f2c5b74e33ba7ef3cf"
+  }
+}

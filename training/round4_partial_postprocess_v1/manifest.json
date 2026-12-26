@@ -1,0 +1,50 @@
+{
+  "code_questions": 510,
+  "intent_questions": 500,
+  "partial_collection": true,
+  "available_code_logs": 510,
+  "available_intent_logs": 500,
+  "provisional_code": 1037,
+  "replayed_code": 1035,
+  "code_pending": 53,
+  "negative_attempts": 823,
+  "archived_negative_attempts": 0,
+  "archived_old_run_used": false,
+  "intent": {
+    "matched_provisional": 252,
+    "not_observed_or_invalid": 215,
+    "rejected_or_pending": 33
+  },
+  "reused_previous_records": 0,
+  "deduplicated": 0,
+  "sft_records": 1287,
+  "sources": 424,
+  "semantic_review_complete": false,
+  "model_identity": {
+    "model": "Qwen/Qwen3.5-9B",
+    "revision": "c202236235762e1c871ad0ccb60c8ee5ba337b9a",
+    "adapter_subdir": "checkpoint-0021",
+    "checkpoint_step": 21,
+    "training_data_sha256": "9d6bf31112296b9cfc036d6c111cb31ed2e8457dbbda1ecbd41aecb9655c1c92",
+    "training_config_sha256": "ad2616f97e9ea00025be7c0b6df90a5717f94f83652e28a1179f39988632cc83",
+    "adapter_files": {
+      "adapter_config.json": "700e8520d368b67c88b4e1b8570b1ee46e5b5540d04da709a7f30295bae61dff",
+      "adapter_model.safetensors": "180a5360484361bbb2b88c6ce4308eb8043d3c8df462516d8e2368fba31b0e10"
+    }
+  },
+  "old_model_note": "Previous data may come from base9B and v1 adapter; retain each source artifact and run snapshot.",
+  "limitations": [
+    "Matching gold on one database and replay do not prove semantic generalization.",
+    "Unanswerable/literal/ambiguous candidates remain pending evidence review.",
+    "Intent examples in old production prompts overlapped validation/test; validation is not pristine.",
+    "Negative attempts are not automatically preference pairs."
+  ],
+  "artifacts": {
+    "intent_provisional.jsonl": "c010c52ee52c6761a2ea23f5091f13817c82e7c8924a5932881ce704d95056dc",
+    "intent_rejected_pending.jsonl": "800455a7e90940d9db8e137d6e96336cce2792e0c5445ae69b7288347d931a5e",
+    "negative_attempts.jsonl": "afc1874ef6a5ccbda8b81a63cf65a43089e63176193ba6cc2083c3d6c5f3d071",
+    "records_pending_review.jsonl": "600be05d33dc38c2df3c667491d323a4b06745a805ed3d12e20dfe866b22e4d9",
+    "records_provisional.jsonl": "63d681fc2df667fe160b52caad6933ea45dcb04f663d2b11e6e172e950c87bf6",
+    "sft_experimental.jsonl": "51e11b9183de48ed9c28d6c9cdb3e0790c732958489e3c1e3921e7788146d72a"
+  }
+}

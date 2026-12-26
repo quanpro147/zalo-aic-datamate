@@ -1,0 +1,43 @@
+{
+  "records": 1037,
+  "passed": 1035,
+  "failed": 2,
+  "sources": 414,
+  "model_calls": 0,
+  "tasks": {
+    "generation": 924,
+    "repair": 111
+  },
+  "semantic_verification_complete": false,
+  "system_contract_suffix_included": true,
+  "local_versions": {
+    "duckdb": "1.5.6",
+    "pandas": "2.2.1",
+    "numpy": "1.26.4"
+  },
+  "archived_run_versions": {
+    "duckdb": "2.0.0",
+    "pandas": "2.3.3"
+  },
+  "replay_failures_policy": "Hold for matching-environment replay; a local dependency/parser difference is not proof that the archived candidate is semantically wrong.",
+  "meaning": "Original-data execution replay only; counterfactual/reference review still required for semantic claims.",
+  "input_records_sha256": "63d681fc2df667fe160b52caad6933ea45dcb04f663d2b11e6e172e950c87bf6",
+  "artifacts": {
+    "records_passed.jsonl": {
+      "sha256": "647d238dcb1eed7b90b8c3ee07129c25eb18b7894f8c60e0e5dc18c2d1774fc8",
+      "bytes": 67316809
+    },
+    "results.jsonl": {
+      "sha256": "a25149032effded275a17bc2c9c4b195978dec4d97f3e37e7cb3132a680aa771",
+      "bytes": 461149
+    },
+    "results_partial.jsonl": {
+      "sha256": "d09c4a43941a7539b8f7aac9f0cb20066e69b8fcfe71a99222141b68cb8c2f73",
+      "bytes": 461149
+    },
+    "sft_replayed.jsonl": {
+      "sha256": "1c0aba6132e9b63ac1051212f0549dc7e75c8f614a3d2d9f1fd774c75c72842a",
+      "bytes": 65389028
+    }
+  }
+}

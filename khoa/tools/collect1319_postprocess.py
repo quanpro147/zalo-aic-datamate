@@ -8,6 +8,7 @@ import importlib.metadata
 import json
 from pathlib import Path
 import sys
+import unicodedata
 
 import pandas as pd
 
@@ -37,16 +38,24 @@ def main():
     p.add_argument('--old_run',type=Path,help='Optional archived base9B pilot run, to reuse old negative attempts')
     p.add_argument('--workers',type=int,default=2)
     p.add_argument('--resume',action='store_true')
+    p.add_argument('--allow_partial',action='store_true',
+                   help='Process only logs already present in an interrupted collection run')
     a=p.parse_args()
     if a.out.exists() and not a.resume:raise FileExistsError('Use --resume or a fresh postprocess directory: '+str(a.out))
-    status=json.loads((a.run/'collection_status.json').read_text(encoding='utf-8'))
-    if status['status']!='completed':raise ValueError('Finish all collection chunks before postprocessing')
+    status_path=a.run/'collection_status.json'
+    status=json.loads(status_path.read_text(encoding='utf-8')) if status_path.exists() else {'status':'interrupted'}
+    if status['status']!='completed' and not a.allow_partial:
+        raise ValueError('Finish all collection chunks before postprocessing, or use --allow_partial')
     spec=json.loads((a.collection/'manifest.json').read_text(encoding='utf-8'))
     snapshot=json.loads((a.run/'collection_snapshot.json').read_text(encoding='utf-8'))
     if sha(a.collection/'manifest.json')!=snapshot['manifest_sha256']:raise ValueError('Collection manifest changed')
     for name,digest in snapshot['sources'].items():
         if sha(ROOT/name)!=digest:raise ValueError('Inference source changed: '+name)
-    if data_hashes(a.data_dir,snapshot['businesses'])!=snapshot['data_sha256']:
+    def normalized_hashes(rows):
+        # Drive/Linux and a Windows checkout may store the same accented filename
+        # in NFD vs NFC form.  The file content hash remains authoritative.
+        return {unicodedata.normalize('NFC',k):v for k,v in rows.items()}
+    if normalized_hashes(data_hashes(a.data_dir,snapshot['businesses']))!=normalized_hashes(snapshot['data_sha256']):
         raise ValueError('Postprocess business data differ from the inference input')
     pool=a.collection/'postprocess_gold'
     if sha(pool/'answers.jsonl')!=spec['gold_sha256']:raise ValueError('Gold changed')
@@ -87,14 +96,23 @@ def main():
     records=[];pending=[];negative=[];intent_logs=defaultdict(list);seen=set();count=0
     model_identity=snapshot['merge_receipt']['identity']
     chunks=[c for c in spec['chunks'] if c['mode']=='code']
+    available_code=sum(1 for c in chunks for q in read_jsonl(a.collection/'chunks'/c['name']/'questions.jsonl')
+                       if (a.run/'chunks'/c['name']/'logs'/f"{q['id']}.json").exists())
     for chunk in chunks:
         folder=a.run/'chunks'/chunk['name']
         split=a.collection/'chunks'/chunk['name']
         if sha(split/'questions.jsonl')!=chunk['questions_sha256']:raise ValueError('Chunk input changed')
         batch=read_jsonl(split/'questions.jsonl')
+        if not folder.exists():
+            if a.allow_partial:continue
+            raise FileNotFoundError(folder)
         system=(folder/'system_prompt.txt').read_text(encoding='utf-8')
         for q in batch:
-            count+=1;qid=q['id'];path=folder/'logs'/f'{qid}.json';log=json.loads(path.read_text(encoding='utf-8'))
+            qid=q['id'];path=folder/'logs'/f'{qid}.json'
+            if not path.exists():
+                if a.allow_partial:continue
+                raise FileNotFoundError(path)
+            count+=1;log=json.loads(path.read_text(encoding='utf-8'))
             if log.get('question')!=q or not log.get('code_only'):raise ValueError('Wrong code-only log: '+qid)
             executions={(e['member'],e['attempt']):e for e in log['events'] if e.get('stage')=='execute'}
             generations=defaultdict(list)
@@ -130,8 +148,8 @@ def main():
                     except (ValueError,KeyError) as exc:
                         row['quality']['flags'].append('prompt_reconstruction: '+str(exc))
                     (pending if row['quality']['flags'] else records).append(row)
-            if count%25==0 or count==expected_code:
-                print(f'[{count}/{spec["new_code_questions"]}] code labeled; provisional={len(records)} pending={len(pending)}',flush=True)
+            if count%25==0 or count==available_code:
+                print(f'[{count}/{available_code}] code labeled; provisional={len(records)} pending={len(pending)}',flush=True)
     old_negative_count=0
     if a.old_run:
         for index,qid in enumerate(sorted(old_ids),1):
@@ -159,12 +177,19 @@ def main():
     write_jsonl(a.out/'records_provisional.jsonl',records)
     write_jsonl(a.out/'records_pending_review.jsonl',pending)
     write_jsonl(a.out/'negative_attempts.jsonl',negative)
-    for chunk in (c for c in spec['chunks'] if c['mode']=='intent'):
+    intent_chunks=[c for c in spec['chunks'] if c['mode']=='intent']
+    available_intent=sum(1 for c in intent_chunks for q in read_jsonl(a.collection/'chunks'/c['name']/'questions.jsonl')
+                         if (a.run/'chunks'/c['name']/'logs'/f"{q['id']}.json").exists())
+    for chunk in intent_chunks:
         folder=a.run/'chunks'/chunk['name']
         split=a.collection/'chunks'/chunk['name']
         if sha(split/'questions.jsonl')!=chunk['questions_sha256']:raise ValueError('Chunk input changed')
         for q in read_jsonl(split/'questions.jsonl'):
-            path=folder/'logs'/f'{q["id"]}.json';log=json.loads(path.read_text(encoding='utf-8'))
+            path=folder/'logs'/f'{q["id"]}.json'
+            if not path.exists():
+                if a.allow_partial:continue
+                raise FileNotFoundError(path)
+            log=json.loads(path.read_text(encoding='utf-8'))
             if log.get('question')!=q:raise ValueError('Wrong intent log: '+q['id'])
             intent_logs[q['business_id']].append((q,log,path))
     intent_rows=[];intent_negative=[];counts=Counter();done=0
@@ -201,8 +226,8 @@ def main():
                     counts['rejected_or_pending']+=1
                     intent_negative.append({'source_id':q['id'],'business_id':business,'intent':raw,
                                             'reason':str(exc),'status':'pending_review'})
-            if done%50==0 or done==expected_questions:
-                print(f'[{done}/{expected_questions}] intent labeled; matched={len(intent_rows)}',flush=True)
+            if done%50==0 or done==available_intent:
+                print(f'[{done}/{available_intent}] intent labeled; matched={len(intent_rows)}',flush=True)
     write_jsonl(a.out/'intent_provisional.jsonl',intent_rows)
     write_jsonl(a.out/'intent_rejected_pending.jsonl',intent_negative)
     if records:
@@ -239,7 +264,9 @@ def main():
     for row in output:row['source_weight']=1/per[row['source_id']]
     output=[{**{k:v for k,v in r.items() if k!='messages'},'messages':r['messages']} for r in output]
     write_jsonl(a.out/'sft_experimental.jsonl',output)
-    manifest={'code_questions':count,'intent_questions':done,'provisional_code':len(records),'replayed_code':len(replayed),
+    manifest={'code_questions':count,'intent_questions':done,'partial_collection':status['status']!='completed',
+              'available_code_logs':available_code,'available_intent_logs':available_intent,
+              'provisional_code':len(records),'replayed_code':len(replayed),
               'code_pending':len(pending),'negative_attempts':len(negative),'archived_negative_attempts':old_negative_count,
               'archived_old_run_used':bool(a.old_run),'intent':dict(counts),
               'reused_previous_records':len(previous),'deduplicated':deduped,'sft_records':len(output),

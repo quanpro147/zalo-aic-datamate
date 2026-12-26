@@ -5,7 +5,7 @@ ENTRYPOINT []
 ENV HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 PIP_NO_CACHE_DIR=1 NCCL_P2P_DISABLE=1 \
     PYTHONPATH=/code/src:/code/pylib
 WORKDIR /code
-COPY models/qwen35_9b_datamate_c0021/ /code/models/qwen35_9b_datamate_c0021/
+COPY models/qwen35_9b_datamate/ /code/models/qwen35_9b_datamate/
 COPY models/qwen35_4b_verifier_merged/ /code/models/qwen35_4b_verifier_merged/
 # /code: predict.sh, README.md, requirements.txt, src/, pylib/ (pip install --target), training_code/
 COPY code/ /code/

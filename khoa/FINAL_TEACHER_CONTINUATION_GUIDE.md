@@ -1,3 +1,5 @@
+> **BỊ LOẠI (14/11/2026):** dữ liệu dưới đây lấy từ 94 câu **public test** → vi phạm Rule 6 (không train trên test). Không dùng dataset, run `lora_v2_a100_20261112_100730_292739` hay checkpoint của nó. Xem [HANDOFF_ROUND4_20261114.md](HANDOFF_ROUND4_20261114.md).
+
 # Final 9B teacher continuation — 12/11/2026
 
 Đây là lượt continuation cuối theo yêu cầu hiện tại. Baseline cần giữ là 9B

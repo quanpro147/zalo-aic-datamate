@@ -1,6 +1,6 @@
 # DataMate agent
 
-Trạng thái ngày 10/11/2026: LoRA v2 đã train đủ 250 step trên 3.989 records; test554 đã được chuyển thành nguồn train continuation 1.618 records và không còn là holdout. Đọc [HANDOFF_CONTINUATION_20261110.md](HANDOFF_CONTINUATION_20261110.md) trước, sau đó dùng [DOCUMENTATION_INDEX.md](DOCUMENTATION_INDEX.md) để phân biệt tài liệu hiện hành với lịch sử.
+Trạng thái ngày 14/11/2026: public tốt nhất **0.636** (9B c0021 + 4B verifier @0.95); Docker Test Solution đã nộp; vòng 4 đang thu dữ liệu trên 1.264 câu provided-train chưa có SFT. Đọc [HANDOFF_ROUND4_20261114.md](HANDOFF_ROUND4_20261114.md) trước, sau đó dùng [DOCUMENTATION_INDEX.md](DOCUMENTATION_INDEX.md). Các mục bên dưới là lịch sử tới 10/11.
 
 ## Mốc thực nghiệm
 
@@ -54,4 +54,4 @@ Các test tích hợp artifact lớn chỉ chạy khi corpus/package local tươ
 
 ## Docker/private
 
-Docker offline 2×RTX5090 và giới hạn sáu giờ chưa được kiểm chứng end-to-end với source hiện tại. Trước private cần đóng băng model revision, source hashes, dependency lock, prompt/helper contracts và chạy lặp cùng cấu hình để đo tính tái lập.
+Image đã nộp Test Solution 14/11 (c0021 + 4B@0.95). Source: `khoa/docker/`, bundle `khoa/tools/build_docker_bundle.py`, build `khoa/colab_build_docker.ipynb`. Hiện 9B chỉ chạy trên GPU 0; cải tiến 2 GPU + thêm phiếu xem HANDOFF_ROUND4 §5.3.

@@ -1,7 +1,7 @@
 """Docker entry pipeline: /data -> /result/submission.jsonl + /result/logs/ (offline, fixed settings).
 
 1. Precache business tables (CPU) in /tmp.
-2. 9B (Qwen3.5-9B + LoRA c0021, merged BF16) served by vLLM on GPU 0 runs the agent with the
+2. 9B (Qwen3.5-9B + LoRA round-4 c0414, merged BF16) served by vLLM on GPU 0 runs the agent with the
    frozen public-0.636 policy: fast contracts -> intent -> K=3 chase code vote, min 2 votes from
    2 route families, zero-like answers need 3 votes, max 2 repairs per slot, no 4B in the loop.
    A watcher copies every finished answer to /result/submission.jsonl while the run progresses.
@@ -30,7 +30,7 @@ SELECTOR_MIN_SECONDS = 12 * 60    # skip the 4B stage when less time than this r
 CODE = Path(os.environ.get('DATAMATE_CODE', '/code'))
 SRC = CODE / 'src'
 MODELS = CODE / 'models'
-CODER = MODELS / 'qwen35_9b_datamate_c0021'
+CODER = MODELS / 'qwen35_9b_datamate'
 VERIFIER = MODELS / 'qwen35_4b_verifier_merged'
 DATA = Path(os.environ.get('DATAMATE_DATA', '/data'))
 RESULT = Path(os.environ.get('DATAMATE_RESULT', '/result'))

@@ -20,7 +20,8 @@ INFERENCE = ('run.py', 'start_servers.py', 'stop_servers.py', 'warmup_servers.py
 INFERENCE_TOOLS = ('summarize_public_run.py', 'selector_public_items.py', 'build_selector_data.py')
 SKIP_SRC = ('results', 'remote', 'drive_upload_*', '*_bundle', '__pycache__', 'docker_build*', '*.pyc',
             'public1000_split', 'samples*', 'analysis', '*.zip', 'server_logs', '.pytest_cache')
-COLLECTIONS = ('results/collect1319_g4_coder_20261108_145817_172190', 'results/collect_test554_a10040_20261110_003940_743430')
+COLLECTIONS = ('results/collect1319_g4_coder_20261108_145817_172190', 'results/collect_test554_a10040_20261110_003940_743430',
+               'results/collect_round4_g4_coder_20261114_024317_026220')
 KEEP_BIG = ('sft_continuation.jsonl',)
 # Builders of the rejected public-abstain experiment (trained on public questions) are not part of the solution.
 DOCS = ('README.md', 'LORA_V2_A100_GUIDE.md', 'COLLECT1319_GUIDE.md', 'AGENT_FLOW.md', 'EXTENDED_FAST_PATH.md',
@@ -31,9 +32,17 @@ SFT = {'v1_lora_a100': 'drive_upload_lora_a100_v1/khoa/lora_a100/dataset_factore
        'v2_clean': 'drive_upload_lora_v2_train_a100_clean_v1/khoa/lora_v2_train/dataset_factored.json',
        'collect1319': 'collect1319_training_bundle/khoa/lora_v2_train/dataset_factored.json',
        'teacher_codex_h1': 'drive_upload_codex_teacher_fixed/khoa/lora_v2_train/dataset_factored.json',
-       'teacher_claude_h2': 'drive_upload_claude_h2_train_v2/khoa/lora_v2_train/dataset_factored.json'}
+       'teacher_claude_h2': 'drive_upload_claude_h2_train_v2/khoa/lora_v2_train/dataset_factored.json',
+       'round4': 'drive_upload_round4_train_a10080_complete_v2/khoa/lora_v2_train/dataset_factored.json'}
 TEACHER = ('hard_collect1319_ids.jsonl', 'h2_test554_ids.json', 'claude_h2_programs', 'claude_h2_continuation_v1',
            'codex_verified_v3')
+# Round 4: verified new records (collection-derived + teacher/contract programs) that were mixed into `round4`.
+ROUND4 = ('collect_round4_v1', 'collect_round4_inputs', 'round4_codex_v3', 'round4_final45_v2', 'round4_manual_tail_v1',
+          'round4_remaining_contract_v4', 'round4_remaining45.json', 'round4_remaining_candidate_audit.jsonl',
+          'round4_rule_intent_matches.jsonl')
+# Round 4 was trained as one run resumed on another GPU; the resume driver/trainer are packaged with the source.
+MOLAB = ('train_lora_molab.py', 'train_kernels.py', 'run_molab_resume.py', 'install_kernels_molab.py',
+         'monitor_resources.py', 'unpack_sft.py', 'requirements-train.txt', 'requirements-train-kernels.txt')
 
 
 def skip(rel, patterns):
@@ -72,12 +81,13 @@ if (ROOT/'khoa/docker_bundle.zip').exists():   # một file zip upload nhanh hơ
     if not (BUNDLE/'src/run.py').exists():
         subprocess.run(['unzip','-q','-o',str(ROOT/'khoa/docker_bundle.zip'),'-d','/content'], check=True)
 RESULTS = ROOT/'khoa/results'
-FINAL_RUN, FINAL_SUBDIR = 'lora_v2_a100_20261112_144332_752036', 'checkpoint-0021'
+FINAL_RUN, FINAL_SUBDIR = 'round4_molab_20261115_from0160', 'checkpoint-0414'
+RESUME_SEGMENTS = ('lora_v2_a100_20261114_071730_113063', 'round4_molab_20261114_from0040')  # same run, resumed twice
 SELECTOR_RUN = 'selector4b_20261110_180828_112799'
 TEAM_TAG = 'zaic2026_datamate_fithcmus-6:final'
 ARCHIVE = 'zaic2026_datamate_fithcmus-6.tar.gz'
 BASE_IMAGE = 'vllm/vllm-openai:v0.33.0'
-OUT_DRIVE = ROOT/'docker_submission'                 # tar.gz + md5 + size được chép vào đây
+OUT_DRIVE = ROOT/'docker_submission_c0414'                 # tar.gz + md5 + size được chép vào đây
 W = Path('/content/dockerbuild'); W.mkdir(exist_ok=True)
 for p in (BUNDLE/'src/run.py', RESULTS/FINAL_RUN/FINAL_SUBDIR/'adapter_model.safetensors',
           RESULTS/SELECTOR_RUN/'verifier/adapter_final/adapter_model.safetensors'):
@@ -125,7 +135,7 @@ if missing:
 print('pylib:', missing or 'nothing missing')
 '''
 
-MODELS = r'''# 3) Model: 9B gốc đúng revision -> merge adapter c0021; 4B đúng revision -> merge verifier (GPU, venv PEFT)
+MODELS = r'''# 3) Model: 9B gốc đúng revision -> merge adapter c0414 (round 4); 4B đúng revision -> merge verifier (GPU, venv PEFT)
 ENV = Path('/content/zaic_merge_env'); PY = ENV/'bin/python'
 if not PY.exists():
     sh(f'{sys.executable} -m venv --without-pip --system-site-packages {ENV}')
@@ -134,7 +144,7 @@ for repo, rev, dst in (('Qwen/Qwen3.5-9B','c202236235762e1c871ad0ccb60c8ee5ba337
                        ('Qwen/Qwen3.5-4B','851bf6e806efd8d0a36b00ddf55e13ccb7b8cd0a', W/'base_4b')):
     if not (dst/'.zaic_revision').exists():
         sh(f"""{PY} -c "from huggingface_hub import snapshot_download as s; s('{repo}', revision='{rev}', local_dir='{dst}', max_workers=16); open('{dst}/.zaic_revision','w').write('{rev}')" """)
-CODER = W/'models/qwen35_9b_datamate_c0021'; VERIFIER = W/'models/qwen35_4b_verifier_merged'
+CODER = W/'models/qwen35_9b_datamate'; VERIFIER = W/'models/qwen35_4b_verifier_merged'
 (W/'models').mkdir(exist_ok=True)
 if not (CODER/'merge_complete.json').exists():
     sh(f'cd {BUNDLE}/src && {PY} tools/merge_pilot_lora.py --training_run {RESULTS/FINAL_RUN} --adapter_subdir {FINAL_SUBDIR} '
@@ -150,7 +160,7 @@ CODE = W/'code'
 if CODE.exists(): shutil.rmtree(CODE)
 sh(f'python {BUNDLE}/docker/assemble.py --bundle {BUNDLE} --results {RESULTS} --final_run {FINAL_RUN} '
    f'--final_subdir {FINAL_SUBDIR} --selector_run {SELECTOR_RUN} --pylib {W}/pylib --coder_model {CODER} '
-   f'--verifier_model {VERIFIER} --out {CODE}')
+   f'--verifier_model {VERIFIER} --out {CODE} --resume_segments ' + ' '.join(RESUME_SEGMENTS))
 sh(f'cd {CODE} && find . -maxdepth 2 | sort | head -60 && du -sh {CODE}')
 '''
 
@@ -188,7 +198,7 @@ if (CODE/'models').is_symlink(): (CODE/'models').unlink()     # left over if the
 assert not (CODE/'models').exists()
 OUT = W/ARCHIVE
 sh(f'set -o pipefail; python {BUNDLE}/docker/image_writer.py write {W}/base.tar '
-   f'--layer {CODER}:/code/models/qwen35_9b_datamate_c0021 --layer {VERIFIER}:/code/models/qwen35_4b_verifier_merged '
+   f'--layer {CODER}:/code/models/qwen35_9b_datamate --layer {VERIFIER}:/code/models/qwen35_4b_verifier_merged '
    f'--layer {CODE}:/code --tag {TEAM_TAG} 2> {W}/image_writer.log | pigz -p 8 > {OUT}')
 print(open(W/'image_writer.log').read()[-1500:])
 info = json.loads(open(W/'image_writer.log').read().strip().splitlines()[-1])
@@ -212,7 +222,7 @@ print('XONG. Trên Drive: share file', ARCHIVE, '(Anyone with the link), dán li
 def notebook():
     cells = [md('# Build Docker image DataMate (FITHCMUS-6) không cần Docker daemon\n'
                 'Runtime: **G4** (Blackwell, giống 5090, để smoke test) hoặc A100 80GB; cần >140 GiB đĩa và ~40 GB Drive trống. '
-                'Upload `docker_bundle` vào `MyDrive/ZAIC/khoa/docker_bundle`, rồi Run all. Kết quả: `MyDrive/ZAIC/docker_submission/`.\n'),
+                'Upload `docker_bundle` vào `MyDrive/ZAIC/khoa/docker_bundle`, rồi Run all. Kết quả: `MyDrive/ZAIC/docker_submission_c0414/`.\n'),
              code(SETUP), md('## 1. Base image\n'), code(BASE), md('## 2. pylib\n'), code(PYLIB),
              md('## 3. Model\n'), code(MODELS), md('## 4. /code\n'), code(ASSEMBLE), md('## 5. Smoke test\n'), code(SMOKE),
              md('## 6. Ghi image\n'), code(WRITE), md('## 7. Drive\n'), code(UPLOAD)]
@@ -264,6 +274,15 @@ def build(out):
               'splits': copy_tree(REPO / 'training/splits_v1', data / 'splits_v1')}
     for name in ('collect1319_v1', 'collect_test554_v1'):
         counts[name] = copy_tree(REPO / 'training' / name, data / 'collection' / name)
+    for name in ROUND4:
+        p = REPO / 'training' / name
+        if p.is_dir():
+            counts[name] = copy_tree(p, data / 'round4' / name)
+        else:
+            (data / 'round4').mkdir(parents=True, exist_ok=True); shutil.copy2(p, data / 'round4' / name)
+    molab = t / 'src' / 'molab_resume'; molab.mkdir(parents=True)
+    for name in MOLAB:
+        shutil.copy2(ROOT / 'molab_round4_resume_v1' / name, molab / name)
     for rel in COLLECTIONS:
         counts[Path(rel).name] = copy_tree(ROOT / rel, data / 'collection' / Path(rel).name,
                                            ('server_logs',), max_mb=40, keep=KEEP_BIG)
@@ -303,5 +322,5 @@ def build(out):
 
 if __name__ == '__main__':
     p = argparse.ArgumentParser()
-    p.add_argument('--out', type=Path, default=ROOT / 'drive_upload_docker_v4')
+    p.add_argument('--out', type=Path, default=ROOT / 'drive_upload_docker_v5')
     build(p.parse_args().out)

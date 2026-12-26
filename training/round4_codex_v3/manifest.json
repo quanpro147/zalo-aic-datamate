@@ -1,0 +1,31 @@
+{
+  "version": "round4-codex-sft-v1",
+  "teacher": "openai-codex-rule-compiler-v1",
+  "collection_records": 1287,
+  "collection_sources": 424,
+  "codex_records": 495,
+  "codex_sources": 495,
+  "records": 1782,
+  "sources": 919,
+  "accepted_metrics": {
+    "cancel_rate": 52,
+    "revenue": 254,
+    "qty_sold": 26,
+    "avg_order": 37,
+    "days_over": 2,
+    "order_count": 43,
+    "products_over": 2,
+    "cancel_count": 19,
+    "best_day": 18,
+    "orders_over": 6,
+    "top_customers": 14,
+    "top_products": 12,
+    "customers_over": 7,
+    "top_staff": 2,
+    "best_month": 1
+  },
+  "rejected": 345,
+  "gold_policy": "accept/reject only; answers are never embedded",
+  "public_overlap": 0,
+  "output_sha256": "cd4d2d6140e72b477384059a677e20bf7a01791f82c02a16685c14ad6ee81068"
+}

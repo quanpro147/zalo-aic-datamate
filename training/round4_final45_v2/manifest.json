@@ -1,0 +1,23 @@
+{
+  "version": "round4-final45-v1",
+  "candidates": 45,
+  "accepted": 45,
+  "rejected": 0,
+  "families": {
+    "restaurant_raw": 20,
+    "weighted_purchase": 3,
+    "purchase_minus_sales": 3,
+    "expiry": 2,
+    "price_effect": 2,
+    "inventory_value": 1,
+    "debt_count": 1,
+    "sales_revenue": 1,
+    "top_profit": 2,
+    "inventory": 1,
+    "inventory_history": 7,
+    "price": 1,
+    "debt_cashflow": 1
+  },
+  "gold_policy": "accept/reject only; no reference answers embedded",
+  "output_sha256": "3e3707b41bc9e0d9e63789b94d3c3ad8f455cc8ba0c5d1a9678999e1f0501b3a"
+}

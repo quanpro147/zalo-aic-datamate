@@ -11,7 +11,7 @@ Fully offline; all weights are inside the image.
 | `/code/predict.sh` | entry point, fixed environment (offline, seeds, caches in `/tmp`) |
 | `/code/src/` | inference code: `pipeline.py` (orchestration), `run.py` + `datamate/` (agent), `start_servers.py` (vLLM), `selector4b.py` (4B verifier), `tools/selector_public_items.py` |
 | `/code/pylib/` | wheels the base image lacks (installed with `pip --target`, see `requirements.txt`) |
-| `/code/models/qwen35_9b_datamate_c0021/` | Qwen3.5-9B with our LoRA merged (BF16) |
+| `/code/models/qwen35_9b_datamate/` | Qwen3.5-9B with our LoRA merged (BF16) |
 | `/code/models/qwen35_4b_verifier_merged/` | Qwen3.5-4B with our verifier LoRA merged (BF16) |
 | `/code/training_code/` | training/data-generation code, all training data, logs, adapters, `data_manifest.json` |
 
@@ -53,8 +53,9 @@ No logic depends on question or business IDs; no answer is hard-coded; gold answ
 ## Data
 
 Only the provided training data (`train` split: questions, answers, business files) and data generated
-from it were used. We split it into train / validation (631) / test (554) by question; validation631 is a
-held-out regression set and never trained on. **No public-test or private-test question is in any training
+from it were used. We split it into train / validation (631) / test (554) by question; validation631 was a
+held-out regression set through the first rounds and was added to training only in the final round 4 (after
+which all 3,000 provided questions are covered). **No public-test or private-test question is in any training
 set** (asserted by the dataset builder). Details, counts and checksums: `training_code/README.md` and
 `training_code/data_manifest.json`.
 

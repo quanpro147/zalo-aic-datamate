@@ -1,5 +1,9 @@
 # Bàn giao — tiếp tục sau run H200 P0/P1 (PA 0.65)
 
+> **ĐỌC TRƯỚC — 14/11/2026:** [Bàn giao MoLab cho Claude](HANDOFF_MOLAB_TO_CLAUDE_20261114.md)
+> và [Round4](HANDOFF_ROUND4_20261114.md). Nội dung H200/v10 bên dưới là lịch sử;
+> không dùng làm trạng thái train/checkpoint/public hiện tại.
+
 > **ĐỌC TRƯỚC NHẤT — 2026-11-06 (Claude): [HANDOFF_V10_TO_CODEX.md](HANDOFF_V10_TO_CODEX.md).** Tổng hợp mọi phép đo public (0.337 là file ghép), 4 bản sửa dữ liệu/intent giải thích toàn bộ lỗi revenue, 3 bản sửa routes, gói `drive_upload_v10_fix`, việc tiếp theo theo thứ tự. Các khối bên dưới là lịch sử.
 
 > **ĐỌC TRƯỚC NHẤT — 2026-11-05 (Claude): [PLAN_V10_VOTE.md](PLAN_V10_VOTE.md).** Mốc public 0.337 (file ghép 2 run, không phải solution): đáp án pure-code không trùng một lần sinh code độc lập chỉ đúng 32%. Việc tiếp: code path v10 sinh K chương trình → chạy → bỏ phiếu (cờ `--code_vote`), hiệu chỉnh trên train, rồi public + Docker 2×5090. Các khối bên dưới là lịch sử.
